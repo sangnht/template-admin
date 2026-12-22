@@ -54,7 +54,7 @@ export function initializeThemeScenes() {
     const route = location.hash.replace(/^#\/?/,'').split('?')[0].toLowerCase();
     const isPublic = !publicScreen.classList.contains('hidden');
     const host = isPublic ? publicScreen.querySelector('.public-card') : content.querySelector('.page-heading');
-    if (!host || template!=='depth' || isPublic) syncSpatialView(null);
+    if (!host || template!=='depth') syncSpatialView(null);
     if (!host) return;
     const existing = host.querySelector('.template-scene');
     const key = `${template}:${route}`;
@@ -78,7 +78,7 @@ export function initializeThemeScenes() {
         <span class="motion-prop"><i data-lucide="${scene.icon}"></i></span>`;
     }
     host.append(figure);
-    if (template==='depth' && !isPublic) syncSpatialView(host,route,scene.name);
+    if (template==='depth') syncSpatialView(host,route);
     window.lucide?.createIcons({root:figure});
   }
   const observer = new MutationObserver(renderScene);

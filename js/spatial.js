@@ -1,3 +1,4 @@
+import {buildDiorama} from './dioramas.js';
 import {db} from './mockData.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -5,7 +6,7 @@ const logistics = /^(inventory|dispatch|movements|warehouse-import|warehouse-exp
 let current, engine;
 
 // Only one renderer is needed, even when the router replaces the entire page.
-export function syncSpatialView(host, route, type) {
+export function syncSpatialView(host, route) {
   if (current?.host === host && current?.route === route) return;
   current?.stop();
   current = null;
@@ -30,7 +31,7 @@ export function syncSpatialView(host, route, type) {
       const T = await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js');
       if (signal.aborted) return;
       engine ??= new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
-      release = draw(T,engine,stage,!!yard,type,signal);
+      release = draw(T,engine,stage,!!yard,route,signal);
       panel.classList.add('gl-ready');
     } catch (err) {
       if (signal.aborted) return;
@@ -132,7 +133,7 @@ function createHub(route,signal){
   return panel;
 }
 
-function draw(T,renderer,stage,yard,type,signal){
+function draw(T,renderer,stage,yard,page,signal){
   const canvas=renderer.domElement;
   const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,120);
   const world=new T.Group();
@@ -198,7 +199,7 @@ function draw(T,renderer,stage,yard,type,signal){
     }
   }
   const vehicles=[];
-  let route,building,token,spin,mini;
+  let route,building,token,mini,animateModel;
   if(yard){
     // An island with an asphalt loop, an elevated apron and three loading bays.
     const lot=group(world);
@@ -286,58 +287,36 @@ function draw(T,renderer,stage,yard,type,signal){
     batch(building);batch(lot);
   }else{
     mini=group(world);
-    shadow(world,0,0,4.3,2.7);
-    if(type==='stock'||type==='parcel'){
-      parcel(mini,-.6,.08,.35,1.6);parcel(mini,.93,.08,.45,1.2);
-      token=parcel(mini,.27,1.73,-.2,1.18);
-    }else if(type==='payment'){
-      const card=group(mini,0,1.47,0);
-      card.rotation.z=.17;
-      box(card,blue,0,0,0,3.6,2.27,.22);
-      box(card,0x9486ff,0,.57,.12,3.6,.35,.05);
-      box(card,gold,-1.1,-.12,.13,.58,.43,.05);
-      for(let i=0;i<4;i++)box(card,white,-1.2+i*.61,-.72,.14,.43,.1,.05);
-      spin=group(mini,1.22,2.47,.58);
-      wheel(spin,gold,0,0,0,1.44,.28,1.44);
-      part(spin,'ring',0xffdc86,0,0,.16,1.12,1.12,1);
-    }else if(type==='campaign'){
-      const horn=group(mini,0,1.86,0);
-      horn.rotation.z=.33;
-      box(horn,navy,-.58,-.78,0,.48,1.62,.6);
-      box(horn,blue,-.83,0,0,1.23,1.03,1.03);
-      const bell=new T.Mesh(new T.CylinderGeometry(1.13,.48,1.85,32),materials.get(white)||new T.MeshStandardMaterial({color:white}));
-      horn.add(bell);bell.rotation.z=-Math.PI/2;bell.position.x=.43;
-      part(horn,'ring',coral,1.37,0,0,2.2,2.2,2.2).rotation.y=Math.PI/2;
-      part(horn,'tire',blue,1.38,0,0,2,.05,2).rotation.z=Math.PI/2;
-      sphere(horn,gold,1.41,0,0,.73,.72,.72);
-      mini.rotation.y=-.3;
-    }else if(type==='support'||type==='account'){
-      sphere(mini,white,0,1.5,0,3.3,2.67,2.5);
-      sphere(mini,navy,0,1.5,.62,2.84,1.95,1.6);
-      for(const x of [-.53,.53])sphere(mini,teal,x,1.58,1.35,.26,.48,.14);
-      for(const s of [-1,1])sphere(mini,blue,1.55*s,1.46,0,.64,1.2,1.28);
-      box(mini,navy,0,2.93,0,.09,.67,.09);
-      token=sphere(mini,gold,0,3.3,0,.49,.49,.49);
-    }else{
-      for(let i=0;i<3;i++){
-        const h=[1.05,1.83,2.65][i];
-        box(mini,[teal,0x968afa,blue][i],i-1,h/2+.08,0,.79,h,1.31);
-      }
-      spin=group(mini,-.62,2.61,.72);
-      wheel(spin,gold,0,0,0,1.65,.32,1.65);
-      part(spin,'ring',0xffde73,0,0,.18,1.27,1.27,1);
-      box(spin,0xffe49c,0,0,.2,.15,.83,.05);
-      box(spin,0xffe49c,0,0,.2,.57,.15,.05);
-    }
-    batch(mini);
+    shadow(world,0,0,4.85,3.42);
+    animateModel=buildDiorama(page,{T,root:mini,group,box,sphere,part,wheel,parcel,batch});
   }
   const panel=stage.parentElement;
   const select=yard && panel.querySelector('select');
-  const pause=yard && stage.querySelector('[data-pause]');
+  const interactive=!yard && !panel.classList.contains('public-card');
+  if(interactive){
+    stage.removeAttribute('aria-hidden');
+    const pauseButton=document.createElement('button');
+    pauseButton.className='model-pause';
+    pauseButton.type='button';
+    pauseButton.dataset.pause='';
+    pauseButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg>';
+    stage.append(pauseButton);
+    canvas.removeAttribute('aria-hidden');
+    canvas.setAttribute('role','button');
+    canvas.setAttribute('aria-label','Rotate 3D model. Drag or use arrow keys to adjust the view.');
+    canvas.title='Drag to rotate · Click to spin';
+    canvas.tabIndex=0;
+  }else{
+    canvas.removeAttribute('role');
+    canvas.removeAttribute('tabindex');
+    canvas.removeAttribute('title');
+    canvas.removeAttribute('aria-label');
+    canvas.setAttribute('aria-hidden','true');
+  }
+  const pause=stage.querySelector('[data-pause]');
   let stopped=reduce.matches, visible=true, frame=0, last=0, time=0;
   let angle=.39, goal=.39, dx=0, dy=0, focus=-1, pulse=0;
-  const baseY=token?.position.y;
-  canvas.setAttribute('aria-hidden','true');
+  let rotation=0,turn=0,drag=null;
   stage.prepend(canvas);
   const listen=(el,event,fn)=>el.addEventListener(event,fn,{signal});
   function paint(dt){
@@ -346,12 +325,12 @@ function draw(T,renderer,stage,yard,type,signal){
     const target=yard ? .44 : 1.59;
     camera.position.set(25*Math.sin(angle),target+(yard?13.5:10)+dy,25*Math.cos(angle));
     camera.lookAt(0,target,0);
-    if(token && yard)token.position.z=1.88+.55*Math.sin(time*1.4);
-    else if(token)token.position.y=baseY+(1+Math.sin(time*2.1))*.13;
-    if(spin)spin.rotation.y=.32+Math.sin(time*1.8)*.83;
+    if(token)token.position.z=1.88+.55*Math.sin(time*1.4);
     if(mini){
-      mini.rotation.y=Math.sin(time*1.12)*.32+(type==='campaign'?-.37:0);
-      mini.position.y=Math.sin(time*2)*.12;
+      if(!stopped && !drag)rotation+=(turn-rotation)*(1-Math.exp(-dt*5.8));
+      mini.rotation.y=rotation+.17*Math.sin(time*1.1);
+      mini.position.y=.04+.045*Math.sin(time*2);
+      animateModel(time,pulse);
     }
     vehicles.forEach((v,i)=>{
       const u=(i/vehicles.length+time*.035+.12)%1;
@@ -393,7 +372,7 @@ function draw(T,renderer,stage,yard,type,signal){
     if(!w||!h)return;
     renderer.setPixelRatio(Math.min(devicePixelRatio,w<600?1.7:1.5));
     renderer.setSize(w,h,false);
-    const half=Math.max(yard?11.27:2.48,(yard?5.86:2.18)*w/h);
+    const half=Math.max(yard?11.27:2.48,(yard?5.86:2.34)*w/h);
     Object.assign(camera,{left:-half,right:half,top:half*h/w,bottom:-half*h/w});
     camera.updateProjectionMatrix();
     paint(0);
@@ -449,7 +428,40 @@ function draw(T,renderer,stage,yard,type,signal){
       dx=0;
       wake();
     });
-    listen(pause,'click',()=>{stopped=!stopped;updatePause()});
+  }else if(interactive){
+    const rotateBy=amount=>{
+      turn+=amount;
+      if(stopped||reduce.matches){rotation=turn;paint(0)}
+      else pulse=1;
+    };
+    listen(canvas,'keydown',e=>{
+      if(!['ArrowLeft','ArrowRight','Enter',' '].includes(e.key))return;
+      e.preventDefault();
+      rotateBy(e.key==='ArrowLeft'?-.48:e.key==='ArrowRight' ? .48:stopped?Math.PI/2:Math.PI*2);
+    });
+    listen(canvas,'pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      drag={start:e.clientX,angle:rotation,id:e.pointerId};
+      canvas.setPointerCapture(e.pointerId);
+    });
+    listen(canvas,'pointermove',e=>{
+      if(drag?.id===e.pointerId){
+        rotation=turn=drag.angle+(e.clientX-drag.start)*.024;
+        if(stopped)paint(0);
+        return;
+      }
+      if(e.pointerType!=='mouse'||stopped)return;
+      const r=canvas.getBoundingClientRect();
+      dx=((e.clientX-r.left)/r.width-.5)*.8;
+      dy=((e.clientY-r.top)/r.height-.5)*6;
+    });
+    listen(canvas,'pointerup',e=>{
+      if(drag?.id!==e.pointerId)return;
+      if(Math.abs(e.clientX-drag.start)<5)rotateBy(stopped?Math.PI/2:Math.PI*2);
+      drag=null;
+    });
+    listen(canvas,'lostpointercapture',()=>{drag=null});
+    listen(canvas,'pointerleave',()=>{dx=dy=0});
   }else{
     listen(panel,'pointermove',e=>{
       if(reduce.matches)return;
@@ -458,6 +470,7 @@ function draw(T,renderer,stage,yard,type,signal){
       dy=((e.clientY-r.top)/r.height-.5)*9;
     });
   }
+  if(pause)listen(pause,'click',()=>{stopped=!stopped;updatePause()});
   listen(yard?canvas:panel,'pointerleave',()=>{dx=dy=0;focus=-1});
   listen(document,'visibilitychange',wake);
   listen(reduce,'change',()=>{stopped=reduce.matches;updatePause()});
@@ -471,6 +484,7 @@ function draw(T,renderer,stage,yard,type,signal){
     cancelAnimationFrame(frame);
     size.disconnect();viewport.disconnect();
     canvas.remove();
+    if(interactive)pause.remove();
     const resources=new Set([...Object.values(geo),...materials.values(),shadeMaterial]);
     scene.traverse(o=>{
       if(o.isInstancedMesh)o.dispose();
