@@ -1,0 +1,483 @@
+import {db} from './mockData.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const logistics = /^(inventory|dispatch|movements|warehouse-import|warehouse-export|replenishment)$/;
+let current, engine;
+
+// Only one renderer is needed, even when the router replaces the entire page.
+export function syncSpatialView(host, route, type) {
+  if (current?.host === host && current?.route === route) return;
+  current?.stop();
+  current = null;
+  if (!host) return;
+  const yard = logistics.test(route) && host.parentElement.querySelector('.table-card');
+  const controller = new AbortController();
+  const panel = yard ? createHub(route, controller.signal) : host.querySelector('.scene-depth');
+  if (!panel) return;
+  if (yard) host.after(panel);
+  const stage = yard ? panel.querySelector('.yard-stage') : panel;
+  const signal = controller.signal;
+  let release;
+  current = {host, route, stop() {
+    controller.abort();
+    release?.();
+    if (yard) panel.remove();
+    host.classList.remove('has-yard');
+  }};
+  if (yard) host.classList.add('has-yard');
+  async function start(){
+    try {
+      const T = await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js');
+      if (signal.aborted) return;
+      engine ??= new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+      release = draw(T,engine,stage,!!yard,type,signal);
+      panel.classList.add('gl-ready');
+    } catch (err) {
+      if (signal.aborted) return;
+      console.warn('Using the lightweight scene instead.',err);
+      if (yard) {
+        controller.abort();
+        panel.remove();
+        host.classList.remove('has-yard');
+      }
+    }
+  }
+  start();
+}
+
+function createHub(route,signal){
+  const panel = document.createElement('section');
+  panel.className='yard card';
+  panel.setAttribute('aria-label','Warehouse operations');
+  panel.innerHTML=`<div class="yard-info">
+    <label class="yard-label" for="yard-location">Fulfillment network</label>
+    <select id="yard-location"></select>
+    <div class="yard-metrics" aria-live="polite"></div>
+    <div class="yard-caption"></div>
+  </div>
+  <div class="yard-stage">
+    <span class="yard-hint" hidden></span>
+    <div class="yard-controls">
+      <button type="button" data-viewpoint aria-label="Change camera angle" title="Change camera angle"><svg viewBox="0 0 24 24"><path d="M3 10V5h5 M21 14v5h-5 M4 6a10 10 0 0 1 16 3 M20 18A10 10 0 0 1 4 15"/></svg></button>
+      <button type="button" data-pause><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+  </div>`;
+  const select = panel.querySelector('select');
+  select.add(new Option('All warehouses','all'));
+  for (const w of db.warehouses) select.add(new Option(w.name,w.id));
+  const filter = route==='inventory' && document.querySelector('#warehouse-filter');
+  const cards = route==='inventory' ? [...document.querySelectorAll('.warehouse-card')] : [];
+  cards.forEach((card,i)=>{
+    const warehouse=db.warehouses[i];
+    if(!warehouse)return;
+    card.setAttribute('role','button');
+    card.tabIndex=0;
+    card.setAttribute('aria-label','Filter by '+warehouse.name);
+    function activate(){
+      select.value=select.value===warehouse.id?'all':warehouse.id;
+      select.dispatchEvent(new Event('change'));
+    }
+    card.addEventListener('click',activate,{signal});
+    card.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}
+    },{signal});
+    signal.addEventListener('abort',()=>{
+      for(const attr of ['role','tabindex','aria-label','aria-pressed'])card.removeAttribute(attr);
+    });
+  });
+  const matches = id => select.value==='all' || select.value===id;
+  function update(){
+    cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(select.value===db.warehouses[i]?.id)));
+    let metrics;
+    if (route==='dispatch') {
+      const shipments = db.orders.flatMap(o=>o.shipments||[]).filter(s=>matches(s.warehouse));
+      metrics=['allocated','shipped','delivered'].map((state,i)=>[
+        ['Allocated','In transit','Delivered'][i],shipments.filter(s=>s.state===state).length
+      ]);
+    } else if (route==='inventory'||route==='replenishment') {
+      const rows=db.inventory.filter(r=>matches(r.warehouseId));
+      const total=key=>rows.reduce((n,r)=>n+r[key],0);
+      metrics=[['On hand',total('onHand')],['Reserved',total('reserved')],['Available',total('onHand')-total('reserved')]];
+    } else {
+      const moves=(db.stockMovements||[]).filter(m=>matches(m.to)||matches(m.from));
+      metrics=['Receipt','Issue','Transfer'].map((key,i)=>[['Received','Issued','Transferred'][i],
+        moves.filter(m=>m.type===key).reduce((n,m)=>n+m.quantity,0)]);
+    }
+    panel.querySelector('.yard-metrics').replaceChildren(...metrics.map(([label,value])=>{
+      const cell=document.createElement('div'), num=document.createElement('strong');
+      num.textContent=value.toLocaleString('en-US');
+      cell.append(num,label);
+      return cell;
+    }));
+    const warehouse=db.warehouses.find(w=>w.id===select.value);
+    panel.querySelector('.yard-caption').textContent=warehouse
+      ? warehouse.code+'  ·  '+warehouse.city
+      : 'Select a truck to explore its warehouse';
+  }
+  if(filter)select.value=filter.value;
+  select.onchange=()=>{
+    update();
+    if(filter && filter.value!==select.value){
+      filter.value=select.value;
+      filter.dispatchEvent(new Event('change'));
+    }
+  };
+  if(filter)filter.addEventListener('change',()=>{
+    if(filter.value!==select.value){
+      select.value=filter.value;
+      select.dispatchEvent(new Event('change'));
+    }
+  },{signal});
+  update();
+  return panel;
+}
+
+function draw(T,renderer,stage,yard,type,signal){
+  const canvas=renderer.domElement;
+  const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,120);
+  const world=new T.Group();
+  scene.add(world);
+  const key=new T.DirectionalLight(0xfff1da,2.45);
+  key.position.set(-6,13,8);
+  scene.add(key,new T.HemisphereLight(0xf5f8ff,0xb2a4eb,1.95));
+  const rim=new T.DirectionalLight(0xb3deff,1.25);
+  rim.position.set(5,4,-6);
+  scene.add(rim);
+  const geo = {
+    cube:new T.BoxGeometry(), ball:new T.SphereGeometry(.5,24,16),
+    tire:new T.CylinderGeometry(.5,.5,1,24), cone:new T.ConeGeometry(.5,1,8),
+    ring:new T.TorusGeometry(.5,.064,10,48)
+  };
+  const materials=new Map();
+  const group=(parent,x=0,y=0,z=0)=>{
+    const g=new T.Group(); parent.add(g);g.position.set(x,y,z);return g;
+  };
+  function part(parent,shape,color,x,y,z,w,h,d){
+    if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({
+      color,roughness:.53,metalness:color===gold ? .34 : .04
+    }));
+    const mesh=new T.Mesh(geo[shape],materials.get(color));
+    mesh.position.set(x,y,z);
+    mesh.scale.set(w,h,d);
+    parent.add(mesh);
+    return mesh;
+  }
+  const box=(p,...args)=>part(p,'cube',...args);
+  const sphere=(p,...args)=>part(p,'ball',...args);
+  const wheel=(p,...args)=>{const m=part(p,'tire',...args);m.rotation.x=Math.PI/2;return m};
+  const white=0xf9faff,blue=0x5242dc,navy=0x263269,glass=0x214776,teal=0x12c3b4,
+    gold=0xffb027,coral=0xff684b,slate=0x8197c8;
+  const palette=[blue,coral,teal,gold];
+  const shadeMaterial=new T.MeshBasicMaterial({color:0x293166,transparent:true,opacity:.18,depthWrite:false});
+  function shadow(p,x,z,w,d){
+    const mesh=new T.Mesh(geo.ball,shadeMaterial);
+    mesh.scale.set(w,.018,d);mesh.position.set(x,.018,z);p.add(mesh);
+  }
+  function parcel(p,x,y,z,size){
+    const g=group(p,x,y,z);
+    g.scale.setScalar(size);
+    box(g,0xf29842,0,.5,0,1,1,1);
+    box(g,0xffdf96,0,.51,0,.18,1.025,1.02);
+    box(g,white,.27,.37,.51,.26,.19,.02);
+    return g;
+  }
+  // Static details share draw calls. Each moving vehicle has a separate batch.
+  function batch(parent){
+    const groups=new Map();
+    for(const m of parent.children){
+      if(!m.isMesh||m.material.transparent)continue;
+      const key=m.geometry.uuid+m.material.uuid;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(m);
+    }
+    for(const list of groups.values()){
+      if(list.length<2)continue;
+      const merged=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);
+      list.forEach((m,i)=>{m.updateMatrix();merged.setMatrixAt(i,m.matrix);parent.remove(m)});
+      parent.add(merged);
+    }
+  }
+  const vehicles=[];
+  let route,building,token,spin,mini;
+  if(yard){
+    // An island with an asphalt loop, an elevated apron and three loading bays.
+    const lot=group(world);
+    const pin=group(world);
+    part(pin,'ring',coral,0,.45,0,.84,.84,.84);
+    part(pin,'cone',coral,0,-.06,0,.58,.65,.58).rotation.x=Math.PI;
+    sphere(pin,white,0,.45,0,.64,.64,.14);
+    pin.visible=false;
+    world.userData.pin=pin;
+    box(lot,0x7584cf,0,-.42,0,17.6,.64,10.8);
+    box(lot,0xcbd5ff,0,-.17,0,17.65,.24,10.85);
+    box(lot,0x53628b,0,-.055,0,17.15,.1,10.36);
+    box(lot,0xe3e9ff,0,.055,0,12.35,.12,5.68);
+    for(const side of [-1,1]){
+      for(let i=-6;i<=6;i++)box(lot,white,i,.005,side*4.08,.48,.01,.058);
+      for(let i=-2;i<=2;i++)box(lot,white,side*7.33,.005,i,.058,.01,.48);
+    }
+    const pathPoints=[];
+    for(const [x,z,start] of [[5.7,-2.45,-90],[5.7,2.45,0],[-5.7,2.45,90],[-5.7,-2.45,180]]){
+      for(let i=0;i<=6;i++){
+        const a=(start+15*i)*Math.PI/180;
+        pathPoints.push(new T.Vector3(x+1.58*Math.cos(a),0,z+1.58*Math.sin(a)));
+      }
+    }
+    route=new T.CatmullRomCurve3(pathPoints,true);
+    building=group(world,-.65,.12,-.68);
+    box(building,white,0,1.34,0,8.1,2.68,3.55);
+    box(building,0xb5c7eb,0,.21,0,8.17,.42,3.6);
+    box(building,blue,0,2.56,0,8.32,.38,3.75);
+    box(building,0x9badff,0,2.82,0,8.43,.17,3.86);
+    for(let x=-3.8;x<=3.9;x+=.38)box(building,0xcedaff,x,2.92,0,.065,.055,3.8);
+    for(const x of [-2.6,0,2.6]){
+      box(building,navy,x,.98,1.81,2.05,1.96,.14);
+      box(building,slate,x,1.2,1.91,1.75,1.45,.08);
+      for(let y=.65;y<1.96;y+=.19)box(building,0xc3d4ef,x,y,1.96,1.74,.048,.03);
+      box(building,blue,x,2.1,2.04,2.32,.14,.68);
+      for(const side of [-1,1])box(building,gold,x+side*1.05,.29,2.14,.11,.58,.11);
+      box(building,0x50f4c0,x+.83,2.32,1.92,.24,.1,.08);
+    }
+    for(let z=-1.38;z<1.6;z+=.55)box(building,glass,4.06,1.53,z,.04,.91,.46);
+    for(const x of [-2.5,0,2.5]){
+      box(building,navy,x,3.025,-.24,2.1,.17,1.99);
+      for(let i=-1;i<=1;i++)for(const j of [-1,1])box(building,0x425ec3,x+.68*i,3.12,-.24+j*.48,.63,.03,.87);
+    }
+    const sign=group(building,0,2.75,1.98);
+    box(sign,blue,0,0,0,3.05,.8,.13);
+    const label=document.createElement('canvas');label.width=512;label.height=128;
+    const ctx=label.getContext('2d');
+    ctx.fillStyle='white';ctx.font='bold 86px sans-serif';ctx.textAlign='center';ctx.fillText('SPROUT',256,98);
+    const texture=new T.CanvasTexture(label);
+    const plate=new T.Mesh(new T.PlaneGeometry(2.85,.71),new T.MeshBasicMaterial({map:texture,transparent:true}));
+    sign.add(plate);plate.position.z=.08;
+    const apronShadow=group(lot,0,.12,0);
+    shadow(apronShadow,-.28,-.48,10.4,4.42);
+    for(const [x,z,h] of [[5.3,-1.8,2.2],[4.24,-1.9,1.57],[5.43,-.52,1.75],[-5.47,-1.9,1.88],[-5.43,-.74,1.35]]){
+      shadow(apronShadow,x+.12,z,1.3,1);
+      box(lot,0x925b49,x,.52,z,.17,.86,.17);
+      sphere(lot,0x159f85,x,h*.63,z,1,h*.96,1);
+      sphere(lot,0x38cc97,x-.07,h*.92,z,.82,h*.56,.8);
+    }
+    for(const [x,z] of [[4,1.2],[4.9,1.2],[4,2.1],[-5.38,1.25],[-5.38,2.08]])parcel(lot,x,.13,z,.77);
+    parcel(lot,4,.9,1.2,.7);
+    token=parcel(lot,1.96,.13,2,.62);
+    for(let i=0;i<4;i++){
+      const truck=group(world),color=palette[i];
+      shadow(truck,0,0,2.85,1.46);
+      box(truck,navy,0,.35,0,2.45,.28,1.04);
+      box(truck,white,-.43,.98,0,1.7,1.11,1.14);
+      box(truck,color,-.43,1.54,0,1.72,.065,1.16);
+      box(truck,color,.88,.77,0,.82,.96,1.09);
+      box(truck,glass,.94,.96,0,.73,.41,1.11);
+      box(truck,color,.84,1.2,0,.9,.13,1.14);
+      box(truck,navy,1.32,.43,0,.08,.15,1.1);
+      for(const s of [-1,1]){
+        box(truck,color,-.43,.9,s*.58,1.69,.22,.02);
+        box(truck,0xffec94,1.31,.6,.36*s,.04,.14,.19);
+        for(const x of [-.84,.86]){
+          wheel(truck,0x1c2343,x,.28,.53*s,.55,.2,.55);
+          wheel(truck,white,x,.28,.64*s,.27,.025,.27);
+        }
+      }
+      batch(truck);
+      vehicles.push(truck);
+    }
+    batch(building);batch(lot);
+  }else{
+    mini=group(world);
+    shadow(world,0,0,4.3,2.7);
+    if(type==='stock'||type==='parcel'){
+      parcel(mini,-.6,.08,.35,1.6);parcel(mini,.93,.08,.45,1.2);
+      token=parcel(mini,.27,1.73,-.2,1.18);
+    }else if(type==='payment'){
+      const card=group(mini,0,1.47,0);
+      card.rotation.z=.17;
+      box(card,blue,0,0,0,3.6,2.27,.22);
+      box(card,0x9486ff,0,.57,.12,3.6,.35,.05);
+      box(card,gold,-1.1,-.12,.13,.58,.43,.05);
+      for(let i=0;i<4;i++)box(card,white,-1.2+i*.61,-.72,.14,.43,.1,.05);
+      spin=group(mini,1.22,2.47,.58);
+      wheel(spin,gold,0,0,0,1.44,.28,1.44);
+      part(spin,'ring',0xffdc86,0,0,.16,1.12,1.12,1);
+    }else if(type==='campaign'){
+      const horn=group(mini,0,1.86,0);
+      horn.rotation.z=.33;
+      box(horn,navy,-.58,-.78,0,.48,1.62,.6);
+      box(horn,blue,-.83,0,0,1.23,1.03,1.03);
+      const bell=new T.Mesh(new T.CylinderGeometry(1.13,.48,1.85,32),materials.get(white)||new T.MeshStandardMaterial({color:white}));
+      horn.add(bell);bell.rotation.z=-Math.PI/2;bell.position.x=.43;
+      part(horn,'ring',coral,1.37,0,0,2.2,2.2,2.2).rotation.y=Math.PI/2;
+      part(horn,'tire',blue,1.38,0,0,2,.05,2).rotation.z=Math.PI/2;
+      sphere(horn,gold,1.41,0,0,.73,.72,.72);
+      mini.rotation.y=-.3;
+    }else if(type==='support'||type==='account'){
+      sphere(mini,white,0,1.5,0,3.3,2.67,2.5);
+      sphere(mini,navy,0,1.5,.62,2.84,1.95,1.6);
+      for(const x of [-.53,.53])sphere(mini,teal,x,1.58,1.35,.26,.48,.14);
+      for(const s of [-1,1])sphere(mini,blue,1.55*s,1.46,0,.64,1.2,1.28);
+      box(mini,navy,0,2.93,0,.09,.67,.09);
+      token=sphere(mini,gold,0,3.3,0,.49,.49,.49);
+    }else{
+      for(let i=0;i<3;i++){
+        const h=[1.05,1.83,2.65][i];
+        box(mini,[teal,0x968afa,blue][i],i-1,h/2+.08,0,.79,h,1.31);
+      }
+      spin=group(mini,-.62,2.61,.72);
+      wheel(spin,gold,0,0,0,1.65,.32,1.65);
+      part(spin,'ring',0xffde73,0,0,.18,1.27,1.27,1);
+      box(spin,0xffe49c,0,0,.2,.15,.83,.05);
+      box(spin,0xffe49c,0,0,.2,.57,.15,.05);
+    }
+    batch(mini);
+  }
+  const panel=stage.parentElement;
+  const select=yard && panel.querySelector('select');
+  const pause=yard && stage.querySelector('[data-pause]');
+  let stopped=reduce.matches, visible=true, frame=0, last=0, time=0;
+  let angle=.39, goal=.39, dx=0, dy=0, focus=-1, pulse=0;
+  const baseY=token?.position.y;
+  canvas.setAttribute('aria-hidden','true');
+  stage.prepend(canvas);
+  const listen=(el,event,fn)=>el.addEventListener(event,fn,{signal});
+  function paint(dt){
+    if(!stopped)time+=dt;
+    angle+=(goal+dx-angle)*(reduce.matches?1:Math.min(1,dt*7));
+    const target=yard ? .44 : 1.59;
+    camera.position.set(25*Math.sin(angle),target+(yard?13.5:10)+dy,25*Math.cos(angle));
+    camera.lookAt(0,target,0);
+    if(token && yard)token.position.z=1.88+.55*Math.sin(time*1.4);
+    else if(token)token.position.y=baseY+(1+Math.sin(time*2.1))*.13;
+    if(spin)spin.rotation.y=.32+Math.sin(time*1.8)*.83;
+    if(mini){
+      mini.rotation.y=Math.sin(time*1.12)*.32+(type==='campaign'?-.37:0);
+      mini.position.y=Math.sin(time*2)*.12;
+    }
+    vehicles.forEach((v,i)=>{
+      const u=(i/vehicles.length+time*.035+.12)%1;
+      v.position.copy(route.getPointAt(u));
+      const tangent=route.getTangentAt(u);
+      v.rotation.y=-Math.atan2(tangent.z,tangent.x);
+      const chosen=select.selectedIndex>0 && (i%(select.length-1))===select.selectedIndex-1;
+      const target=focus===i?1.19:chosen?1.1:1;
+      v.scale.setScalar(T.MathUtils.lerp(v.scale.x,target,reduce.matches?1:Math.min(1,dt*10)));
+      if(chosen)v.position.y+=pulse;
+      const pin=world.userData.pin;
+      if(i===0)pin.visible=false;
+      if(chosen && !pin.visible && (focus<0 || focus===i)){
+        pin.visible=true;
+        pin.position.copy(v.position);
+        pin.position.y+=2.1+Math.sin(time*3)*.1;
+        pin.quaternion.copy(camera.quaternion);
+      }
+    });
+    pulse*=Math.exp(-dt*6);
+    renderer.render(scene,camera);
+  }
+  function tick(now){
+    frame=0;
+    if(!visible||document.hidden||signal.aborted||stopped)return;
+    if(now-last>=1000/40){
+      paint(Math.min(.075,(now-last)/1000));last=now;
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function wake(){
+    if(visible&&!document.hidden){
+      if(stopped){angle=goal;paint(0)}
+      else if(!frame)frame=requestAnimationFrame(tick);
+    }
+  }
+  function resize(){
+    const w=stage.clientWidth,h=stage.clientHeight;
+    if(!w||!h)return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio,w<600?1.7:1.5));
+    renderer.setSize(w,h,false);
+    const half=Math.max(yard?11.27:2.48,(yard?5.86:2.18)*w/h);
+    Object.assign(camera,{left:-half,right:half,top:half*h/w,bottom:-half*h/w});
+    camera.updateProjectionMatrix();
+    paint(0);
+  }
+  function updatePause(){
+    if(pause){
+      pause.title=stopped?'Play animation':'Pause animation';
+      pause.setAttribute('aria-label',pause.title);
+      pause.querySelector('path').setAttribute('d',stopped?'M7 5l11 7-11 7z':'M8 5v14M16 5v14');
+    }
+    wake();
+  }
+  if(yard){
+    const hint=stage.querySelector('.yard-hint');
+    const ray=new T.Raycaster();
+    listen(canvas,'pointerleave',()=>{hint.hidden=true});
+    const pick=e=>{
+      const r=canvas.getBoundingClientRect();
+      const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      ray.setFromCamera({x:2*x-1,y:1-2*y},camera);
+      const hit=ray.intersectObjects([...vehicles,building],true)[0];
+      if(!hit)return -1;
+      let obj=hit.object;
+      while(obj.parent!==world)obj=obj.parent;
+      return obj===building?-2:vehicles.indexOf(obj);
+    };
+    listen(canvas,'pointermove',e=>{
+      focus=pick(e);
+      canvas.style.cursor=focus===-1?'default':'pointer';
+      hint.hidden=focus===-1 || e.pointerType!=='mouse' || select.length<2;
+      if(!hint.hidden){
+        hint.textContent=focus===-2?'All warehouses':db.warehouses[focus%db.warehouses.length].code;
+        hint.style.left=Math.max(64,Math.min(stage.clientWidth-64,e.offsetX))+'px';
+        hint.style.top=Math.max(35,e.offsetY-14)+'px';
+      }
+      if(stopped||reduce.matches)return;
+      dx=(e.offsetX/canvas.clientWidth-.5)*.23;
+      dy=(e.offsetY/canvas.clientHeight-.5)*3;
+    });
+    listen(canvas,'click',e=>{
+      const i=pick(e);
+      if(i===-1||select.length<2)return;
+      select.selectedIndex=i===-2?0:1+i%(select.length-1);
+      select.dispatchEvent(new Event('change'));
+    });
+    listen(select,'change',()=>{
+      focus=-1;
+      if(!stopped)pulse=.46;
+      wake();
+    });
+    listen(stage.querySelector('[data-viewpoint]'),'click',()=>{
+      goal=goal>0?-.46:.39;
+      dx=0;
+      wake();
+    });
+    listen(pause,'click',()=>{stopped=!stopped;updatePause()});
+  }else{
+    listen(panel,'pointermove',e=>{
+      if(reduce.matches)return;
+      const r=panel.getBoundingClientRect();
+      dx=(e.clientX-r.left)/r.width*1.6-.8;
+      dy=((e.clientY-r.top)/r.height-.5)*9;
+    });
+  }
+  listen(yard?canvas:panel,'pointerleave',()=>{dx=dy=0;focus=-1});
+  listen(document,'visibilitychange',wake);
+  listen(reduce,'change',()=>{stopped=reduce.matches;updatePause()});
+  listen(canvas,'webglcontextlost',e=>{e.preventDefault();visible=false;(yard?panel:stage).classList.remove('gl-ready')});
+  listen(canvas,'webglcontextrestored',()=>{visible=true;(yard?panel:stage).classList.add('gl-ready');resize();wake()});
+  const size=new ResizeObserver(resize);
+  const viewport=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake()});
+  size.observe(stage);viewport.observe(stage);
+  resize();updatePause();
+  return ()=>{
+    cancelAnimationFrame(frame);
+    size.disconnect();viewport.disconnect();
+    canvas.remove();
+    const resources=new Set([...Object.values(geo),...materials.values(),shadeMaterial]);
+    scene.traverse(o=>{
+      if(o.isInstancedMesh)o.dispose();
+      if(o.geometry)resources.add(o.geometry);
+      if(o.material){resources.add(o.material);if(o.material.map)resources.add(o.material.map)}
+    });
+    resources.forEach(resource=>resource.dispose());
+    renderer.renderLists.dispose();
+  };
+}

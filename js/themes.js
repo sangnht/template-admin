@@ -1,3 +1,4 @@
+import {syncSpatialView} from './spatial.js';
 import {initializeChartThemes} from "./chartThemes.js";
 const themeNames = new Map([
   ['classic', 'Sprout Classic'],
@@ -53,6 +54,7 @@ export function initializeThemeScenes() {
     const route = location.hash.replace(/^#\/?/,'').split('?')[0].toLowerCase();
     const isPublic = !publicScreen.classList.contains('hidden');
     const host = isPublic ? publicScreen.querySelector('.public-card') : content.querySelector('.page-heading');
+    if (!host || template!=='depth' || isPublic) syncSpatialView(null);
     if (!host) return;
     const existing = host.querySelector('.template-scene');
     const key = `${template}:${route}`;
@@ -76,6 +78,7 @@ export function initializeThemeScenes() {
         <span class="motion-prop"><i data-lucide="${scene.icon}"></i></span>`;
     }
     host.append(figure);
+    if (template==='depth' && !isPublic) syncSpatialView(host,route,scene.name);
     window.lucide?.createIcons({root:figure});
   }
   const observer = new MutationObserver(renderScene);
@@ -173,6 +176,16 @@ function initializeSurfaceMotion(){
     btn.animate(depth?[{translate:'0 3px',rotate:'x -12deg'},{translate:'0 -2px',rotate:'x 5deg'},{translate:'none',rotate:'none'}]:
       [{scale:'1.08 .82'},{scale:'.94 1.14',rotate:'-3deg'},{scale:'1.04 .97',rotate:'2deg'},{scale:'1',rotate:'0deg'}],
       {duration:depth?340:420,easing:'ease-out'});
+    if(depth && e.detail && btn.matches('.btn,.icon-button,.table-mini-btn,.task-check,.yard-controls button,.pagination-buttons button')){
+      const ring=document.createElement('span');
+      ring.className='spatial-ripple';
+      ring.setAttribute('aria-hidden','true');
+      ring.style.left=e.clientX+'px';
+      ring.style.top=e.clientY+'px';
+      document.body.append(ring);
+      const flash=ring.animate([{scale:'.18',opacity:.96},{scale:'1.28',opacity:0}],{duration:420,easing:'ease-out'});
+      flash.onfinish=()=>ring.remove();
+    }
     if(depth||!btn.matches('.btn,.task-check,.icon-button'))return;
     const rect=btn.getBoundingClientRect();
     for(let i=0;i<6;i++){
