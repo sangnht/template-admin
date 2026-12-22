@@ -1,3 +1,4 @@
+import {groups,groupPermissions,permissionPicker,bindPermissionPicker,setGrant,requiredBy} from './permissionGroups.js';
 import {deleteButton} from './records.js';
 import {db, saveData, uid, activeWorkspace} from './mockData.js';
 
@@ -59,6 +60,7 @@ export function canOpenRoute(route) {
 }
 
 export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurrent}) {
+  const sections=()=>groupPermissions(capabilities,db.customPermissions);
   const roles = () => ['Admin',...Object.keys(grants)];
   const roleOptions = current => roles().map(role => `<option ${role===current?'selected':''}>${esc(role)}</option>`).join('');
   function table(headers,rows){
@@ -69,22 +71,61 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       '<button class="btn btn-primary" id="member-create">Add account</button>')+
       table(['Account','Email','Role','Status','Last active','Actions'],db.userRoles.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.role)}</td><td>${esc(m.status)}</td><td>${esc(m.lastActive)}</td><td><button class="btn btn-soft" data-member="${esc(m.id)}">Edit</button></td></tr>`));
   }
+  function roleSummary(role){
+    const selected=role==='Admin'?capabilities.map(([key])=>key):grants[role];
+    const count=capabilities.filter(([key])=>selected.includes(key)).length;
+    return `<div class="role-summary"><b>${count} / ${capabilities.length}</b>
+      <progress max="${capabilities.length}" value="${count}" aria-label="Permissions for ${esc(role)}"></progress></div>`;
+  }
   function roleList(){
     return heading('ADMINISTRATION','Roles','Control what each role can see and change. Administrator access is built in.',
       '<button class="btn btn-primary" id="role-create">Add role</button>')+
       (signedAccount()?.role==='Admin'?`<section class="card panel"><label class="field">Preview a role<select id="role-preview">${roleOptions(preview)}</select></label></section>`:'')+
-      table(['Role','Accounts','Permissions','Actions'],roles().map(r=>`<tr><td>${esc(r)}</td><td>${db.userRoles.filter(m=>m.role===r).length}</td><td>${r==='Admin'?'All':grants[r].length}</td><td>${r==='Admin'?'System role':`<button class="btn btn-soft" data-role-edit="${esc(r)}">Edit permissions</button>`}</td></tr>`));
+      table(['Role','Accounts','Permissions','Actions'],roles().map(r=>`<tr><td>${esc(r)}</td><td>${db.userRoles.filter(m=>m.role===r).length}</td><td>${roleSummary(r)}</td><td>${r==='Admin'?'System role':`<button class="btn btn-soft" data-role-edit="${esc(r)}">Edit permissions</button>`}</td></tr>`));
   }
   function permissions(){
-    return heading('ADMINISTRATION','Permissions','Inspect role assignments or add custom permissions for your workspace.',
-      '<button class="btn btn-primary" id="permission-create">Add permission</button>')+
-      table(['Permission','Assigned roles','Actions'],capabilities.map(([id,name])=>`<tr><td>${esc(name)}<small class="subline">${esc(id)}</small></td>
-      <td>${roles().filter(r=>r==='Admin'||grants[r].includes(id)).map(r=>esc(r)).join(' · ')}</td><td><button class="btn btn-soft" data-permission="${esc(id)}">Edit assignments</button></td></tr>`));
+    const grouped=sections();
+    return heading('ADMINISTRATION','Permissions','Browse access by business area or filter by role.',
+      '<a href="#/roles" class="btn btn-soft"><i data-lucide="shield-check"></i>Manage roles</a>'+
+      (can('access.write')?'<button class="btn btn-primary" id="permission-create">Add permission</button>':''))+
+      `<section class="card table-card permission-library">
+      <div class="list-controls list-filters permission-filters">
+        <label>Search permissions<input type="search" id="permission-query"></label>
+        <label>Group<select id="permission-group"><option>All groups</option>${grouped.map(g=>`<option>${g.name}</option>`).join('')}</select></label>
+        <label>Role<select id="permission-role"><option>All roles</option>${roleOptions('')}</select></label>
+      </div>
+      <div class="table-scroll"><table><thead><tr><th>Permission</th><th>Assigned roles</th><th>Actions</th></tr></thead>
+      <tbody>${grouped.map(g=>`<tr class="permission-divider" data-section-title="${g.name}"><th colspan="3"><span class="grant-icon"><i data-lucide="${g.icon}"></i></span>${g.name}</th></tr>`+
+        g.items.map(({key,title,custom})=>{
+          const assigned=roles().filter(r=>r==='Admin'||grants[r].includes(key));
+          return `<tr data-area="${g.name}"><td><strong>${esc(title)}</strong><small class="subline">${custom?'Custom':esc(key)}</small></td>
+          <td><div class="assigned-roles">${assigned.map(r=>`<span>${esc(r)}</span>`).join('')}</div></td>
+          <td>${can('access.write')?`<button class="btn btn-soft" data-permission="${esc(key)}">Edit assignments</button>`:'Read only'}</td></tr>`;
+        }).join('')).join('')}</tbody></table></div></section>`;
+  }
+  function finishPermissionEdit(){
+    const filters=['permission-query','permission-group','permission-role'].map(id=>{
+      const field=document.getElementById(id);
+      return [id,field.value];
+    });
+    if(!saveData())return toast('Changes could not be stored. Check browser storage.','triangle-alert');
+    closeDrawer();renderCurrent();
+    queueMicrotask(()=>{
+      for(const [id,value] of filters){
+        const field=document.getElementById(id);
+        if(!field)continue;
+        field.value=value;
+        if(field.selectedIndex===-1)field.selectedIndex=0;
+      }
+      document.querySelector('#permission-query')?.dispatchEvent(new Event('input'));
+    });
+    toast('Changes saved');
   }
   function editPermission(id){
     const custom=db.customPermissions.find(c=>c.id===id),name=capabilities.find(c=>c[0]===id)?.[1];
     openDrawer(`<div class="drawer-head"><h2>${id?'Edit':'New'} permission</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
       <form id="permission-form" class="drawer-body"><label class="field">Permission name<input name="name" value="${esc(name||'')}" required maxlength="75" ${id&&!custom?'readonly':''}></label>
+      ${!id||custom?`<label class="field">Permission group<select name="group">${groups.map(([group])=>`<option ${group===(custom?.group||'Custom')?'selected':''}>${group}</option>`).join('')}</select></label>`:''}
       <p class="panel-subtitle">System permissions control the demo. Custom permissions are labels for your own integrations.</p>
       ${roles().slice(1).map(r=>`<label class="permission-option"><input type="checkbox" name="roles" value="${esc(r)}" ${grants[r].includes(id)?'checked':''}>${esc(r)}</label>`).join('')}
       <button class="btn btn-primary">Save permission</button> ${custom?'<button type="button" class="btn danger-action" id="remove-permission">Delete</button>':''}</form>`);
@@ -93,27 +134,20 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       if(!confirm('Delete permission and remove it from every role?'))return;
       db.customPermissions.splice(db.customPermissions.indexOf(custom),1);capabilities.splice(capabilities.findIndex(c=>c[0]===id),1);
       for(const r of Object.keys(grants))grants[r]=grants[r].filter(v=>v!==id);
-      saveData();closeDrawer();renderCurrent();toast('Changes saved');
+      finishPermissionEdit();
     };
     document.querySelector('#permission-form').onsubmit=e=>{
       e.preventDefault();const f=new FormData(e.target),label=f.get('name').trim(),key=id||uid('custom');
       if(!label||capabilities.some(([k,n])=>k!==key&&n.toLowerCase()===label.toLowerCase()))return toast('Enter a unique permission name','triangle-alert');
-      if(!id){db.customPermissions.push({id:key,name:label});capabilities.push([key,label])}
-      if(custom){custom.name=label;capabilities.find(c=>c[0]===id)[1]=label}
+      if(!id){db.customPermissions.push({id:key,name:label,group:f.get('group')});capabilities.push([key,label])}
+      if(custom){custom.name=label;custom.group=f.get('group');capabilities.find(c=>c[0]===id)[1]=label}
       for(const role of roles().slice(1)){
         const set=new Set(grants[role]);
-        if(f.getAll('roles').includes(role)){
-          set.add(key);
-          if(key.endsWith('.write'))set.add(key.replace('.write','.read'));
-          if(key==='billing.payment'||key==='billing.refund')set.add('billing.read');
-          if(key==='reports.export')set.add('reports.read');
-        }else{
-          set.delete(key);
-          if(key.endsWith('.read'))for(const k of set)if(k.startsWith(key.split('.')[0]+'.'))set.delete(k);
-        }
+        const checked=f.getAll('roles').includes(role);
+        if(checked!==set.has(key))setGrant(set,key,checked);
         grants[role]=[...set];
       }
-      saveData();closeDrawer();renderCurrent();toast('Changes saved');
+      finishPermissionEdit();
     };
   }
   function setPreview(role) {
@@ -133,11 +167,19 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
     document.querySelectorAll('[data-member]').forEach(button=>button.onclick=()=>editMember(db.userRoles.find(member=>member.id===button.dataset.member)));
   }
   function editRole(role) {
+    const grouped=sections(),selected=new Set(grants[role]||[]);
     openDrawer(`<div class="drawer-head"><h2>${esc(role || 'New role')}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-      <form class="drawer-body" id="role-form">
-      ${role?'': '<label class="field">Role name<input name="name" required maxlength="45"></label>'}
-      <fieldset><legend>Allowed actions</legend>${capabilities.map(([key,label])=>`<label class="permission-option"><input type="checkbox" name="permission" value="${key}" ${grants[role]?.includes(key)?'checked':''}> ${esc(label)}</label>`).join('')}</fieldset>
-      <button class="btn btn-primary">Save role</button> ${role&&!Object.hasOwn(presets,role)?'<button type="button" class="btn btn-soft danger-action" id="delete-role">Delete</button>':''}</form>`);
+      <form id="role-form">
+        <div class="drawer-body">
+          ${role?'':'<label class="field">Role name<input name="name" required maxlength="45"></label>'}
+          ${permissionPicker(grouped,selected,esc)}
+        </div>
+        <div class="drawer-actions"><output id="grant-note" aria-live="polite"></output>
+          ${role&&!Object.hasOwn(presets,role)?'<button type="button" class="btn btn-soft danger-action" id="delete-role">Delete</button>':''}
+          <button class="btn btn-primary"><i data-lucide="check"></i>Save role</button>
+        </div>
+      </form>`);
+    bindPermissionPicker(document.querySelector('#role-form'),grouped,capabilities);
     const remove=document.querySelector('#delete-role');
     if(remove)remove.onclick=()=>{
       if(db.userRoles.some(m=>m.role===role)||role===preview)return toast('Reassign members and exit preview first','triangle-alert');
@@ -151,12 +193,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       if (!name || ['__proto__','constructor','prototype'].includes(name.toLowerCase()) ||
           !role && roles().some(item=>item.toLowerCase()===name.toLowerCase())) return toast('Choose a unique role name','triangle-alert');
       const selected = new Set(form.getAll('permission'));
-      for (const permission of [...selected]) {
-        if (permission.endsWith('.write')) selected.add(permission.replace('.write','.read'));
-      }
-      if (selected.has('billing.refund')) {selected.add('fulfillment.read');selected.add('billing.read');}
-      if (selected.has('billing.payment')) selected.add('billing.read');
-      if (selected.has('reports.export')) selected.add('reports.read');
+      for(const key of selected)for(const required of requiredBy(key))selected.add(required);
       grants[name]=[...selected];
       saveData();closeDrawer();renderCurrent();toast('Changes saved');
     };

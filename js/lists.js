@@ -25,6 +25,10 @@ function createPager(container, grid, items, matches) {
     page=Math.min(pages,Math.max(1,to));
     const first=(page-1)*size,visible=new Set(list.slice(first,first+size));
     items.forEach(item=>{item.hidden=!visible.has(item)});
+    for(const title of container.querySelectorAll('[data-section-title]')){
+      const count=[...visible].filter(row=>row.dataset.area===title.dataset.sectionTitle).length;
+      title.hidden=!count;
+    }
     previous.disabled=page===1;
     next.disabled=page===pages;
     nav.querySelector('output').textContent=list.length?`${first+1}–${first+visible.size} of ${list.length}`:'0 results';
@@ -96,6 +100,21 @@ export function enhanceLists(root){
       if(!wrapper.hasAttribute('tabindex'))wrapper.tabIndex=0;
       const rows=[...body.rows].filter(row=>!row.querySelector('[colspan]'));
       prepareTable(table,rows);
+      const library=table.closest('.permission-library');
+      if(library){
+        const input=library.querySelector('#permission-query'),group=library.querySelector('#permission-group'),role=library.querySelector('#permission-role');
+        const empty=body.insertRow(),cell=empty.insertCell();
+        cell.colSpan=3;cell.className='empty-row';cell.textContent='No permissions match these filters.';
+        const draw=createPager(wrapper,false,rows,row=>{
+          const matchesRole=!role.selectedIndex||[...row.querySelectorAll('.assigned-roles span')].some(el=>el.textContent===role.value);
+          return matchesRole&&(!group.selectedIndex||row.dataset.area===group.value)&&
+            (row.dataset.area+' '+row.cells[0].textContent).toLowerCase().includes(input.value.trim().toLowerCase());
+        });
+        const reset=()=>{draw();empty.hidden=rows.some(row=>!row.hidden)};
+        input.oninput=group.onchange=role.onchange=reset;
+        reset();
+        continue;
+      }
       const controls=document.createElement('div');
       controls.className='list-controls list-filters';
       controls.innerHTML='<label>Search rows<input type="search"></label><label>Filter column<select></select></label><label>Filter value<select></select></label>';

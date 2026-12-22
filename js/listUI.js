@@ -1,7 +1,8 @@
 const actions=[
   ['[data-edit-product],[data-edit-article],[data-admin-edit],[data-update-record],[data-record-edit],[data-member],[data-provider],[data-edit-return],[data-move-edit],[data-stock-index]','pencil','Edit','edit'],
   ['[data-view-customer],[data-audit],[data-order],[data-transaction]','eye','Details','view'],
-  ['[data-permission],[data-role-edit]','shield-check','Permissions','edit'],
+  ['[data-permission]','users-round','Assign','edit'],
+  ['[data-role-edit]','shield-check','Permissions','edit'],
   ['[data-campaign-duplicate]','copy','Duplicate','view'],
   ['[data-download]','download','CSV','view'],
   ['[data-remove-record],[data-record-remove]','trash-2','Delete','danger'],

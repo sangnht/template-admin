@@ -423,3 +423,67 @@ body.dark{--control-accent:#8be4b4;--focus:var(--control-accent)}
 body.dark :is(.permission-option,.audit-period,.pager,.sidebar-group>summary,.record-list .inline-link,.row-action,input[type=checkbox],input[type=radio]){--green:var(--control-accent)}
 body.dark .app-content .row-action.btn:is([data-row-action=edit],[data-row-action=primary]){--action:var(--control-accent)}
 body.dark .app-content .heading-actions .btn-soft{color:var(--ink);background:var(--paper);border-color:var(--line)}
+
+/* Role editor and permission directory */
+.role-summary,.grant-tools,.grant-section,.permission-library{--grant:var(--control-accent,var(--green))}
+.role-summary{display:flex;align-items:center;gap:12px}
+.role-summary b{min-width:44px;font-variant-numeric:tabular-nums}
+.role-summary progress,.grant-tools progress{appearance:none;display:block;height:6px;border:0;border-radius:10px;overflow:hidden;background:var(--line);accent-color:var(--grant)}
+.role-summary progress{width:88px}
+:is(.role-summary,.grant-tools) progress::-webkit-progress-bar{background:var(--line)}
+:is(.role-summary,.grant-tools) progress::-webkit-progress-value{background:var(--grant);border-radius:10px;transition:width .26s ease}
+#drawer:has(#role-form){width:min(540px,100vw)}
+#drawer:has(#role-form) .drawer-head h2{overflow-wrap:anywhere;min-width:0}
+#role-form .drawer-body{padding-bottom:14px}
+#role-form .drawer-actions{align-items:center;background:var(--paper);padding-block:14px;box-shadow:0 -4px 16px #14263f07}
+#role-form .drawer-actions .btn-primary{margin-left:auto;min-width:130px;justify-content:center}
+#grant-note{color:var(--field-label);font-size:12px;line-height:1.5;flex-basis:100%}
+#grant-note:empty{display:none}
+.grant-tools{position:sticky;top:0;z-index:4;background:var(--paper);margin-top:-4px;padding:6px 0 16px}
+#role-form .grant-tools .field{margin-bottom:10px}
+.grant-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#grant-total,.grant-meta button{font-size:12px;font-weight:700}
+.grant-meta button{color:var(--grant);min-height:28px}
+.grant-tools progress{width:100%}
+.grant-sections{display:grid;gap:12px}
+.grant-section{border:1px solid var(--line);border-radius:14px;background:var(--paper);min-width:0;overflow:hidden;transition:border-color .22s}
+.grant-section.has-grants{border-color:color-mix(in srgb,var(--grant) 30%,var(--paper))}
+.grant-bar,.grant-head,.grant-icon,.assigned-roles{display:flex;align-items:center}
+.grant-bar{gap:12px;padding:0 14px;background:color-mix(in srgb,var(--ink) 3%,var(--paper))}
+.grant-head{min-height:54px;flex:1;gap:10px;min-width:0;text-align:left;color:var(--ink);font-size:13px}
+.grant-icon{display:inline-flex;justify-content:center;width:30px;height:30px;flex:none;border-radius:9px;color:var(--grant);background:color-mix(in srgb,var(--grant) 11%,var(--paper))}
+.grant-icon svg,.grant-head>svg{width:16px;height:16px;flex:none}
+.grant-head>svg{transition:transform .25s ease}
+.grant-head[aria-expanded=true]>svg{transform:rotate(180deg)}
+.grant-count{margin-left:auto;white-space:nowrap;font-weight:700;font-size:11px;color:var(--field-label);font-variant-numeric:tabular-nums}
+.has-grants .grant-count{color:var(--grant)}
+.grant-panel{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows .28s ease,opacity .2s ease}
+.grant-panel[inert]{grid-template-rows:0fr;opacity:0}
+.grant-panel>div{min-height:0;overflow:hidden}
+.grant-options{display:grid;gap:4px;padding:8px}
+#role-form .permission-option{font-size:12px;font-weight:550;min-height:40px;line-height:1.4;padding:7px 10px}
+.permission-option span{overflow-wrap:anywhere}
+.permission-option small{display:block;color:var(--field-label)}
+#role-form [hidden],.permission-library tr[hidden]{display:none}
+#role-form .grant-all:indeterminate{background:var(--grant);border-color:var(--grant)}
+#role-form .grant-all:indeterminate::before{clip-path:none;transform:scale(1);height:2px;border-radius:1px}
+#role-form .grant-head:focus-visible{outline:2px solid var(--grant);outline-offset:-3px;border-radius:8px}
+.app-content .permission-library .record-list .permission-divider th{padding:8px 16px;text-align:left;font-size:12px;font-weight:750;letter-spacing:0;text-transform:none;color:var(--ink);background:color-mix(in srgb,var(--grant) 5%,var(--paper))}
+.permission-divider .grant-icon{margin-right:9px;vertical-align:middle}
+.assigned-roles{gap:5px;flex-wrap:wrap;max-width:500px}
+.assigned-roles span{font-size:11px;font-weight:650;border:1px solid var(--line);padding:4px 8px;border-radius:8px;background:var(--canvas);white-space:normal;overflow-wrap:anywhere}
+.permission-library .record-list td:first-child strong{display:block;max-width:340px;white-space:normal;overflow-wrap:anywhere}
+.permission-library .record-list td:first-child .subline{font-size:11px;margin-top:3px}
+@media(max-width:640px){
+  .app-content .permission-library .record-list tr.permission-divider{padding:0}
+  .permission-library .permission-divider th{display:block}
+  .app-content .permission-library .record-list td:first-child{display:block;text-align:left}
+  .app-content .permission-library .record-list td:first-child::before{display:none}
+  .app-content .permission-library .record-list td:nth-child(2){align-items:flex-start;flex-direction:column;text-align:left}
+  #role-form .drawer-body{padding-inline:14px}
+  .grant-head{gap:7px;font-size:12px}
+  .grant-bar{padding:0 11px;gap:9px}
+  #role-form .permission-option{min-height:44px}
+}
+@media(max-height:560px){.grant-tools{position:static}}
+@media(prefers-reduced-motion:reduce){.grant-panel,.grant-head>svg,.grant-tools progress::-webkit-progress-value{transition:none}}
