@@ -189,6 +189,7 @@ function initializeSurfaceMotion(){
     }
   }).observe(document.querySelector('#app-content'),{childList:true,subtree:true});
   refresh();
+  const feedback=new WeakMap();
   let frame, current;
   function reset(){
     cancelAnimationFrame(frame);
@@ -217,9 +218,10 @@ function initializeSurfaceMotion(){
     const btn=e.target.closest(buttons);
     if(!btn || !btn.isConnected)return;
     const depth=root.dataset.template==='depth';
-    btn.animate(depth?[{translate:'0 3px',rotate:'x -12deg'},{translate:'0 -2px',rotate:'x 5deg'},{translate:'none',rotate:'none'}]:
+    feedback.get(btn)?.cancel();
+    feedback.set(btn,btn.animate(depth?[{translate:'0 3px',rotate:'x -12deg'},{translate:'0 -2px',rotate:'x 5deg'},{translate:'none',rotate:'none'}]:
       [{scale:'1.08 .82'},{scale:'.94 1.14',rotate:'-3deg'},{scale:'1.04 .97',rotate:'2deg'},{scale:'1',rotate:'0deg'}],
-      {duration:depth?340:420,easing:'ease-out'});
+      {duration:depth?270:310,easing:'ease-out'}));
     if(depth && e.detail && btn.matches('.btn,.icon-button,.table-mini-btn,.task-check,.yard-controls button,.pagination-buttons button')){
       const ring=document.createElement('span');
       ring.className='spatial-ripple';

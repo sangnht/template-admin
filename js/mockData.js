@@ -267,6 +267,8 @@ function uid(prefix='id'){return `${prefix}_${Date.now().toString(36)}${Math.ran
 function companyFor(contact){return db.companies.find(c=>c.id===contact?.companyId)}
 function contactFor(id){return db.contacts.find(c=>c.id===id)}
 function dealCompany(deal){return companyFor(contactFor(deal.contactId))||db.companies.find(c=>c.id===deal.companyId)}
+const vnd=new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'});
+export const money=value=>vnd.format(value);
 function formatMoney(value,compact=false){if(compact&&value>=1e9)return `₫${(value/1e9).toFixed(1)}B`;if(compact&&value>=1e6)return `₫${(value/1e6).toFixed(1)}M`;if(value>=1000)return `₫${Math.round(value/1000)}K`;return `₫${value}`}
 function initials(name='?'){return name.split(/\s+/).slice(-2).map(part=>part[0]).join('').toUpperCase()}
 saveData();

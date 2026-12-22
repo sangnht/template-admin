@@ -1,5 +1,5 @@
 import {can} from './access.js';
-import {formatMoney} from './mockData.js';
+import {money} from './mockData.js';
 
 const stages=['Pending','Paid','Processing','Shipped','Delivered'];
 const models=['clock','money','parcel','truck','ok'];
@@ -31,7 +31,7 @@ export function createJourney({esc,openDrawer,openDispatch,startPacking,collectP
     openDrawer(`<div class="drawer-head"><h2>Order #${esc(order.id)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
       <div class="drawer-body">${journey(order,esc,previous)}
       <div class="journey-actions">
-      ${payment?`<button class="btn btn-primary" id="journey-pay">Collect ${formatMoney(order.amountDue??order.total)}</button>`:''}
+      ${payment?`<button class="btn btn-primary" id="journey-pay">Collect ${money(order.amountDue??order.total)}</button>`:''}
       ${dispatch?`<button class="btn btn-primary" id="journey-ship">${label}</button>`:''}
       <button class="btn btn-soft" id="journey-details">Order details</button>
       ${cancel?'<button class="btn btn-soft danger-action" id="journey-cancel">Cancel order</button>':''}</div></div>`);

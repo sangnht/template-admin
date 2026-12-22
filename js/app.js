@@ -1,3 +1,4 @@
+import {orderDetails,orderHead,section,amountRow,stockFor} from './orderPanels.js';
 import {portrait,imageFields} from './catalogVisuals.js';
 import {createJourney} from './orderJourney.js';
 import {redemptionFeedback} from './rewards.js';
@@ -8,7 +9,7 @@ import {auditPage,startAudit} from './audit.js';
 import {workspacePages,availableOptions,saleProducts,orderLabel} from './workspace.js';
 import {signedAccount,signAs} from './access.js';
 import {setupRecords,editButton,deleteButton,segmentMembers} from './records.js';
-import {appearance,initializeInterface} from './interface.js';
+import {appearance,initializeInterface,groupEditorFields} from './interface.js';
 import {initializeThemes, initializeThemeScenes} from './themes.js';
 import {publicPages} from './publicPages.js';
 import {mediaTools} from './media.js';
@@ -17,7 +18,7 @@ import {adminPages} from './admin.js';
 import {integrationPage} from './integrations.js';
 import {enhanceLists} from './lists.js';
 import {logisticsPages} from './logistics.js';
-import{workspaces,activeWorkspace,selectWorkspace,db,saveData,uid,companyFor,contactFor,dealCompany,formatMoney,initials,today}from'./mockData.js';
+import{workspaces,activeWorkspace,selectWorkspace,db,saveData,uid,companyFor,contactFor,dealCompany,formatMoney,money,initials,today}from'./mockData.js';
 import{countUp,enterCascade,fillBars,mascotMood,celebrate,transitionGrid}from'./animations.js';
 const $=(s,root=document)=>root.querySelector(s),$$=(s,root=document)=>[...root.querySelectorAll(s)];
 let contactQuery='',contactFilter='All',contactSort='new',chartRefs=[];
@@ -231,18 +232,17 @@ function removable(id){
   const o=db.orders.find(x=>x.id===id);
   return o&&can('orders.write')&&o.status==='Pending'&&!o.giftCardPayment&&!o.shipments?.some(s=>s.state!=='allocated')&&!db.transactions.some(t=>t.orderId===id&&!['Pending','Failed'].includes(t.status));
 }
-function openOrder(id,edit=false){const o=db.orders.find(x=>x.id===id);if(!o)return;const c=contactFor(o.contactId);openDrawer(`<div class="drawer-head"><h2>Order #${esc(o.id)}</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><div class="drawer-body"><div class="contact-hero">${avatar(c?.name||'Guest')}<div><h3>${esc(c?.name||'Guest customer')}</h3><p>${esc(c?.email||'No email on file')}</p></div></div><div class="detail-section"><h4>Order summary</h4>${o.giftCardPayment ? `<p>Gift card ${esc(o.giftCardPayment.code)} · ${formatMoney(o.giftCardPayment.amount)}</p>` : ''}<div class="detail-grid"><div class="detail-field"><small>Placed</small><b>${dateLabel(o.date)}</b></div><div class="detail-field"><small>Channel</small><b>${esc(o.channel)}</b></div><div class="detail-field"><small>Payment</small><b>${esc(o.payment)}</b></div><div class="detail-field"><small>Total</small><b>${formatMoney(o.total)}</b></div></div></div><div class="detail-section"><h4>Items</h4>${o.items.map(([id,n])=>{const p=db.products.find(x=>x.id===id);return`<div class="order-product-row"><span class="product-thumb" style="background:${p?.color||'#eee'}">${p&&recordImage(p)||esc(p?.name?.slice(0,1)||'P')}</span><span style="flex:1"><b>${esc(p?.name||'Product')}</b><small>${esc(p?.sku||'')} · Qty ${n}</small></span><strong>${formatMoney((o.unitPrices?.[id]??p?.price??0)*n)}</strong></div>`}).join('')}</div><div class="detail-section"><h4>Order status</h4>${o.cancelReason ? `<p>${esc(o.cancelReason)} · ${esc(o.cancelledAt)}</p>` : ''}<div class="heading-actions"><a class="btn btn-soft" href="#/fulfillment" data-close-drawer>Dispatch</a><a class="btn btn-soft" href="#/refunds" data-close-drawer>Returns</a><a class="btn btn-soft" href="#/transactions" data-close-drawer>Transactions</a></div><p>${esc(orderLabel(o))}</p>
-  ${edit&&can('orders.write')&&['Pending','Paid','Processing'].includes(o.status)?`<form id="order-delivery">
-    <label class="field">Status label<select name="labelId"><option value="">Default</option>${availableOptions('order-statuses').filter(r=>r.phase===o.status).map(r=>`<option value="${esc(r.id)}" ${o.labelId===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
-    <label class="field">Delivery address<input name="address" maxlength="200" value="${esc(o.address||'')}"></label>
-    <label class="field">Delivery instructions<textarea name="instructions" maxlength="600">${esc(o.instructions||'')}</textarea></label>
-    <button class="btn btn-primary">Save delivery details</button>
-    ${['Pending','Paid'].includes(o.status)&&!o.shipments?.some(s=>s.state!=='allocated')?'<button type="button" id="drawer-order-status" class="btn btn-soft danger-action">Cancel order</button>':''}
-  </form>`:`<p>${esc(o.address||'')} ${esc(o.instructions||'')}</p>`}</div></div>`);
+function openOrder(id,edit=false){
+  const o=db.orders.find(x=>x.id===id);
+  if(!o)return;
+  openDrawer(orderDetails(o,edit,{esc,recordImage,avatar}));
+  $('#edit-delivery')?.addEventListener('click',()=>openOrder(id,true));
+  $('#discard-delivery')?.addEventListener('click',()=>openOrder(id));
+  $('#review-progress')?.addEventListener('click',()=>showJourney(o));
   if($('#order-delivery')&&removable(id)){
     const remove=document.createElement('button');
     remove.type='button';remove.className='btn btn-soft danger-action';remove.id='delete-unpaid';remove.textContent='Delete unpaid order';
-    $('#order-delivery').append(remove);
+    $('#order-delivery .order-risk').append(remove);
     remove.onclick=async ()=>{
       if(!await confirmDelete('Delete this unpaid order, remove its payment attempts and release reserved stock?'))return;
       cancelOrder(o,'Unpaid order removed');
@@ -259,7 +259,10 @@ function openOrder(id,edit=false){const o=db.orders.find(x=>x.id===id);if(!o)ret
 function openCancellation(order,done) {
   const previous=order.status;
   openDrawer(`<div class="drawer-head"><h2>Cancel ${esc(order.id)}</h2><button class="btn btn-soft" id="drawer-close">Close</button></div>
-    <form id="cancel-order-form" class="drawer-body"><label class="field">Reason<textarea name="reason" required></textarea></label>
+    <form id="cancel-order-form" class="drawer-body">
+    <div class="record-context"><strong>${esc(contactFor(order.contactId)?.name||'Guest')} · ${money(order.total)}</strong>
+    <p>Cancellation releases reserved stock and reverses captured payments for this order.</p></div>
+    <label class="field">Reason<textarea name="reason" required></textarea></label>
     <button class="btn btn-danger">Cancel order</button></form>`);
   $('#cancel-order-form').onsubmit=event=>{
     event.preventDefault();
@@ -272,27 +275,50 @@ function openCancellation(order,done) {
 }
 function openOrderForm() {
   const options = saleProducts().map(p => `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(p.sku)}</option>`).join('');
-  openDrawer(`<div class="drawer-head"><h2>Create order</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-    <form id="new-order-form"><div class="drawer-body">
-      <label class="field">Customer<select name="contact" required>${db.contacts.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
-      <label class="field">Shipping address<select name="address"></select></label><div id="order-lines"></div><button type="button" id="add-line" class="btn btn-soft">Add product</button>
-      <label class="field">Payment method<select name="payment"><option>COD</option><option>MoMo</option><option>Visa</option><option>Bank transfer</option></select></label>
-      <label class="field">Channel<select name="channel" required>${availableOptions('distribution').map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></label>
-      <label class="field">Campaign<select name="campaign"><option value="">No campaign</option>${db.campaigns.filter(c=>c.paymentAccountId).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
-      <label class="field">Display currency<select name="currency">${availableOptions('currencies').map(c=>`<option ${c.name===db.brand.currency?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
-      <label class="field">Offer<select name="offer"><option value="">No offer</option>${availableOptions('offers').filter(o=>o.expires>=today()).map(o=>`<option value="${esc(o.id)}">${esc(o.name)} · ${o.discount}% from ${formatMoney(o.minimum)}</option>`).join('')}</select></label>
-      <label class="field">Coupon code<input name="coupon" autocomplete="off"></label><label class="field">Gift card code<input name="giftCard" autocomplete="off"></label><div id="redemption-feedback" aria-live="polite"></div><output id="order-total" aria-live="polite"></output></div><div class="drawer-actions"><button class="btn btn-primary">Create and reserve</button></div></form>`);
-  const form = $('#new-order-form'), lines = $('#order-lines');
-  const addresses=()=>form.elements.address.innerHTML='<option value="">Arrange later</option>'+availableOptions('shipping-addresses').filter(a=>a.customer===form.elements.contact.value).map(a=>`<option>${esc([a.name,a.phone,a.address].join(' · '))}</option>`).join('');
-  form.elements.contact.onchange=addresses;
+  const customer=section('user-round','Customer & delivery',`
+    <label class="field">Customer<select name="contact" required>${db.contacts.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+    <div id="recipient-info" class="order-note"></div>
+    <label class="field">Saved shipping address<select name="address"></select></label>
+    <label class="field">Delivery address<textarea name="destination" maxlength="400" rows="2" placeholder="Enter an address or arrange later"></textarea></label>
+    <label class="field">Delivery instructions<textarea name="instructions" maxlength="600" rows="2"></textarea></label>`);
+  const products=section('package','Products',`<div id="order-lines"></div>
+    <button type="button" id="add-line" class="btn btn-soft"><i data-lucide="plus"></i>Add product</button>`);
+  const sales=section('store','Sales details',`<div class="order-pair">
+    <label class="field">Channel<select name="channel" required>${availableOptions('distribution').map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></label><label class="field">Campaign<select name="campaign"><option value="">No campaign</option>${db.campaigns.filter(c=>c.paymentAccountId).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label></div>`);
+  const payment=section('credit-card','Payment',`
+    <label class="field">Payment method<select name="payment"><option>COD</option><option>MoMo</option><option>Visa</option><option>Bank transfer</option></select></label><label class="field">Display currency<select name="currency">${availableOptions('currencies').map(c=>`<option ${c.name===db.brand.currency?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`);
+  const promo=section('ticket','Discounts & gift card',`
+    <label class="field">Offer<select name="offer"><option value="">No offer</option>${availableOptions('offers').filter(o=>o.expires>=today()).map(o=>`<option value="${esc(o.id)}">${esc(o.name)} · ${o.discount}% from ${formatMoney(o.minimum)}</option>`).join('')}</select></label><label class="field">Coupon code<input name="coupon" autocomplete="off"></label>
+    <label class="field">Gift card code<input name="giftCard" autocomplete="off"></label>
+    <div id="redemption-feedback" aria-live="polite"></div>`);
+  const receipt=section('receipt-text','Order summary','<output id="order-total" aria-live="polite"></output>');
+  openDrawer(orderHead('Create order')+`<form class="order-sheet" id="new-order-form">
+    <div class="drawer-body order-layout"><div class="order-column">${customer+products+sales}</div>
+      <div class="order-column">${payment+promo+receipt}</div></div>
+    <div class="drawer-actions"><div class="order-due">Amount due <b id="order-due"></b></div>
+    <button class="btn btn-primary">Create and reserve</button></div></form>`);
+  const form=$('#new-order-form'),lines=$('#order-lines'),fields=form.elements;
+  function addresses(){
+    const c=contactFor(fields.contact.value);
+    $('#recipient-info').textContent=[c?.phone,c?.email].filter(Boolean).join(' · ')||'No contact details';
+    fields.address.innerHTML='<option value="">Enter manually or arrange later</option>'+availableOptions('shipping-addresses')
+      .filter(a=>a.customer===fields.contact.value).map(a=>`<option>${esc([a.name,a.phone,a.address].filter(Boolean).join(' · '))}</option>`).join('');
+    fields.destination.value='';
+    fields.instructions.value='';
+  }
+  fields.contact.onchange=addresses;
+  fields.address.onchange=()=>fields.destination.value=fields.address.value;
+  fields.destination.oninput=()=>{if(fields.destination.value!==fields.address.value)fields.address.value=''};
   addresses();
+  const productsById=new Map(saleProducts().map(p=>[p.id,p]));
+  const stock=new Map([...productsById.keys()].map(id=>[id,stockFor(id)]));
   function totals() {
     const items = new Map();
     for (const row of lines.children) {
       const id = row.querySelector('select').value;
       items.set(id, (items.get(id) || 0) + Number(row.querySelector('input').value));
     }
-    const subtotal = [...items].reduce((sum,[id,n]) => sum + (db.products.find(p => p.id === id)?.price || 0)*n,0);
+    const subtotal = [...items].reduce((sum,[id,n]) => sum + (productsById.get(id)?.price || 0)*n,0);
     const code = form.elements.coupon.value.trim().toLowerCase();
     const coupon = db.catalogAdmin.coupons.find(entry => entry.active && entry.name.toLowerCase() === code && entry.expires >= today());
     const offer=availableOptions('offers').find(o=>o.id===form.elements.offer.value);
@@ -305,35 +331,89 @@ function openOrderForm() {
     const giftAmount = card ? Math.min(card.value,total) : 0;
     const amountDue = total - giftAmount;
     redemptionFeedback($('#redemption-feedback'),coupon,card,discount,giftAmount);
-    const currency = new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'});
-    $('#order-total').textContent = `Total: ${currency.format(total)} · Gift card: ${currency.format(giftAmount)} · Due: ${currency.format(amountDue)}`;
-    const display=availableOptions('currencies').find(c=>c.name===form.elements.currency.value);
-    if(display&&display.name!=='VND')$('#order-total').textContent+=' ≈ '+new Intl.NumberFormat('en-US',{style:'currency',currency:display.name}).format(amountDue/display.rate);
+    const display=availableOptions('currencies').find(c=>c.name===fields.currency.value);
+    const converted=display&&display.name!=='VND'?'≈ '+new Intl.NumberFormat('en-US',{style:'currency',currency:display.name}).format(amountDue/display.rate):'';
+    const receipt=$('#order-total');
+    const signature=[subtotal,discount,giftAmount,converted,items.size].join('|');
+    if(receipt.dataset.signature!==signature){
+      receipt.dataset.signature=signature;
+      receipt.innerHTML=amountRow('Subtotal',subtotal)+amountRow('Discount',-discount||0)+amountRow('Order total',total)+
+        amountRow('Gift card',-giftAmount||0)+`<div class="balance">${amountRow('Amount due',amountDue)}${converted?'<small>'+esc(converted)+'</small>':''}</div>`;
+      $('#order-due').textContent=money(amountDue);
+    }
+    for(const [i,row] of [...lines.children].entries()){
+      const id=row.querySelector('select').value,qty=Number(row.querySelector('input').value);
+      const available=stock.get(id)||0,price=productsById.get(id)?.price||0;
+      const insufficient=items.get(id)>available;
+      row.classList.toggle('short-stock',insufficient);
+      const hint=row.querySelector('small');
+      const label=`Item ${i+1} · ${money(price)} each · ${available} available${insufficient?' · Insufficient stock':''}`;
+      if(hint.textContent!==label)hint.textContent=label;
+      const lineTotal=row.querySelector('strong');
+      if(lineTotal.textContent!==money(qty*price))lineTotal.textContent=money(qty*price);
+    }
     return {items:[...items],total,subtotal,discount,coupon,invalidCoupon:Boolean(code&&!coupon),
       card,giftAmount,amountDue,invalidGift:Boolean(giftCode&&!card)};
   }
   function addLine() {
     const row = document.createElement('div');
-    row.className = 'detail-section';
+    row.className = 'order-line';
     row.innerHTML = `<label class="field">Product<select required>${options}</select></label>
       <label class="field">Quantity<input type="number" min="1" value="1" required></label>
-      <button type="button" class="btn btn-soft">Remove line</button>`;
-    row.querySelector('button').onclick = () => {if(lines.children.length > 1){row.remove();totals();}};
+      <small></small><strong></strong><button type="button" class="btn btn-soft">Remove line</button>`;
+    row.querySelector('button').onclick = () => {if(lines.children.length > 1){clearError();row.remove();totals();}};
     lines.append(row);
+    if(lines.children.length>1){
+      const used=[...lines.querySelectorAll('select')].slice(0,-1).map(el=>el.value);
+      const next=[...productsById.keys()].find(id=>!used.includes(id)&&stock.get(id)>0);
+      if(next)row.querySelector('select').value=next;
+      requestAnimationFrame(()=>{
+        if(!row.closest('#drawer.open'))return;
+        row.querySelector('select').focus({preventScroll:true});
+        row.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      });
+    }
     totals();
   }
-  form.oninput = totals;
+  function clearError(){
+    const control=form.querySelector('[aria-describedby="order-error"]');
+    control?.removeAttribute('aria-invalid');
+    control?.removeAttribute('aria-describedby');
+    form.querySelector('#order-error')?.remove();
+  }
+  function flag(control,message){
+    clearError();
+    const error=document.createElement('p');
+    error.id='order-error';
+    error.setAttribute('role','alert');
+    error.textContent=message;
+    const target=control.closest('.order-line')||control.closest('.field');
+    if(target.matches('.order-line'))target.append(error);else target.after(error);
+    control.setAttribute('aria-invalid','true');
+    control.setAttribute('aria-describedby',error.id);
+    control.focus({preventScroll:true});
+    target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+  form.oninput=e=>{
+    if(e.target.closest('#order-lines')||['coupon','giftCard','offer','currency'].includes(e.target.name)){
+      clearError();
+      totals();
+    }
+  };
   $('#add-line').onclick = addLine;
   addLine();
   form.onsubmit = event => {
     event.preventDefault();
     const values = new FormData(form), {items,total,subtotal,discount,coupon,invalidCoupon,card,giftAmount,amountDue,invalidGift} = totals();
-    if(invalidGift) return toast('Gift card is invalid, expired or has no balance','triangle-alert');
-    if(invalidCoupon) return toast('Coupon is invalid or expired','triangle-alert');
-    const order = {id:uid('ORD'),address:values.get('address'),currency:values.get('currency'),offer:values.get('offer'),contactId:values.get('contact'),items,total,subtotal,discount,coupon:coupon?.name,campaignId:values.get('campaign')||undefined,status:amountDue ? 'Pending' : 'Paid',amountDue,
+    if(invalidGift)return flag(fields.giftCard,'Gift card is invalid, expired or has no balance.');
+    if(invalidCoupon)return flag(fields.coupon,'Coupon is invalid or expired.');
+    const order = {id:uid('ORD'),address:values.get('destination').trim(),instructions:values.get('instructions').trim(),currency:values.get('currency'),offer:values.get('offer'),contactId:values.get('contact'),items,total,subtotal,discount,coupon:coupon?.name,campaignId:values.get('campaign')||undefined,status:amountDue ? 'Pending' : 'Paid',amountDue,
       unitPrices:Object.fromEntries(items.map(([id]) => [id,db.products.find(p => p.id === id).price])),
       payment:values.get('payment'),date:today(),channel:values.get('channel')};
-    if (!reserveOrder(order)) return toast('Insufficient available stock for the order','triangle-alert');
+    if(!reserveOrder(order)){
+      const input=lines.querySelector('.short-stock input')||lines.querySelector('input');
+      return flag(input,'Not enough stock to reserve this order. Reduce the quantity or choose another product.');
+    }
     if (!amountDue) delete order.awaitingPayment;
     db.orders.unshift(order);
     if (giftAmount) {
@@ -376,7 +456,7 @@ function openCustomer(id){const c=contactFor(id),orders=db.orders.filter(o=>o.co
 function campaigns(){return`${heading('MARKETING · ENGAGEMENT','Campaigns','Create relevant messages and measure the revenue they bring in.',actionButton('Create campaign','plus','add-campaign'))}<div class="grid kpi-grid">${kpi('Campaign revenue',db.campaigns.reduce((s,c)=>s+c.revenue,0)/1000000,`₫${(db.campaigns.reduce((s,c)=>s+c.revenue,0)/1000000).toFixed(1)}M`,'banknote','21.5%','attributed revenue')}${kpi('Messages delivered',db.campaigns.reduce((s,c)=>s+c.sent,0).toLocaleString(),db.campaigns.reduce((s,c)=>s+c.sent,0).toLocaleString(),'send','8.4%','this month')}${kpi('Average open rate',Math.round(db.campaigns.filter(c=>c.sent).reduce((s,c)=>s+c.opens/c.sent,0)/Math.max(1,db.campaigns.filter(c=>c.sent).length)*100),`${Math.round(db.campaigns.filter(c=>c.sent).reduce((s,c)=>s+c.opens/c.sent,0)/Math.max(1,db.campaigns.filter(c=>c.sent).length)*100)}%`,'mail-open','3.2%','vs last month')}${kpi('Scheduled campaigns',db.campaigns.filter(a=>a.status==='Scheduled').length,String(db.campaigns.filter(a=>a.status==='Scheduled').length),'calendar','Upcoming','scheduled sends')}</div><div class="card table-card enter-item"><div class="table-toolbar"><div class="input-wrap"><i data-lucide="search"></i><input id="campaign-search" placeholder="Search campaigns..."></div><select id="campaign-filter" class="filter-select"><option>All campaigns</option>${['Sent','Active','Scheduled','Draft'].map(x=>`<option>${x}</option>`).join('')}</select><span class="table-count">${db.campaigns.length} campaigns</span></div><div id="campaigns-table">${campaignTable('','All campaigns')}</div></div>`}
 function campaignTable(q,filter){const data=db.campaigns.filter(c=>(!q||c.name.toLowerCase().includes(q.toLowerCase()))&&(filter==='All campaigns'||c.status===filter));return`<div class="table-scroll"><table><thead><tr><th>Campaign</th><th>Channel</th><th>Status</th><th>Audience</th><th>Open rate</th><th>Clicks</th><th>Revenue</th><th></th></tr></thead><tbody>${data.map(c=>`<tr><td><b>${esc(c.name)}</b><small class="subline">${dateLabel(c.date)}</small></td><td>${esc(c.channel)}</td><td><span class="status-pill status-${statusClass(c.status)}">${esc(c.status)}</span></td><td>${(c.audience||c.sent).toLocaleString()}</td><td>${c.sent?Math.round(c.opens/c.sent*100)+'%':'—'}</td><td>${c.clicks||'—'}</td><td><b>${c.revenue?formatMoney(c.revenue):'—'}</b></td><td>${editButton('campaigns',c)}<button class="table-mini-btn" data-campaign-duplicate="${c.id}" title="Duplicate"><i data-lucide="copy"></i></button></td></tr>`).join('')||'<tr><td colspan="8" class="empty-row">No campaigns match.</td></tr>'}</tbody></table></div>`}
 function bindCampaigns(){const q=$('#campaign-search'),f=$('#campaign-filter'),draw=()=>{$('#campaigns-table').innerHTML=campaignTable(q.value,f.value);lucide.createIcons();$$('[data-campaign-duplicate]').forEach(b=>b.onclick=()=>duplicateCampaign(b.dataset.campaignDuplicate))};q.addEventListener('input',draw);f.addEventListener('change',draw);$$('[data-campaign-duplicate]').forEach(b=>b.onclick=()=>duplicateCampaign(b.dataset.campaignDuplicate))}
-function openCampaignForm(row){openDrawer(`<div class="drawer-head"><h2>Create a campaign</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><form id="campaign-form"><div class="drawer-body"><div class="field"><label>Campaign name *</label><input name="name" required placeholder="e.g. New season, new favorites"></div><div class="field"><label>Channel</label><select name="channel"><option>Email</option><option>SMS</option></select></div><div class="field"><label>Audience segment</label><select name="segment"><option>All customers</option><option>VIP customers</option><option>Repeat buyers</option><option>Recently active</option><option>New subscribers</option>${(db.savedSegments||[]).map(seg=>`<option>${esc(seg.name)}</option>`).join('')}</select></div><div class="field"><label>Schedule</label><select name="schedule"><option value="Draft">Save as draft</option><option value="Scheduled">Schedule for later</option><option value="Sent">Send now</option></select></div><p style="font-size:10px;color:#8e9990">Campaign delivery is simulated in this local demo workspace.</p></div><div class="drawer-actions"><button class="btn btn-primary" style="flex:1">Save campaign</button>${deleteButton('campaigns',row)}</div></form>`);populateEditor('#campaign-form','campaign',row);
+function openCampaignForm(row){openDrawer(`<div class="drawer-head"><h2>Create a campaign</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><form id="campaign-form"><div class="drawer-body"><div class="field"><label>Campaign name *</label><input name="name" required placeholder="e.g. New season, new favorites"></div><div class="field"><label>Channel</label><select name="channel"><option>Email</option><option>SMS</option></select></div><div class="field"><label>Audience segment</label><select name="segment"><option>All customers</option><option>VIP customers</option><option>Repeat buyers</option><option>Recently active</option><option>New subscribers</option>${(db.savedSegments||[]).map(seg=>`<option>${esc(seg.name)}</option>`).join('')}</select></div><div class="field"><label>Schedule</label><select name="schedule"><option value="Draft">Save as draft</option><option value="Scheduled">Schedule for later</option><option value="Sent">Send now</option></select></div><p class="editor-note">Campaign delivery is simulated in this local demo workspace.</p></div><div class="drawer-actions"><button class="btn btn-primary" style="flex:1">Save campaign</button>${deleteButton('campaigns',row)}</div></form>`);populateEditor('#campaign-form','campaign',row);
 $('#campaign-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);const audience=(db.savedSegments||[]).find(seg=>seg.name===f.get('segment'));
 const reach=audience?segmentMembers(audience).length:db.contacts.length;
 if(row?.status==='Sent'&&f.get('schedule')!=='Sent')return toast('Duplicate a sent campaign to reschedule it','triangle-alert');
@@ -409,7 +489,7 @@ function inventory(locations){const total=db.inventory.reduce((s,i)=>s+i.onHand,
 function inventoryTable(warehouse='all'){const list=db.inventory.filter(i=>warehouse==='all'||i.warehouseId===warehouse);return`<div class="table-scroll"><table><thead><tr><th>Product</th><th>Warehouse</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Reorder point</th><th>Stock health</th><th>Action</th></tr></thead><tbody>${list.map(i=>{const p=db.products.find(x=>x.id===i.productId),w=db.warehouses.find(x=>x.id===i.warehouseId),low=i.onHand<=i.reorder;return`<tr><td><div class="product-cell"><span class="product-thumb" style="background:${p?.color}">${p&&recordImage(p)||esc(p?.name?.slice(0,1)||'P')}</span><span><b>${esc(p?.name||'Product')}</b><small class="subline">${esc(p?.sku||'')}</small></span></div></td><td>${esc(w?.name||'—')}</td><td><input class="stock-input" type="number" min="0" value="${i.onHand}" readonly aria-label="On hand"></td><td>${i.reserved}</td><td><b>${Math.max(0,i.onHand-i.reserved)}</b></td><td>${i.reorder}</td><td><span class="status-pill ${low?'status-low-stock':'status-active'}">${low?'Reorder':'Healthy'}</span></td><td><button class="inline-link" data-stock-index="${db.inventory.indexOf(i)}">Edit</button></td></tr>`}).join('')}</tbody></table></div>`}
 function bindInventory(){ $('#inventory-table').onclick=e=>{const b=e.target.closest('[data-stock-index]');if(b)openStockForm(db.inventory[b.dataset.stockIndex])};$('#warehouse-filter').addEventListener('change',e=>drawInventory(e.target.value));$('[data-stock-adjust]').addEventListener('click',()=>openStockForm())}
 function drawInventory(value){$('#inventory-table').innerHTML=inventoryTable(value);lucide.createIcons()}
-function openStockForm(row){openDrawer(`<div class="drawer-head"><h2>Adjust inventory</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><form id="stock-form"><div class="drawer-body"><div class="field"><label>Product</label><select name="productId">${db.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div><div class="field"><label>Warehouse</label><select name="warehouseId">${db.warehouses.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></div><div class="form-row"><div class="field"><label>On hand quantity</label><input name="onHand" type="number" min="0" value="0"></div><div class="field"><label>Reorder point</label><input name="reorder" type="number" min="0" value="10"></div></div><label class="field">Adjustment reason<input name="reason" required maxlength="160"></label><p style="font-size:10px;color:#8e9990">This updates demo inventory at the selected location.</p></div><div class="drawer-actions"><button class="btn btn-primary" style="flex:1">Save stock</button>${row&&!row.reserved?'<button type="button" class="btn btn-soft danger-action" id="delete-stock">Delete</button>':''}</div></form>`);
+function openStockForm(row){openDrawer(`<div class="drawer-head"><h2>Adjust inventory</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><form id="stock-form"><div class="drawer-body"><div class="field"><label>Product</label><select name="productId">${db.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div><div class="field"><label>Warehouse</label><select name="warehouseId">${db.warehouses.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></div><div class="form-row"><div class="field"><label>On hand quantity</label><input name="onHand" type="number" min="0" value="0"></div><div class="field"><label>Reorder point</label><input name="reorder" type="number" min="0" value="10"></div></div><label class="field">Adjustment reason<input name="reason" required maxlength="160"></label><p class="editor-note">This updates demo inventory at the selected location.</p></div><div class="drawer-actions"><button class="btn btn-primary" style="flex:1">Save stock</button>${row&&!row.reserved?'<button type="button" class="btn btn-soft danger-action" id="delete-stock">Delete</button>':''}</div></form>`);
 const fields=$('#stock-form').elements;
 function populate(){
  const existing=db.inventory.find(i=>i.productId===fields.productId.value&&i.warehouseId===fields.warehouseId.value);
@@ -495,12 +575,13 @@ function openDrawer(content){
   const drawer=$('#drawer');
   if(!drawer.classList.contains('open')) drawerReturnFocus=document.activeElement;
   $('#drawer-content').innerHTML=content;
+  groupEditorFields(drawer);
   const title=drawer.querySelector('h2');
   if(title){title.id='drawer-title';drawer.setAttribute('aria-labelledby',title.id);}
   drawer.scrollTop=0;drawer.inert=false;
   drawer.classList.add('open');
   $('#drawer-backdrop').classList.add('open');
-  lucide.createIcons();
+  lucide.createIcons({root:drawer});
   const close=$('#drawer-close');
   if(close){
     close.setAttribute('aria-label','Close details');
@@ -519,7 +600,7 @@ function closeDrawer(){
   drawer.inert=true;
   $('#drawer-backdrop').classList.remove('open');
 }
-function openContactForm(id){const c=id?contactFor(id):null,editing=!!c;openDrawer(`<div class="drawer-head"><h2>${editing?'Edit contact':'Add a new contact'}</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><form id="contact-form"><div class="drawer-body"><p style="font-size:10px;color:#8e9990;margin:0 0 17px">Keep the important details close at hand.</p><div class="field"><label>Full name *</label><input name="name" value="${esc(c?.name||'')}" required minlength="2" placeholder="e.g. Mai Phuong Nguyen"></div><div class="form-row"><div class="field"><label>Email *</label><input type="email" name="email" value="${esc(c?.email||'')}" required placeholder="name@company.vn"></div><div class="field"><label>Phone</label><input name="phone" value="${esc(c?.phone||'')}" placeholder="+84 ..."></div></div><div class="field"><label>Company *</label><select name="companyId" required><option value="">Choose a company</option>${db.companies.map(co=>`<option value="${co.id}" ${c?.companyId===co.id?'selected':''}>${esc(co.name)}</option>`).join('')}</select></div><div class="field"><label>Job title</label><input name="role" value="${esc(c?.role||'')}" placeholder="e.g. Marketing Manager"></div><div class="form-row"><div class="field"><label>Lead status</label><select name="status">${['Hot Lead','Warm','Cold','Customer'].map(x=>`<option ${c?.status===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Source</label><select name="source">${['Website','Referral','Social','Ads','Event','LinkedIn'].map(x=>`<option ${c?.source===x?'selected':''}>${x}</option>`).join('')}</select></div></div><div class="field"><label>Owner</label><select name="owner">${['Sang Nguyen','Bao Tran','Khoa Le'].map(x=>`<option ${c?.owner===x?'selected':''}>${x}</option>`).join('')}</select></div></div><div class="drawer-actions"><button type="submit" class="btn btn-primary" style="flex:1">${editing?'Save changes':'Create contact'}</button><button type="button" class="btn btn-soft" data-close-drawer>Cancel</button>${deleteButton('contacts',c)}</div></form>`);$('#contact-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),name=f.get('name').trim(),email=f.get('email').trim();if(!name||!email){toast('Name and email are required','circle-alert');return}if(db.contacts.some(x=>x.email.toLowerCase()===email.toLowerCase()&&x.id!==id)){toast('That email is already in your contacts','circle-alert');return}const data={name,email,phone:f.get('phone').trim(),companyId:f.get('companyId'),role:f.get('role').trim(),status:f.get('status'),source:f.get('source'),owner:f.get('owner')};if(editing)Object.assign(c,data);else db.contacts.unshift({id:uid('c'),...data,created:today(),notes:[]});saveData();closeDrawer();if(['contacts','customers'].includes(location.hash.split('/')[1]))renderCurrent();else location.hash='#/customers';toast(editing?'Contact updated':'Contact added','user-round-check')})}
+function openContactForm(id){const c=id?contactFor(id):null,editing=!!c;openDrawer(`<div class="drawer-head"><h2>${editing?'Edit contact':'Add a new contact'}</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><form id="contact-form"><div class="drawer-body"><div class="field"><label>Full name *</label><input name="name" value="${esc(c?.name||'')}" required minlength="2" placeholder="e.g. Mai Phuong Nguyen"></div><div class="form-row"><div class="field"><label>Email *</label><input type="email" name="email" value="${esc(c?.email||'')}" required placeholder="name@company.vn"></div><div class="field"><label>Phone</label><input name="phone" value="${esc(c?.phone||'')}" placeholder="+84 ..."></div></div><div class="field"><label>Company *</label><select name="companyId" required><option value="">Choose a company</option>${db.companies.map(co=>`<option value="${co.id}" ${c?.companyId===co.id?'selected':''}>${esc(co.name)}</option>`).join('')}</select></div><div class="field"><label>Job title</label><input name="role" value="${esc(c?.role||'')}" placeholder="e.g. Marketing Manager"></div><div class="form-row"><div class="field"><label>Lead status</label><select name="status">${['Hot Lead','Warm','Cold','Customer'].map(x=>`<option ${c?.status===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Source</label><select name="source">${['Website','Referral','Social','Ads','Event','LinkedIn'].map(x=>`<option ${c?.source===x?'selected':''}>${x}</option>`).join('')}</select></div></div><div class="field"><label>Owner</label><select name="owner">${['Sang Nguyen','Bao Tran','Khoa Le'].map(x=>`<option ${c?.owner===x?'selected':''}>${x}</option>`).join('')}</select></div></div><div class="drawer-actions"><button type="submit" class="btn btn-primary" style="flex:1">${editing?'Save changes':'Create contact'}</button><button type="button" class="btn btn-soft" data-close-drawer>Cancel</button>${deleteButton('contacts',c)}</div></form>`);$('#contact-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),name=f.get('name').trim(),email=f.get('email').trim();if(!name||!email){toast('Name and email are required','circle-alert');return}if(db.contacts.some(x=>x.email.toLowerCase()===email.toLowerCase()&&x.id!==id)){toast('That email is already in your contacts','circle-alert');return}const data={name,email,phone:f.get('phone').trim(),companyId:f.get('companyId'),role:f.get('role').trim(),status:f.get('status'),source:f.get('source'),owner:f.get('owner')};if(editing)Object.assign(c,data);else db.contacts.unshift({id:uid('c'),...data,created:today(),notes:[]});saveData();closeDrawer();if(['contacts','customers'].includes(location.hash.split('/')[1]))renderCurrent();else location.hash='#/customers';toast(editing?'Contact updated':'Contact added','user-round-check')})}
 function openLogin(){location.hash='#/signout'}
 function updateCounts(){$('#order-count').textContent=can('orders.read')?db.orders.length:''}
 function toggleMobileNavigation(open){

@@ -1,6 +1,6 @@
 import {confirmDelete} from './confirmDelete.js';
 import {can} from "./access.js";
-import {contactFor,formatMoney,db, saveData, today, uid} from './mockData.js';
+import {contactFor,formatMoney,money,db, saveData, today, uid} from './mockData.js';
 
 export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, renderCurrent}) {
   const config = db.integrations ??= {gateway:'Manual',provider:'Local demo',model:''};
@@ -91,7 +91,7 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
       if(!orders.length)return toast('Create an unpaid order first.','info');
       openDrawer(`<div class="drawer-head"><h2>Payment request</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
         <form id="payment-attempt" class="drawer-body">
-        <label class="field">Order<select name="order" required>${orders.map(o=>`<option value="${esc(o.id)}">${esc(o.id)} · ${esc(contactFor(o.contactId)?.name)} · ${formatMoney(o.amountDue??o.total)}</option>`).join('')}</select></label>
+        <label class="field">Order<select name="order" required>${orders.map(o=>`<option value="${esc(o.id)}">${esc(o.id)} · ${esc(contactFor(o.contactId)?.name)} · ${money(o.amountDue??o.total)}</option>`).join('')}</select></label>
         <label class="field">Payment method<select name="method" required></select></label>
         <label class="field">Reference<input name="reference" maxlength="100" required></label>
         <p>Each order has one pending request. Collect payment to record the result.</p>
@@ -131,7 +131,7 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
       <section class="card table-card"><div class="table-toolbar"><h2 class="panel-title">Awaiting payment · ${orders.length}</h2>
       <strong>${formatMoney(due)}</strong><a class="small-link" href="#/transactions">Transaction history →</a></div>
       <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Balance</th><th>Method</th><th>Last attempt</th><th></th></tr></thead><tbody>
-      ${orders.map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(contactFor(o.contactId)?.name||'Guest')}</td><td>${formatMoney(o.amountDue??o.total)}</td>
+      ${orders.map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(contactFor(o.contactId)?.name||'Guest')}</td><td>${money(o.amountDue??o.total)}</td>
       <td>${esc(o.payment)}</td><td>${esc(db.transactions.find(t=>t.orderId===o.id&&t.kind!=='gift-redemption')?.status||'Not started')}</td>
       <td>${can('billing.payment')?`${attemptButton(pending(o.id)?'Edit':'Request',o.id)} <button class="btn btn-primary" data-collect="${esc(o.id)}">Collect</button>`:'Read only'}</td></tr>`).join('')||'<tr><td colspan="6">All balances settled.</td></tr>'}
       </tbody></table></div></section>`;
@@ -146,7 +146,10 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
       const campaign=db.campaigns.find(c=>c.id===order.campaignId);
       const account=accounts.find(a=>a.enabled&&a.id===campaign?.paymentAccountId);
       openDrawer(`<div class="drawer-head"><h2>Collect payment</h2><button class="btn btn-soft" id="drawer-close">Close</button></div>
-      <form id="payment-simulation" class="drawer-body"><h3 class="panel-title">${esc(order.id)} · ${formatMoney(order.amountDue??order.total)}</h3>
+      <form id="payment-simulation" class="drawer-body"><div class="record-context">
+        <strong>${esc(order.id)} · ${esc(contactFor(order.contactId)?.name||'Guest')}</strong>
+        <p>${esc(order.payment)} · Amount due <b>${money(order.amountDue??order.total)}</b></p>
+      </div>
       <input type="hidden" name="order" value="${esc(order.id)}">
       ${campaign?`<p>${esc(campaign.name)} · ${esc(account?.label||'Assign a provider to this campaign first.')}</p>`:`<label class="field">Payment account<select required name="account">${accountOptions((accounts.find(a=>a.enabled&&a.gateway===order.payment)||accounts.find(a=>a.enabled))?.id)}</select></label>`}
       <label class="field">Payment result<select name="status">${select(['Captured','Failed'],'Captured')}</select></label>

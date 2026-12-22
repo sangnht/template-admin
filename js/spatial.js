@@ -420,10 +420,17 @@ function draw(T,renderer,stage,yard,page,signal){
     pulse*=Math.exp(-dt*6);
     renderer.render(scene,camera);
   }
+  const drawer=document.getElementById('drawer');
+  let covered=drawer.classList.contains('open');
+  const overlay=new MutationObserver(()=>{
+    covered=drawer.classList.contains('open');
+    if(!covered){last=performance.now();wake()}
+  });
+  overlay.observe(drawer,{attributes:true,attributeFilter:['class']});
   function tick(now){
     frame=0;
-    if(!visible||document.hidden||signal.aborted||stopped)return;
-    if(now-last>=1000/40){
+    if(!visible||document.hidden||signal.aborted||stopped||covered)return;
+    if(now-last>=1000/60-1){
       paint(Math.min(.075,(now-last)/1000));last=now;
     }
     frame=requestAnimationFrame(tick);
@@ -550,7 +557,7 @@ function draw(T,renderer,stage,yard,page,signal){
   resize();updatePause();
   return ()=>{
     cancelAnimationFrame(frame);
-    size.disconnect();viewport.disconnect();
+    size.disconnect();viewport.disconnect();overlay.disconnect();
     canvas.remove();
     if(interactive)pause.remove();
     const resources=new Set([...Object.values(geo),...materials.values(),shadeMaterial]);

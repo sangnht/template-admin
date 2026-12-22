@@ -237,10 +237,16 @@ function mount(painter){
     }
   }
   const entered=new WeakSet();
+  // Coalesce mutations within each UI region. Typing in a drawer must not
+  // rebind every cell in the underlying (often paginated) table.
+  const dirty=new Set([document]);
   function scan(){
     scanFrame=0;
     for(const el of bound.keys())if(!el.isConnected)clear(el);
-    document.querySelectorAll(candidates).forEach(bind);
+    const scopes=dirty.has(document)?[document]:[...dirty];
+    dirty.clear();
+    for(const scope of scopes)if(scope.isConnected)scope.querySelectorAll(candidates).forEach(bind);
+    if(!scopes.some(scope=>scope===document||scope.id==='app-content'))return;
     for(const table of document.querySelectorAll('.record-list')){
       if(entered.has(table)||table.closest('.hidden'))continue;
       entered.add(table);
@@ -250,16 +256,32 @@ function mount(painter){
       }
     }
   }
-  function schedule(){if(!scanFrame)scanFrame=requestAnimationFrame(scan)}
+  function schedule(node){
+    const scope=node?.closest?.('#drawer,#app-content,#login-screen,#sidebar,.topbar,#toast-region,.search-modal');
+    dirty.add(scope||document);
+    if(!scanFrame)scanFrame=requestAnimationFrame(scan);
+  }
   const changes=new MutationObserver(records=>{
-    if(records.some(r=>r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>
-      n.nodeType===1&&!n.matches('.gl-symbol,.gl-light,.spatial-ripple,.studio-fleck'))))schedule();
+    for(const r of records){
+      if(r.type==='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>
+        n.nodeType===1&&!n.matches('.gl-symbol,.gl-light,.spatial-ripple,.studio-fleck,.float-caption,.amount-row,.balance,option'))){
+        schedule(r.target);
+      }
+    }
   });
   changes.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open','hidden']});
   function show(el,pressed=false,direction=1,delay=0){
     const item=bound.get(el);
     if(!item||el.disabled||reduced.matches)return;
     if(!pressed && active.has(el))return;
+    // Bound GPU-to-canvas copies when the pointer crosses many controls.
+    if(!active.has(el)&&active.size>=4){
+      const oldest=active.keys().next().value;
+      const prior=bound.get(oldest);
+      if(prior?.icon)painter.paint(prior.icon,prior.name);
+      if(prior?.light){prior.light.remove();prior.light=null}
+      active.delete(oldest);
+    }
     if(!item.light && !['stat','badge','heading','deal','notice','checked','editor','reward'].includes(item.kind)){
       item.light=canvas('gl-light',256,48);
       if(item.kind.endsWith('row'))item.light.style.setProperty('--row-span',el.parentElement.offsetWidth+'px');
@@ -286,7 +308,7 @@ function mount(painter){
   }
   function respond(e){
     const host=e.target.closest?.('[data-gl-control],.kpi-card,.activity-item,.warehouse-card,tbody tr,.company-card');
-    if(!host||host.contains(e.relatedTarget))return;
+    if(!host||host.contains(e.relatedTarget)||e.type==='pointerover'&&e.pointerType==='touch')return;
     const control=bound.has(host)?host:host.querySelector('[data-gl-control]');
     if(host.matches('.row-name,.row-action')){
       const primary=host.closest('tr')?.querySelector('.record-primary');
@@ -326,7 +348,7 @@ function mount(painter){
     if(editor)show(editor,true);
     const first=e.target.closest('tr')?.querySelector('.record-primary');
     if(first&&bound.has(first)){bind(first);show(first,true)}
-    schedule();
+    schedule(e.target);
   },{signal});
   document.addEventListener('invalid',e=>{
     const field=e.target.closest('.floating');

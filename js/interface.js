@@ -86,6 +86,7 @@ export function initializeInterface(){
     if(e.button!==0||e.pointerType==='touch'&&e.target.closest('.table-scroll')&&!e.target.closest('button,a'))return;
     if(e.target.closest('select,input,textarea'))return;
     const el=e.target.closest(surface);
+    if(el?.matches('button,a,summary,.btn')&&document.documentElement.dataset.template!=='classic')return;
     if(!el||el.matches('canvas,.deal-card')||e.target.closest('canvas,.yard-stage,.template-scene,.theme-stage'))return;
     const direction=e.clientX>el.getBoundingClientRect().left+el.offsetWidth/2?1:-1;
     respond(el,[{rotate:'y 0deg'},{rotate:'y '+direction*(el.offsetWidth>400?1:5)+'deg',scale:el.offsetWidth>400?'.995':'.97',offset:.24},{rotate:'y 0deg',scale:'1'}]);
@@ -93,7 +94,7 @@ export function initializeInterface(){
   document.addEventListener('keydown',e=>{
     if(e.repeat||!['Enter',' '].includes(e.key))return;
     const el=e.target.closest('button,a,summary,[role=button]');
-    if(el&&(e.key==='Enter'||!el.matches('a')))respond(el,[
+    if(document.documentElement.dataset.template==='classic'&&el&&(e.key==='Enter'||!el.matches('a')))respond(el,[
       {rotate:'x 0deg'},{rotate:'x -9deg',scale:'.96',offset:.25},{rotate:'x 0deg',scale:'1'}
     ]);
   },true);
@@ -165,4 +166,36 @@ export function appearance(dark){
         </g>
       </svg>
     </label></section>`;
+}
+
+// A group starts at the row containing the named field. Existing control nodes,
+// their names and the native form submission order stay intact.
+const editorSections={
+  'product-form':{name:'Product details',price:'Price & inventory',material:'Packaging & weight'},
+  'article-form':{typeId:'Article details',excerpt:'Content',status:'Publishing'},
+  'campaign-form':{name:'Campaign details',segment:'Audience & delivery'},
+  'contact-form':{name:'Contact details',companyId:'Company & position',status:'Lead & ownership'},
+  'stock-form':{productId:'Product & location',onHand:'Stock adjustment'},
+  'warehouse-form':{statusId:'Warehouse details',manager:'Operations'},
+  'movement-form':{type:'Stock movement',from:'Warehouse routing',quantity:'Quantity & reference'}
+};
+export function groupEditorFields(drawer){
+  const form=drawer.querySelector('#drawer-content>form');
+  const groups=editorSections[form?.id];
+  if(!groups)return;
+  const body=form.querySelector('.drawer-body');
+  let group;
+  for(const child of [...body.children]){
+    if(child.matches('fieldset,.stock-preview')){group=null;continue}
+    const name=child.querySelector('[name]')?.name;
+    if(groups[name]){
+      group=document.createElement('fieldset');
+      group.className='editor-section';
+      const legend=document.createElement('legend');
+      legend.textContent=groups[name];
+      group.append(legend);
+      child.before(group);
+    }
+    if(group)group.append(child);
+  }
 }

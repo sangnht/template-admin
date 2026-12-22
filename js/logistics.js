@@ -2,7 +2,7 @@ import {journey} from './orderJourney.js';
 import {confirmDelete} from './confirmDelete.js';
 import {warehouseOpen} from './workspace.js';
 import {deleteButton} from './records.js';
-import {db, saveData, today, uid, contactFor} from './mockData.js';
+import {db, saveData, today, uid, contactFor, money} from './mockData.js';
 
 export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, renderCurrent}) {
   db.stockMovements ??= [];
@@ -430,7 +430,11 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     const limit = Math.min(remainingPayment, unitPrice == null ? remainingPayment : Math.floor(unitPrice*request.quantity*(order.subtotal>0 ? order.total/order.subtotal : 1))-previous);
     if (!captured.length || limit <= 0) return toast('No captured funds available for refund','triangle-alert');
     openDrawer(`<div class="drawer-head"><h2>Record partial refund</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-      <form class="drawer-body" id="refund-form"><p>${esc(request.id)} · Refunded: ${previous} VND</p>
+      <form class="drawer-body" id="refund-form"><div class="record-context">
+        <strong>${esc(order.id)} · ${esc(request.id)}</strong>
+        <p>${esc(db.products.find(p=>p.id===request.product)?.name||request.product)} × ${request.quantity}</p>
+        <p>Already refunded ${money(previous)} · Available <b>${money(limit)}</b></p>
+      </div>
         <label class="field">Refund amount (VND)<input name="amount" type="number" min="1" max="${limit}" required></label>
         <label class="field">Reason<textarea name="reason" required></textarea></label>
         <button class="btn btn-primary">Record demo refund</button></form>`);
@@ -473,7 +477,8 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     if (!request && !eligible.length) return toast('No delivered items are eligible for return','triangle-alert');
     openDrawer(`<div class="drawer-head"><h2>${request ? 'Inspect return' : 'Request a return'}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
       <form class="drawer-body" id="return-form">${request ? `
-      <p>${esc(request.orderId)} · ${request.quantity} units received</p>
+      <div class="record-context"><strong>${esc(request.orderId)} · ${esc(request.id)}</strong>
+      <p>${esc(db.products.find(p=>p.id===request.product)?.name||request.product)} × ${request.quantity}</p><p>${esc(request.reason)}</p></div>
       <label class="field">Sellable units<input type="number" name="restock" min="0" max="${request.quantity}" value="0" required></label>
       <label class="field">Restock destination<select name="warehouse" required>${options(db.warehouses,'name')}</select></label>
       <label class="field">Inspection notes<textarea name="notes" required></textarea></label>` : `
