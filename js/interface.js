@@ -83,7 +83,7 @@ export function initializeInterface(){
     animations.set(el,el.animate(frames,{duration,easing:'cubic-bezier(.2,.78,.25,1)'}));
   }
   document.addEventListener('pointerdown',e=>{
-    if(e.button!==0||e.pointerType==='touch'&&e.target.closest('.table-scroll')&&!e.target.closest('button,a'))return;
+    if(e.button!==0||e.pointerType==='touch'&&!e.target.closest('button,a,summary,[role=button]'))return;
     if(e.target.closest('select,input,textarea'))return;
     const el=e.target.closest(surface);
     if(el?.matches('button,a,summary,.btn')&&document.documentElement.dataset.template!=='classic')return;

@@ -8,10 +8,10 @@ export function mediaTools({heading, esc, toast, openDrawer,closeDrawer,renderCu
     return heading('CATALOG','Media library','Upload product and article images for the current workspace.')+
       `<form id="media-upload" class="card panel"><label class="field">Image (JPEG, PNG, WebP · up to 350 KB)<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
       <label class="field">Alternative text<input name="alt" required maxlength="160"></label><button class="btn btn-primary">Upload image</button></form>
+      <template id="media-target-options"><option value="">Choose a product or article</option>${db.products.map(p=>`<option value="product:${esc(p.id)}">Product · ${esc(p.name)}</option>`).join('')}
+      ${db.articles.map(a=>`<option value="article:${esc(a.id)}">Article · ${esc(a.title)}</option>`).join('')}</template>
       <div data-page-grid class="grid company-grid">${db.media.map(item=>`<article class="card panel media-card"><img src="${esc(item.src)}" alt="${esc(item.alt)}" loading="lazy"><b>${esc(item.name)}</b><p>${esc(item.alt)}</p>${editButton('media',item)}
-      <form data-media-link="${esc(item.id)}"><label class="field">Use image for<select name="record" required>
-      <option value="">Choose a product or article</option>${db.products.map(p=>`<option value="product:${esc(p.id)}">Product · ${esc(p.name)}</option>`).join('')}
-      ${db.articles.map(a=>`<option value="article:${esc(a.id)}">Article · ${esc(a.title)}</option>`).join('')}</select></label><button class="btn btn-soft">Assign image</button></form>
+      <form data-media-link="${esc(item.id)}"><label class="field">Use image for<select name="record" data-options="media-target-options" required></select></label><button class="btn btn-soft">Assign image</button></form>
       </article>`).join('')}</div>`;
   }
   function editMedia(item){

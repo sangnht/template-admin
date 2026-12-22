@@ -1,4 +1,4 @@
-import {wireRows,wireCards} from './rowTools.js';
+import {wireHeader,wireRows,wireCards} from './rowTools.js';
 const actions=[
   ['[data-row-view]','eye','View','view'],
   ['[data-edit-order]','pencil','Edit','edit'],
@@ -75,29 +75,78 @@ export function prepareTable(table,rows){
   table.classList.add('record-list');
   table.dataset.listRoute=location.hash.split('/')[1]?.split('?')[0]||'';
   const headers=[...(table.tHead?.rows[0]?.cells||[])];
-  headers.forEach((header,index)=>{
+  const columns=headers.map((header,index)=>{
     const title=header.textContent.trim();
-    const audit=table.id==='audit-table';
-    const isAction=index===headers.length-1&&/^(actions?)?$/i.test(title);
-    const isStatus=/^(status|stock health|customer type|last attempt|new allocations)$/i.test(title)||title==='Order stage'||audit&&title==='Action';
-    if(isAction){header.textContent='Actions';header.classList.add('actions-heading')}
-    for(const row of rows){
-      const cell=row.cells[index];
-      if(!cell)continue;
-      if(!isAction)cell.dataset.label=title;
-      if(isStatus)statusCell(cell);
-      if(isAction)cell.classList.add('actions-cell');
-    }
+    const action=index===headers.length-1&&/^(actions?)?$/i.test(title);
+    const status=/^(status|stock health|customer type|last attempt|new allocations)$/i.test(title)||
+      title==='Order stage'||table.id==='audit-table'&&title==='Action';
+    if(action){header.textContent='Actions';header.classList.add('actions-heading')}
+    return {title,action,status};
   });
-  wireRows(table,rows);
-  table.querySelectorAll('.actions-cell button').forEach(decorate);
-  window.lucide?.createIcons({root:table});
+  wireHeader(table);
+  const prepared=new WeakSet();
+  function prepare(page){
+    const fresh=page.filter(row=>!prepared.has(row));
+    if(!fresh.length)return;
+    for(const row of fresh){
+      prepared.add(row);
+      columns.forEach(({title,action,status},index)=>{
+        const cell=row.cells[index];
+        if(!cell)return;
+        if(!action)cell.dataset.label=title;
+        if(status)statusCell(cell);
+        if(action)cell.classList.add('actions-cell');
+      });
+    }
+    wireRows(fresh);
+    for(const row of fresh){
+      row.querySelectorAll('.actions-cell button').forEach(decorate);
+      window.lucide?.createIcons({root:row});
+    }
+  }
+  // Section headings, audit exports and voucher links reference off-page DOM rows.
+  if(rows.length<=12||table.id==='audit-table'||table.closest('.permission-library')||table.querySelector('[data-admin-id]')){
+    prepare(rows);
+    return null;
+  }
+  const body=table.tBodies[0];
+  const cache=document.createDocumentFragment();
+  cache.append(...rows);
+  return {
+    cell(row,index){return row.cells[prepared.has(row)?index:index-2]},
+    mount(page){
+      prepare(page);
+      const next=new Set(page);
+      for(const row of [...body.rows])if(!next.has(row)&&prepared.has(row))cache.append(row);
+      const missing=page.filter(row=>row.parentNode!==body);
+      if(missing.length){
+        // Move the original nodes so existing edit and view handlers survive pagination.
+        const fragment=document.createDocumentFragment();
+        fragment.append(...page);
+        body.prepend(fragment);
+      }
+    }
+  };
 }
 
 export function prepareGrid(grid){
-  wireCards(grid);
-  grid.querySelectorAll('.card-tools button').forEach(decorate);
-  window.lucide?.createIcons({root:grid});
+  const prepared=new WeakSet();
+  return {
+    mount(page){
+      const fresh=page.filter(card=>!prepared.has(card));
+      grid.replaceChildren(...page);
+      wireCards(fresh);
+      for(const card of fresh){
+        prepared.add(card);
+        for(const select of card.querySelectorAll('select[data-options]')){
+          const template=document.getElementById(select.dataset.options);
+          select.append(template.content.cloneNode(true));
+        }
+        card.querySelectorAll('.card-tools button').forEach(decorate);
+        window.lucide?.createIcons({root:card});
+      }
+    }
+  };
 }
 
 export function prepareHeading(root){

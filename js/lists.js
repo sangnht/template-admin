@@ -2,7 +2,7 @@ import {selection} from './rowTools.js';
 import {prepareTable,prepareGrid} from './listUI.js';
 // Tables and card grids share the same range, page size and keyboard controls.
 const pageSizes=new Map();
-function createPager(container, grid, items, matches) {
+function createPager(container, grid, items, matches, windowed=null) {
   const nav=document.createElement('nav');
   nav.className='list-controls pager '+(grid?'grid-pages':'shared-pagination');
   nav.setAttribute('aria-label',grid?'Card pages':'Table pages');
@@ -26,8 +26,12 @@ function createPager(container, grid, items, matches) {
     }),size=Number(limit.value),pages=Math.max(1,Math.ceil(list.length/size));
     page=Math.min(pages,Math.max(1,to));
     const first=(page-1)*size,visible=new Set(list.slice(first,first+size));
+    if(windowed)windowed.mount([...visible]);
+    else for(const item of items){
+      const hide=!visible.has(item);
+      if(item.hidden!==hide)item.hidden=hide;
+    }
     showSelection(visible,first);
-    items.forEach(item=>{item.hidden=!visible.has(item)});
     for(const title of container.querySelectorAll('[data-section-title]')){
       const count=[...visible].filter(row=>row.dataset.area===title.dataset.sectionTitle).length;
       title.hidden=!count;
@@ -54,11 +58,12 @@ function createPager(container, grid, items, matches) {
     });
     if(focused)numbers.querySelector('.active')?.focus({preventScroll:true});
     if(nav.dataset.page && nav.dataset.page!==String(page) && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const compact=matchMedia('(pointer:coarse), (max-width:760px)').matches;
       const direction=page>Number(nav.dataset.page)?1:-1;
-      [...visible].slice(0,6).forEach((item,i)=>item.animate([
-        {opacity:.55,transform:'perspective(720px) rotateX('+direction*7+'deg) translateY('+direction*6+'px)'},
+      [...visible].slice(0,compact?2:6).forEach((item,i)=>item.animate([
+        {opacity:.55,transform:compact?'translateY(4px)':'perspective(720px) rotateX('+direction*7+'deg) translateY('+direction*6+'px)'},
         {opacity:1,transform:'none'}
-      ],{duration:260,delay:i*24,easing:'ease-out'}));
+      ],{duration:compact?170:260,delay:i*24,easing:'ease-out'}));
     }
     nav.dataset.page=page;
   }
@@ -69,7 +74,7 @@ function createPager(container, grid, items, matches) {
     if(target.disabled)numbers.querySelector('.active')?.focus({preventScroll:true});
   };
   limit.onchange=()=>{pageSizes.set(key,limit.value);draw()};
-  draw();
+  if(grid)draw();
   return ()=>draw();
 }
 
@@ -81,7 +86,7 @@ export function enhanceLists(root){
       const cards=[...grid.children];
       if(!cards.length)continue;
       seen.add(grid);
-      prepareGrid(grid);
+      const windowed=prepareGrid(grid);
       const search=document.createElement('input');
       search.type='search';
       if(!grid.previousElementSibling?.querySelector('.input-wrap input')){
@@ -91,10 +96,17 @@ export function enhanceLists(root){
         label.append('Search cards',search);
         controls.append(label);grid.before(controls);
       }
+      const keywords=new WeakMap();
       search.oninput=createPager(grid,true,cards,card=>{
-        const text=card.matches('.media-card')?[...card.querySelectorAll(':scope > b,:scope > p')].map(el=>el.textContent).join(' '):[...card.children].filter(el=>!el.matches('.card-tools')).map(el=>el.textContent).join(' ');
-        return text.toLowerCase().includes(search.value.trim().toLowerCase());
-      });
+        const term=search.value.trim().toLowerCase();
+        if(!term)return true;
+        if(!keywords.has(card)){
+          const parts=card.matches('.media-card')?card.querySelectorAll(':scope > b,:scope > .row-name,:scope > p'):
+            [...card.children].filter(el=>!el.matches('.card-tools'));
+          keywords.set(card,[...parts].map(el=>el.textContent).join(' ').toLowerCase());
+        }
+        return keywords.get(card).includes(term);
+      },windowed);
     }
     for(const body of root.querySelectorAll('table tbody')){
       const table=body.closest('table'),wrapper=table.closest('.table-scroll');
@@ -102,7 +114,7 @@ export function enhanceLists(root){
       seen.add(table);
       if(!wrapper.hasAttribute('tabindex'))wrapper.tabIndex=0;
       const rows=[...body.rows].filter(row=>!row.querySelector('[colspan]'));
-      prepareTable(table,rows);
+      const windowed=prepareTable(table,rows);
       const library=table.closest('.permission-library');
       if(library){
         const input=library.querySelector('#permission-query'),group=library.querySelector('#permission-group'),role=library.querySelector('#permission-role');
@@ -126,6 +138,8 @@ export function enhanceLists(root){
       [...(table.tHead?.rows[0]?.cells||[])].forEach((heading,index)=>{
         if(!heading.matches('.actions-heading,.index-col,.select-col')&&heading.textContent.trim())column.add(new Option(heading.textContent.trim(),index));
       });
+      const searchable=[...column.options].slice(1).map(option=>Number(option.value));
+      const read=(row,index)=>cellValue(windowed?windowed.cell(row,index):row.cells[index]);
       const search=controls.querySelector('input');
       const query=new URLSearchParams(location.hash.split('?')[1]).get('q');
       if(query)search.value=query;
@@ -159,11 +173,11 @@ export function enhanceLists(root){
           const time=Date.parse(date.length===10&&date.includes('-')?date+'T00:00:00':date);
           if(!Number.isFinite(time)||time<since)return false;
         }
-        const cells=[...row.cells].map(cellValue);
-        return cells.join(' ').toLowerCase().includes(search.value.trim().toLowerCase())&&
-          (!value.value||cells[Number(column.value)]===value.value);
-      });
-      const reset=()=>{redraw();empty.hidden=rows.some(r=>!r.hidden)};
+        if(value.value&&read(row,Number(column.value))!==value.value)return false;
+        const term=search.value.trim().toLowerCase();
+        return !term||searchable.map(index=>read(row,index)).join(' ').toLowerCase().includes(term);
+      },windowed);
+      const reset=()=>{redraw();empty.hidden=rows.some(r=>!r.hasAttribute("data-filtered"))};
       period?.addEventListener('change',e=>{
         const days=Number(e.target.value),start=new Date();
         start.setHours(0,0,0,0);
@@ -183,7 +197,7 @@ export function enhanceLists(root){
         value.replaceChildren(new Option('All values',''));
         value.disabled=!column.value;
         if(column.value){
-          const options=new Set(rows.map(row=>cellValue(row.cells[Number(column.value)])));
+          const options=new Set(rows.map(row=>read(row,Number(column.value))));
           [...options].sort().forEach(option=>{if(option)value.add(new Option(option,option))});
         }
         reset();
@@ -198,4 +212,5 @@ export function enhanceLists(root){
       (n.matches('table,tbody,[data-page-grid]')||n.querySelector('table,[data-page-grid]')))))enhance();
   }).observe(root,{childList:true,subtree:true});
   enhance();
+  return enhance;
 }

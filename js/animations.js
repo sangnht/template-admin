@@ -1,7 +1,35 @@
 if(window.gsap){gsap.registerPlugin(ScrollTrigger,Flip)}
-function countUp(el,end,{prefix='',suffix='',decimals=0,duration=1.2}={}){if(!el||!window.gsap||matchMedia('(prefers-reduced-motion: reduce)').matches){if(el)el.textContent=`${prefix}${Number(end).toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals})}${suffix}`;return}const value={n:0};gsap.to(value,{n:Number(end),duration,ease:'power2.out',onUpdate:()=>{el.textContent=`${prefix}${value.n.toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals})}${suffix}`}})}
+const compact=matchMedia('(pointer:coarse), (max-width:760px)');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function countUp(el,end,{prefix='',suffix='',decimals=0,duration=1.2}={}){
+  if(!el)return;
+  const number=new Intl.NumberFormat('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+  const value={n:0};
+  function paint(n){
+    const text=prefix+number.format(n)+suffix;
+    if(el.textContent!==text)el.textContent=text;
+  }
+  if(!window.gsap||reduced.matches){paint(end);return}
+  let last=0;
+  const tween=gsap.to(value,{n:Number(end),duration:compact.matches ? .65 : duration,ease:'power2.out',
+    onUpdate(){
+      if(!el.isConnected){tween.kill();return}
+      const now=performance.now();
+      if(compact.matches&&now-last<32)return;
+      last=now;paint(value.n);
+    },onComplete:()=>paint(end)});
+}
 function enterCascade(selector='.enter-item'){if(!window.gsap||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 const theme=document.documentElement.dataset.template;
+if(compact.matches){
+  // Avoid compositing an entire multi-screen table as one animated texture.
+  document.querySelectorAll(selector).forEach((el,i)=>{
+    if(el.matches('.table-card,.company-grid')||i>4)return;
+    el.animate([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'none'}],
+      {duration:220,delay:i*24,easing:'ease-out',fill:'backwards'});
+  });
+  return;
+}
 if(theme==='depth'||theme==='motion'){
   const start=theme==='depth'?{transformPerspective:950,rotationX:-14,z:-55,y:13}:{scale:.94,rotation:-1.6,y:18};
   gsap.fromTo(selector,{...start,opacity:0},{rotationX:0,rotation:0,z:0,y:0,opacity:1,scale:1,duration:.58,stagger:.045,ease:theme==='depth'?'power3.out':'back.out(1.8)',clearProps:'transform,opacity'});

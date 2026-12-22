@@ -158,12 +158,14 @@ function wireItem(item,actions,primary){
     }
   }
 }
-export function wireRows(table,rows){
+export function wireHeader(table){
   const head=table.tHead.rows[0];
   head.cells[0].classList.add('record-primary');
   if(!head.querySelector('.actions-heading'))head.insertAdjacentHTML('beforeend','<th class="actions-heading">Actions</th>');
   head.insertAdjacentHTML('afterbegin','<th class="select-col"><input type="checkbox" class="check-page" aria-label="Select all rows on this page"></th><th class="index-col" title="Row number">STT</th>');
   table.querySelectorAll('[colspan]').forEach(c=>c.colSpan=head.cells.length);
+}
+export function wireRows(rows){
   for(const row of rows){
     const primary=row.cells[0];
     primary.classList.add('record-primary');
@@ -174,8 +176,8 @@ export function wireRows(table,rows){
     row.insertAdjacentHTML('afterbegin','<td class="select-col"><input type="checkbox" class="check-row"></td><td class="index-col"></td>');
   }
 }
-export function wireCards(grid){
-  for(const card of grid.children){
+export function wireCards(cards){
+  for(const card of cards){
     const title=card.querySelector('h3,b'),edit=card.querySelector('[data-record-edit]');
     const tools=document.createElement('div');
     tools.className='card-tools';
@@ -195,7 +197,7 @@ export function selection(container,items,grid){
   container.before(bar);
   const all=[...container.querySelectorAll('.check-page'),bar.querySelector('input')];
   let visible=[];
-  const boxes=new Map(items.map(item=>[item,item.querySelector('.check-row')]));
+  const boxes=new WeakMap();
   function sync(){
     const selected=visible.filter(item=>boxes.get(item).checked);
     visible.forEach(item=>item.classList.toggle('row-selected',boxes.get(item).checked));
@@ -209,7 +211,7 @@ export function selection(container,items,grid){
   }
   function check(checked){visible.forEach(item=>boxes.get(item).checked=checked);sync()}
   all.forEach(box=>box.onchange=()=>check(box.checked));
-  boxes.forEach(box=>box.onchange=sync);
+
   bar.querySelector('[data-clear-selection]').onclick=()=>check(false);
   const download=bar.querySelector('[data-export-selection]');
   if(download)download.onclick=()=>{
@@ -221,6 +223,11 @@ export function selection(container,items,grid){
     visible.forEach(item=>{boxes.get(item).checked=false;item.classList.remove('row-selected')});
     visible=[...page];
     visible.forEach((item,i)=>{
+      if(!boxes.has(item)){
+        const checkbox=item.querySelector('.check-row');
+        checkbox.onchange=sync;
+        boxes.set(item,checkbox);
+      }
       item.querySelector('.index-col').textContent=first+i+1;
       boxes.get(item).setAttribute('aria-label','Select '+(first+i+1)+' '+item.querySelector('.row-name')?.textContent);
     });

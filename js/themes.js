@@ -190,6 +190,7 @@ function initializeSurfaceMotion(){
   }).observe(document.querySelector('#app-content'),{childList:true,subtree:true});
   refresh();
   const feedback=new WeakMap();
+  const compact=matchMedia('(pointer:coarse), (max-width:760px)');
   let frame, current;
   function reset(){
     cancelAnimationFrame(frame);
@@ -219,6 +220,10 @@ function initializeSurfaceMotion(){
     if(!btn || !btn.isConnected)return;
     const depth=root.dataset.template==='depth';
     feedback.get(btn)?.cancel();
+    if(compact.matches){
+      feedback.set(btn,btn.animate([{scale:'.96'},{scale:'1'}],{duration:175,easing:'ease-out'}));
+      return;
+    }
     feedback.set(btn,btn.animate(depth?[{translate:'0 3px',rotate:'x -12deg'},{translate:'0 -2px',rotate:'x 5deg'},{translate:'none',rotate:'none'}]:
       [{scale:'1.08 .82'},{scale:'.94 1.14',rotate:'-3deg'},{scale:'1.04 .97',rotate:'2deg'},{scale:'1',rotate:'0deg'}],
       {duration:depth?270:310,easing:'ease-out'}));

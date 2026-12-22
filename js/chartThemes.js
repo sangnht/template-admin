@@ -65,6 +65,8 @@ function styleChart(chart){
     tooltip:options.plugins.tooltip.backgroundColor
   };
   const original=chart.originalTheme;
+  const compact=matchMedia('(pointer:coarse), (max-width:760px)').matches;
+  if(compact)options.devicePixelRatio=Math.min(1.5,devicePixelRatio);
   options.animation=reduced.matches?false:original.animation;
   const dark=document.body.classList.contains('dark');
   const text=dark?'#d8dfed':'#485466';
@@ -83,10 +85,10 @@ function styleChart(chart){
     const legend=chart.canvas.closest('.panel')?.querySelectorAll('.source-legend i');
     legend?.forEach((el,i)=>el.style.background=(colors||original.series[0].backgroundColor)[i]);
   }
-  if(!colors)return;
+  if(!colors){if(compact&&!reduced.matches)options.animation={duration:360};return}
   const depth=theme==='depth';
-  options.animation=reduced.matches?false:{duration:depth?960:1150,easing:depth?'easeOutQuart':'easeOutBounce',
-    delay:c=>c.type==='data' && c.mode==='default'?c.dataIndex*38:0};
+  options.animation=reduced.matches?false:{duration:compact?420:depth?960:1150,easing:depth?'easeOutQuart':'easeOutBounce',
+    delay:c=>!compact&&c.type==='data' && c.mode==='default'?c.dataIndex*38:0};
   options.layout={padding:{top:10,bottom:12,left:5,right:10}};
   options.plugins.tooltip.backgroundColor=depth?'#302966':ink;
   chart.data.datasets.forEach((d,i)=>{

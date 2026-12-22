@@ -198,6 +198,7 @@ function makePainter(T){
 
 const colors={money:0xffa932,card:0x8675fa,parcel:0xffac3f,truck:0x14c8b6,ok:0x03ba98,people:0x5aa4f7,
   alert:0xff7846,cancel:0xfa5664,return:0xfe677d,mail:0xffae38,stock:0xff9848,clock:0xffaa30};
+const compact=matchMedia('(pointer:coarse), (max-width:760px)');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function mount(painter){
   const ac=new AbortController();
@@ -219,6 +220,7 @@ function mount(painter){
   }
   function bind(el){
     if(el.closest('[hidden],.hidden,details:not([open]) nav'))return;
+    if(compact.matches&&el.closest('#sidebar:not(.mobile-open)')&&matchMedia('(max-width:760px)').matches)return;
     const spec=describe(el);
     if(!spec){clear(el);return}
     const [kind,name]=spec;
@@ -273,6 +275,15 @@ function mount(painter){
   function show(el,pressed=false,direction=1,delay=0){
     const item=bound.get(el);
     if(!item||el.disabled||reduced.matches)return;
+    // Touch controls reuse the cached 3D render. Feedback moves that layer
+    // instead of reading pixels back from WebGL on every animation frame.
+    if(compact.matches){
+      if(pressed&&item.icon){
+        item.pulse?.cancel();
+        item.pulse=item.icon.animate([{scale:'.91',rotate:'-5deg'},{scale:'1',rotate:'0deg'}],{duration:210,easing:'ease-out'});
+      }
+      return;
+    }
     if(!pressed && active.has(el))return;
     // Bound GPU-to-canvas copies when the pointer crosses many controls.
     if(!active.has(el)&&active.size>=4){
@@ -358,6 +369,10 @@ function mount(painter){
     const row=e.target.closest('tr')?.querySelector('.record-primary');
     if(row)show(row,false);
   },{signal});
+  const sidebar=document.getElementById('sidebar');
+  const menuChanges=new MutationObserver(()=>{if(sidebar.classList.contains('mobile-open'))schedule(sidebar)});
+  menuChanges.observe(sidebar,{attributes:true,attributeFilter:['class']});
+  matchMedia('(max-width:760px)').addEventListener('change',schedule,{signal});
   window.addEventListener('hashchange',schedule,{signal});
   scan();
   return ()=>{

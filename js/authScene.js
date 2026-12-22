@@ -118,6 +118,7 @@ export function drawAuth(T,renderer,stage,signal){
     return s;
   });
   const screen=stage.closest('#login-screen'),host=stage.parentElement;
+  const compact=matchMedia('(pointer:coarse), (max-width:760px)');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const pause=stage.querySelector('.auth-pause'),boost=stage.querySelector('.auth-boost');
   stage.prepend(canvas);canvas.setAttribute('aria-hidden','true');
@@ -126,7 +127,7 @@ export function drawAuth(T,renderer,stage,signal){
   function frame(now){
     raf=0;
     if(signal.aborted||!visible||document.hidden)return;
-    if(!paused&&!motion.matches&&now-last<1000/65){wake();return}
+    if(!paused&&!motion.matches&&now-last<1000/(compact.matches&&!burst?30:60)-1){wake();return}
     const dt=Math.min(.05,(now-last)/1000);last=now;
     const still=motion.matches||paused,blend=still?1:1-Math.exp(-dt*8);
     if(!still)time+=dt;
@@ -182,12 +183,14 @@ export function drawAuth(T,renderer,stage,signal){
   function wake(){if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(frame)}
   function resize(){
     const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(w,h,false);
+    const ratio=Math.min(devicePixelRatio,compact.matches?1.25:1.65);
+    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+    renderer.setSize(w,h,false);
     const half=Math.max(3.85,3.36*w/h);
     Object.assign(camera,{left:-half,right:half,top:half*h/w,bottom:-half*h/w});camera.updateProjectionMatrix();wake();
   }
   listen(screen,'pointermove',e=>{
-    if(motion.matches||paused)return;
+    if(motion.matches||paused||e.pointerType!=='mouse')return;
     const r=stage.getBoundingClientRect();
     x=Math.max(-1,Math.min(1,2*(e.clientX-r.left)/r.width-1));y=Math.max(-1,Math.min(1,2*(e.clientY-r.top)/r.height-1));
   });

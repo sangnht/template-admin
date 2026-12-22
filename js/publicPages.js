@@ -44,7 +44,7 @@ export function publicPages({esc,toast}) {
           {duration:430,delay:previous==='signup'||page==='signup'?150:0,fill:'backwards',easing:'ease-out'});
       }
     }else screen.innerHTML=`<main class="public-card card">${brand}${card}</main>`;
-    window.lucide?.createIcons();
+    window.lucide?.createIcons({root:screen});
     screen.scrollTop=0;
     screen.querySelector('h1')?.focus({preventScroll:true});
     return screen;

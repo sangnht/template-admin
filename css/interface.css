@@ -915,3 +915,19 @@ html[data-template] .app-content .record-list .row-name:is(:hover,:focus-visible
   .drawer .order-journey ol::after{animation:advance-vertical .5s ease-out}
   @keyframes advance-vertical{from{clip-path:inset(0 0 calc(100% - var(--from)) 0)}}
 }
+
+/* On touch screens avoid filtering every pixel behind the sticky header and
+   creating a separate 3D compositing layer for each control in a long list. */
+@media (pointer:coarse), (max-width:760px){
+  html[data-template] .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--paper)}
+  html[data-template] .sidebar:not(.mobile-open) .chibi-eyes{animation:none}
+  html[data-template=depth] .record-list :is(.btn,.avatar,.status-pill,.icon-button){transform-style:flat}
+  html[data-template=depth] .record-list :is(svg.lucide,.gl-symbol){filter:none;transform:none}
+  html[data-template=depth] .page-heading .scene-depth.gl-ready canvas,
+  html[data-template=depth] .yard-stage canvas{filter:none}
+  html[data-template] .app-content .record-list td{transition:none}
+  html[data-template] .app-content .record-list tr{transition:background-color .14s}
+  html[data-template] :is(.btn,.row-name,.icon-button,.pager button,.sidebar a,summary){touch-action:manipulation}
+  html[data-template] .app-content .table-card{transform:none}
+  html[data-template] .app-content .table-card:active{transform:none}
+}

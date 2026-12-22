@@ -4,6 +4,7 @@ import {buildDiorama} from './dioramas.js';
 import {db} from './mockData.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const compact=matchMedia('(pointer:coarse), (max-width:760px)');
 const logistics = /^(inventory|dispatch|movements|warehouse-import|warehouse-export|replenishment)$/;
 let current, engine;
 
@@ -427,10 +428,19 @@ function draw(T,renderer,stage,yard,page,signal){
     if(!covered){last=performance.now();wake()}
   });
   overlay.observe(drawer,{attributes:true,attributeFilter:['class']});
+  // Leave the compositor free during inertial scrolling, without changing
+  // the user's play/pause setting or accumulating a jump in simulation time.
+  let scrollEnd;
+  document.addEventListener('scroll',()=>{
+    if(!compact.matches||!visible||stopped)return;
+    clearTimeout(scrollEnd);
+    scrollEnd=setTimeout(()=>{scrollEnd=0;last=performance.now();wake()},140);
+  },{passive:true,signal});
   function tick(now){
     frame=0;
-    if(!visible||document.hidden||signal.aborted||stopped||covered)return;
-    if(now-last>=1000/60-1){
+    if(!visible||document.hidden||signal.aborted||stopped||covered||scrollEnd)return;
+    const fps=compact.matches&&!drag&&Math.abs(turn-rotation)<.01&&pulse<.01?30:60;
+    if(now-last>=1000/fps-1){
       paint(Math.min(.075,(now-last)/1000));last=now;
     }
     frame=requestAnimationFrame(tick);
@@ -441,10 +451,14 @@ function draw(T,renderer,stage,yard,page,signal){
       else if(!frame)frame=requestAnimationFrame(tick);
     }
   }
+  let previousWidth,previousHeight;
   function resize(){
     const w=stage.clientWidth,h=stage.clientHeight;
     if(!w||!h)return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,w<600?1.7:1.5));
+    const ratio=Math.min(devicePixelRatio,compact.matches?(yard?1.15:1.4):1.5);
+    if(w===previousWidth&&h===previousHeight&&renderer.getPixelRatio()===ratio)return;
+    previousWidth=w;previousHeight=h;
+    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
     renderer.setSize(w,h,false);
     const half=Math.max(yard?11.27:2.48,(yard?5.86:2.34)*w/h);
     Object.assign(camera,{left:-half,right:half,top:half*h/w,bottom:-half*h/w});
@@ -475,6 +489,7 @@ function draw(T,renderer,stage,yard,page,signal){
       return obj===building?-2:vehicles.indexOf(obj);
     };
     listen(canvas,'pointermove',e=>{
+      if(e.pointerType!=='mouse')return;
       focus=pick(e);
       canvas.style.cursor=focus===-1?'default':'pointer';
       hint.hidden=focus===-1 || e.pointerType!=='mouse' || select.length<2;
@@ -556,7 +571,7 @@ function draw(T,renderer,stage,yard,page,signal){
   size.observe(stage);viewport.observe(stage);
   resize();updatePause();
   return ()=>{
-    cancelAnimationFrame(frame);
+    clearTimeout(scrollEnd);cancelAnimationFrame(frame);
     size.disconnect();viewport.disconnect();overlay.disconnect();
     canvas.remove();
     if(interactive)pause.remove();
