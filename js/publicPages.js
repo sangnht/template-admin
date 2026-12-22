@@ -1,7 +1,8 @@
-import {db,saveData} from './mockData.js';
+import {signAs} from './access.js';
+import {db,saveData,uid} from './mockData.js';
 
 const aliases = new Map([
-  ['login','signin'],['sign-in','signin'],['signup','signup'],['sign-up','signup'],
+  ['magic-link','magic-link'],['login','signin'],['sign-in','signin'],['signup','signup'],['sign-up','signup'],
   ['forgotpassword','forgot-password'],['forgot-password','forgot-password'],['signin','signin']
 ]);
 const statuses = {
@@ -35,7 +36,7 @@ export function publicPages({esc,toast}) {
       <a class="btn btn-primary" href="#/${target}">${label}</a>
       ${target==='signin'?'':'<a class="public-link" href="#/signin">Sign in</a>'}</section>`);
   }
-  function verify() {
+  function verify(member) {
     const screen=frame(`<h1 tabindex="-1">Two-step verification</h1><p>Enter the six-digit demo code <strong>123456</strong>.</p>
       <form id="public-verify"><label class="field">Verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
       <output class="public-error" role="alert"></output><button class="btn btn-primary public-submit">Verify and continue</button></form>
@@ -47,48 +48,70 @@ export function publicPages({esc,toast}) {
         event.currentTarget.elements.code.focus();
         return;
       }
-      location.hash='#/dashboard';
+      signAs(member);location.hash='#/dashboard';
     };
   }
-  function auth(page) {
-    const signup=page==='signup', forgot=page==='forgot-password';
-    const title=signup?'Create an account':forgot?'Reset your password':'Sign in';
-    const description=signup?'Set up a profile for the demo workspace.':forgot?'Enter your email to preview password recovery.':'Enter an email and password to explore the demo workspace.';
+  async function verifier(password,salt){
+    const encode=new TextEncoder();
+    const key=await crypto.subtle.importKey('raw',encode.encode(password),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:encode.encode(salt),iterations:120000},key,256);
+    return Array.from(new Uint8Array(bits)).join('.');
+  }
+  async function changePassword(member,value){
+    member.salt=crypto.randomUUID();
+    member.verifier=await verifier(value,member.salt);
+  }
+  function enter(member){
+    if(member.status!=='Active')return toast('Inactive account','triangle-alert');
+    if(member.id==='u1'?db.profile.twoFactor:member.twoFactor)return verify(member);
+    signAs(member);location.hash='#/dashboard';
+  }
+  function auth(page){
+    const signup=page==='signup',forgot=page==='forgot-password',magic=page==='magic-link',signin=page==='signin';
+    const title=signup?'Create an account':forgot?'Reset password':magic?'Sign in with a magic link':'Sign in';
+    const description=signup?'Create a local demo account. Use a test password.':magic||forgot?'Preview the email in this browser. No email will be sent.':'Use the selected demo account with password Sprout123! or your local account.';
     const screen=frame(`<h1 tabindex="-1">${title}</h1><p>${description}</p>
       <form id="public-auth">
       ${signup?'<label class="field">Full name<input name="name" autocomplete="name" maxlength="100" required></label>':''}
-      ${email}${forgot?'':password(signup?'new-password':'current-password')}
-      ${page==='signin'?'<a class="public-link public-forgot" href="#/forgot-password">Forgot password?</a>':''}
-      <output class="public-error" role="alert"></output><button class="btn btn-primary public-submit">${forgot?'Preview recovery':title}</button>
-      </form>
-      <p class="public-footer">${page==='signin'?'New to Sprout? <a href="#/signup">Create an account</a>':'<a href="#/signin">Back to sign in</a>'}</p>`);
+      ${email}${forgot||magic?'':password(signup?'new-password':'current-password')}
+      ${signin?'<a class="public-link public-forgot" href="#/forgot-password">Forgot password?</a>':''}
+      <output class="public-error" role="alert"></output>
+      <button class="btn btn-primary public-submit">${forgot?'Preview recovery email':magic?'Preview magic link':title}</button></form>
+      ${signin?'<a class="btn btn-soft public-submit" href="#/magic-link">Sign in with magic link</a>':''}
+      <p class="public-footer">${signin?'New to Sprout? <a href="#/signup">Create an account</a>':'<a href="#/signin">Back to sign in</a>'}</p>`);
     const form=screen.querySelector('form');
-    if(page==='signin' && db.profile.email) form.elements.email.value=db.profile.email;
-    form.onsubmit=event=>{
+    if(!signup)form.elements.email.value=sessionStorage.getItem('sprout-last-email')||db.userRoles.find(m=>m.role==='Admin'&&m.status==='Active')?.email||db.profile.email;
+    form.onsubmit=async event=>{
       event.preventDefault();
-      const data=new FormData(form);
-      const address=data.get('email').trim();
-      if(forgot){
-        frame(`<h1 tabindex="-1">Recovery preview</h1><p>A live workspace would send recovery instructions to <strong>${esc(address)}</strong>. This demo does not send email.</p>
-          <a class="btn btn-primary public-submit" href="#/signin">Back to sign in</a><a class="public-link" href="#/forgot-password">Use a different email</a>`);
-        return;
-      }
+      const data=new FormData(form),address=data.get('email').trim().toLowerCase();
+      const error=msg=>form.querySelector('output').textContent=msg;
+      const member=db.userRoles.find(m=>m.email.toLowerCase()===address);
       if(signup){
-        const name=data.get('name').trim();
-        if(!name){
-          form.querySelector('.public-error').textContent='Enter your full name.';
-          form.elements.name.focus();
-          return;
-        }
-        db.profile.name=name;
-        db.profile.email=address;
-        saveData();
-        location.hash='#/signin';
-        toast('Demo profile created');
+        if(member||!data.get('name').trim())return error('Use a unique email and enter your name.');
+        const account={id:uid('u'),name:data.get('name').trim(),email:address,role:'Store manager',status:'Active',lastActive:'Never'};
+        await changePassword(account,data.get('password'));
+        db.userRoles.push(account);saveData();sessionStorage.setItem('sprout-last-email',address);location.hash='#/signin';return;
+      }
+      if(!member||member.status!=='Active')return error('Choose an active workspace account.');
+      if(forgot||magic){
+        const expires=Date.now()+600000;
+        const preview=frame(`<h1 tabindex="-1">Demo inbox</h1><p>To ${esc(address)} · Valid for 10 minutes</p>
+          <button class="btn btn-primary public-submit" id="use-link">${magic?'Open sign-in link':'Set a new password'}</button><a class="public-link" href="#/signin">Back to sign in</a>`);
+        preview.querySelector('#use-link').onclick=event=>{
+          event.currentTarget.disabled=true;
+          if(Date.now()>expires)return auth(page);
+          if(magic)return enter(member);
+          const reset=frame(`<h1 tabindex="-1">New password</h1><form>${password('new-password')}<button class="btn btn-primary public-submit">Update password</button></form>`);
+          reset.querySelector('form').onsubmit=async e=>{
+            e.preventDefault();await changePassword(member,new FormData(e.target).get('password'));saveData();
+            sessionStorage.setItem('sprout-last-email',address);location.hash='#/signin';
+          };
+        };
         return;
       }
-      if(db.profile.twoFactor){verify();return;}
-      location.hash='#/dashboard';
+      const valid=member.verifier?member.verifier===await verifier(data.get('password'),member.salt):data.get('password')==='Sprout123!';
+      if(!valid)return error('Incorrect demo password.');
+      if(form.isConnected)enter(member);
     };
   }
   return {

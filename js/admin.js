@@ -1,3 +1,4 @@
+import {signedAccount} from './access.js';
 import {deleteButton} from './records.js';
 import {db, saveData, uid, workspaces, activeWorkspace} from './mockData.js';
 
@@ -74,23 +75,28 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
     };
   }
   function profile() {
+    const profile=signedAccount().id==='u1'?db.profile:signedAccount();
     return heading('ACCOUNT','Profile & security','Personal preferences and two-step verification preview.') +
       `<form id="account-profile" class="card panel">
-      <label class="field">Full name<input name="name" required value="${esc(db.profile.name)}"></label>
-      <label class="field">Email<input name="email" type="email" required value="${esc(db.profile.email)}"></label>
-      <label><input name="twoFactor" type="checkbox" ${db.profile.twoFactor?'checked':''}> Enable demo two-step sign-in</label>
+      <label class="field">Full name<input name="name" required value="${esc(profile.name)}"></label>
+      <label class="field">Email<input name="email" type="email" required value="${esc(profile.email)}"></label>
+      <label><input name="twoFactor" type="checkbox" ${profile.twoFactor?'checked':''}> Enable demo two-step sign-in</label>
       <p class="panel-subtitle">The demo uses code 123456. Production verification requires an identity service.</p>
-      <button class="btn btn-primary">Save profile</button></form>`;
+      <button class="btn btn-primary">Save profile</button> <a class="btn btn-soft" href="#/signout">Sign out</a></form>`;
   }
   function bindProfile() {
     document.querySelector('#account-profile').onsubmit = event => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
-      Object.assign(db.profile,{name:form.get('name').trim(),email:form.get('email').trim(),twoFactor:form.has('twoFactor')});
+      const account=signedAccount(),name=form.get('name').trim(),email=form.get('email').trim().toLowerCase();
+      if(!name||db.userRoles.some(a=>a!==account&&a.email.toLowerCase()===email))return toast('Use a unique email and enter a name','triangle-alert');
+      const updates={name,email,twoFactor:form.has('twoFactor')};
+      Object.assign(account,updates);
+      if(account.id==='u1')Object.assign(db.profile,updates);
       saveData();renderCurrent();toast('Profile saved');
     };
   }
-  const routes = Object.fromEntries(Object.keys(definitions).map(key => [key,() => render(key)]));
-  const binders = Object.fromEntries(Object.keys(definitions).map(key => [key,() => bind(key)]));
+  const routes = Object.fromEntries(Object.keys(definitions).filter(key=>key!=='carriers').map(key => [key,() => render(key)]));
+  const binders = Object.fromEntries(Object.keys(definitions).filter(key=>key!=='carriers').map(key => [key,() => bind(key)]));
   return {routes:{...routes,profile},binders:{...binders,profile:bindProfile},choices};
 }

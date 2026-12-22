@@ -242,3 +242,25 @@ body .floating select option{-webkit-text-fill-color:var(--ink);color:var(--ink)
 /* Keep the full product silhouette visible in landscape gallery cards. */
 .media-card img[src^="data:image/svg+xml"]{object-fit:contain;background:color-mix(in srgb,var(--canvas) 65%,var(--paper))}
 .media-card>b{overflow-wrap:anywhere}
+.ops-metric progress,.channel-list progress{grid-column:1/-1;width:100%;height:9px;appearance:none;accent-color:var(--green);border:0;border-radius:10px;background:var(--canvas)}
+progress::-webkit-progress-bar{background:var(--canvas);border-radius:9px}
+progress::-webkit-progress-value{background:var(--green);border-radius:9px}
+.channel-list{display:grid;gap:17px;margin-top:20px}
+.channel-list>div{display:grid;grid-template-columns:1fr auto;gap:7px;color:var(--ink);font-size:12px}
+#brand-form,.settings-content{max-width:920px;margin:auto}
+#brand-form .panel-title{margin-bottom:18px}
+#workspace-initial img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.ops-metric,.ops-metric>span{min-width:0;overflow-wrap:anywhere}
+.app-content .ops-metric strong{font-size:clamp(17px,2vw,25px)}
+@media(max-width:760px){#brand-form .form-row{grid-template-columns:1fr;gap:0}}
+
+.drawer .drawer-actions{z-index:12;isolation:isolate}
+.drawer{scroll-padding-block:80px 100px}
+.drawer .drawer-body :is(input,select,textarea,button){scroll-margin-block:12px}
+#order-delivery,#new-order-form #order-total{display:flex;flex-direction:column;gap:12px}
+#order-total{padding:14px;border-radius:12px;background:var(--surface);line-height:1.65;font-weight:650}
+
+#new-order-form #add-line{margin:12px 0 18px}
+#new-order-form .detail-section{padding-top:10px}
+#new-order-form .detail-section:only-child button{display:none}
+#new-order-form .drawer-actions .btn{flex:1}

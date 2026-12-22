@@ -1,5 +1,10 @@
 // Small, route-specific models share the renderer, materials and geometry cache.
 export function buildDiorama(route, kit) {
+  route=({distribution:'carriers',analytics:'analytics-team','order-statuses':'tasks','shipping-addresses':'contacts',
+    refunds:'returns',currencies:'payments','custom-fields':'product-types',variants:'product-categories',warehouses:'suppliers',
+    'warehouse-statuses':'operations-team',offers:'coupons','article-types':'article-categories',tracking:'sales-team',
+    'split-tests':'reconciliation','workspace-settings':'workspaces',accounts:'users',roles:'management-team',permissions:'profile',
+    'magic-link':'email'})[route]||route;
   const {T,root,group,box,sphere,part,wheel,parcel,batch}=kit;
   const ink=0x283364,blue=0x5845de,lilac=0xa399ff,sky=0x7bddff,teal=0x0bc6ad;
   const cream=0xfff7db,white=0xffffff,gold=0xffb324,red=0xff6449,pink=0xff89b0;

@@ -1,3 +1,4 @@
+import {warehouseOpen} from './workspace.js';
 import {deleteButton} from './records.js';
 import {db, saveData, today, uid, contactFor} from './mockData.js';
 
@@ -42,13 +43,40 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
   function movements(type) {
     return heading('COMMERCE', type === 'Receipt' ? 'Warehouse import' : type === 'Issue' ? 'Warehouse export' : 'Stock movements', type==='Receipt'?'Receive goods into a destination warehouse and update available stock.':type==='Issue'?'Issue available units without touching reserved stock.':'Follow inventory changes and transfer goods between locations.',
       `<button class="btn btn-primary" id="new-movement">${type==='Receipt'?'Receive stock':type==='Issue'?'Issue stock':'New movement'}</button>`) +
-      grid(['Date','Type','Product','Quantity','From','To','Reference'], db.stockMovements.filter(row => !type || row.type === type).map(row => {
+      grid(['Date','Type','Product','Quantity','From','To','Reference','Action'], db.stockMovements.filter(row => !type || row.type === type).map(row => {
         const location = id => db.warehouses.find(item => item.id === id)?.code || '—';
         return '<tr>' + [row.date,row.type,db.products.find(p => p.id === row.productId)?.name || '—',
-          row.quantity,location(row.from),location(row.to),row.reference].map(value => `<td>${esc(value)}</td>`).join('') + '</tr>';
+          row.quantity,location(row.from),location(row.to),row.reference].map(value => `<td>${esc(value)}</td>`).join('') + `<td><button class="inline-link" data-move-edit="${esc(row.id)}">Edit</button></td></tr>`;
       }));
   }
   function bindMovements(preset) {
+    document.querySelectorAll('[data-move-edit]').forEach(button=>button.onclick=()=>{
+      const movement=db.stockMovements.find(m=>m.id===button.dataset.moveEdit&&m.type===preset);
+      if(!movement)return;
+      const inbound=preset==='Receipt',location=inbound?movement.to:movement.from;
+      const item=stock(movement.productId,location);
+      openDrawer(`<div class="drawer-head"><h2>Edit ${inbound?'receipt':'issue'}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
+        <form id="correct-movement" class="drawer-body">
+        <p>${esc(db.products.find(p=>p.id===movement.productId)?.name)} · ${esc(db.warehouses.find(w=>w.id===location)?.name)}</p>
+        <label class="field">Quantity<input type="number" name="qty" min="1" required value="${movement.quantity}"></label>
+        <label class="field">Reference<input name="reference" required maxlength="160" value="${esc(movement.reference)}"></label>
+        <p>Corrections update available stock immediately. Reserved units stay protected.</p>
+        <div class="heading-actions"><button class="btn btn-primary">Save changes</button><button type="button" id="remove-move" class="btn btn-soft danger-action">Delete</button></div></form>`);
+      const form=document.querySelector('#correct-movement');
+      function change(remove){
+        const qty=remove?0:Number(form.elements.qty.value),ref=form.elements.reference.value.trim();
+        const next=(item?.onHand??0)+(inbound?1:-1)*(qty-movement.quantity);
+        if(!item||!Number.isSafeInteger(next)||next<item.reserved||(!remove&&!ref))return toast('Check the reference and available stock at this location.','triangle-alert');
+        if(remove&&!confirm('Reverse this movement and remove it from the list?'))return;
+        (db.stockCorrections??=[]).push({...movement,changedAt:new Date().toISOString(),newQuantity:qty});
+        item.onHand=next;
+        if(remove)db.stockMovements.splice(db.stockMovements.indexOf(movement),1);
+        else Object.assign(movement,{quantity:qty,reference:ref});
+        refreshStock(item.productId);saveData();closeDrawer();renderCurrent();toast('Stock updated');
+      }
+      form.onsubmit=e=>{e.preventDefault();change(false)};
+      form.querySelector('#remove-move').onclick=()=>change(true);
+    });
     document.querySelector('#new-movement').onclick = () => {
       const warehouses = options(db.warehouses, 'name');
       openDrawer(`<div class="drawer-head"><h2>New stock movement</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
@@ -157,10 +185,12 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
 
   function reserveOrder(order) {
     const allocations = new Map();
+    const first=db.workspaceData.distribution.find(c=>c.name===order.channel)?.warehouse;
+    const locations=db.warehouses.filter(warehouseOpen).sort((a,b)=>Number(b.id===first)-Number(a.id===first));
     for (const [product, quantity] of order.items) {
       if (!Number.isSafeInteger(quantity) || quantity < 1) return false;
       let needed = quantity;
-      for (const warehouse of db.warehouses) {
+      for (const warehouse of locations) {
         const row = stock(product, warehouse.id);
         const take = Math.min(needed, Math.max(0, available(row)));
         if (!take) continue;
@@ -247,7 +277,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     jobs.sort((a,b)=>priority.indexOf(a.state)-priority.indexOf(b.state));
     const filter=new URLSearchParams(location.hash.split('?')[1]).get('state');
     return heading('OPERATIONS','Fulfillment','Track each shipment from stock allocation to delivery.',
-      '<a class="btn btn-soft" href="#/carriers">Carriers</a><a class="btn btn-primary" href="#/dispatch">Order dispatch</a>')+
+      '<a class="btn btn-soft" href="#/refunds">Refunds</a><a class="btn btn-primary" href="#/orders">Orders</a>')+
       `<div class="ops-metrics">${states.map((state,i)=>`<a class="card ops-metric" aria-current="${state===filter}" href="#/fulfillment${state===filter?'':'?state='+encodeURIComponent(state)}">
       <i data-lucide="${['boxes','package-check','truck','circle-check'][i]}"></i><span>${state}</span><strong>${jobs.filter(j=>j.state===state).length}</strong></a>`).join('')}</div>`+
       grid(['Order','Shipment','Warehouse','Units','Status','Carrier / tracking','Action'],jobs.filter(j=>!filter||j.state===filter).map(({order,shipment:s,state,units,legacy})=>`<tr>
@@ -288,7 +318,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     const pending = [...new Set(order.items.map(([id]) => id))].filter(id => remaining(order,id) > 0);
     openDrawer(`<div class="drawer-head"><h2>${esc(order.id)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
       <div class="drawer-body">${order.address||order.instructions?`<div class="detail-section"><h4>Delivery details</h4><p>${esc(order.address||'')}</p><p>${esc(order.instructions||'')}</p></div>`:''}${pending.length ? `<form id="allocation-form">
-        <label class="field">Warehouse<select name="warehouse" required>${options(db.warehouses,'name')}</select></label>
+        <label class="field">Warehouse<select name="warehouse" required>${options(db.warehouses.filter(warehouseOpen),'name')}</select></label>
         ${pending.map(id => `<label class="field">${esc(db.products.find(p => p.id === id)?.name)} · ${remaining(order,id)} unallocated
           <input name="${esc(id)}" type="number" min="0" max="${remaining(order,id)}" value="0" required></label>`).join('')}
         <button class="btn btn-primary">Reserve shipment</button></form>` : ''}
@@ -304,7 +334,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
       event.preventDefault();
       const values = new FormData(allocation), warehouse = values.get('warehouse');
       const lines = pending.map(id => [id, Number(values.get(id))]).filter(([,n]) => n !== 0);
-      if (!lines.length || lines.some(([id,n]) => !Number.isSafeInteger(n) || n < 1 ||
+      if (!db.warehouses.some(w=>w.id===warehouse&&warehouseOpen(w)) || !lines.length || lines.some(([id,n]) => !Number.isSafeInteger(n) || n < 1 ||
         n > remaining(order,id) || n > available(stock(id,warehouse)))) return toast('Check quantities and warehouse availability','triangle-alert');
       for (const [id,n] of lines) {stock(id,warehouse).reserved += n;refreshStock(id);}
       shipments.push({id:uid('SHP'),warehouse,state:'allocated',items:lines});
@@ -342,7 +372,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
   }
 
   function returns() {
-    return heading('COMMERCE','Returns','Record return requests, inspect received items and restock sellable units.',
+    return heading('COMMERCE','Refunds & returns','Inspect returns, restock sellable units and issue full or partial refunds.',
       '<button class="btn btn-primary" id="new-return">New return</button>') +
       grid(['Return','Order','Product','Quantity','Reason','Status','Action'], db.returns.map(r => `<tr>
         ${[r.id,r.orderId,db.products.find(p => p.id === r.product)?.name,r.quantity,r.reason,r.status].map(v => `<td>${esc(v)}</td>`).join('')}

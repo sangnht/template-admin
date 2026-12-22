@@ -34,79 +34,68 @@
       <div class="sidebar-scroll">
 <nav class="primary-nav">
 <a href="#/dashboard" data-route="dashboard"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
+<a href="#/distribution" data-route="distribution"><i data-lucide="network"></i><span>Distribution</span></a>
+<a href="#/analytics" data-route="analytics"><i data-lucide="chart-pie"></i><span>Analytics</span></a>
 <a href="#/reports" data-route="reports"><i data-lucide="chart-no-axes-combined"></i><span>Reports</span></a>
-<a href="#/ai" data-route="ai"><i data-lucide="sparkles"></i><span>AI studio</span><span class="nav-count ai-count">AI</span></a>
 </nav>
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="layout-grid"></i><span>Teams</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/sales-team" data-route="sales-team"><i data-lucide="target"></i><span>Sales</span></a>
-<a href="#/support-team" data-route="support-team"><i data-lucide="headset"></i><span>Support</span></a>
-<a href="#/operations-team" data-route="operations-team"><i data-lucide="forklift"></i><span>Operations</span></a>
-<a href="#/marketing-team" data-route="marketing-team"><i data-lucide="megaphone"></i><span>Marketing</span></a>
-<a href="#/analytics-team" data-route="analytics-team"><i data-lucide="chart-pie"></i><span>Analytics</span></a>
-<a href="#/management-team" data-route="management-team"><i data-lucide="briefcase-business"></i><span>Management</span></a>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="shopping-bag"></i><span>Orders & customers</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/orders" data-route="orders"><i data-lucide="shopping-bag"></i><span>Orders</span><span class="nav-count" id="order-count"></span></a>
+<a href="#/order-statuses" data-route="order-statuses"><i data-lucide="list-checks"></i><span>Order statuses</span></a>
+<a href="#/customers" data-route="customers"><i data-lucide="users"></i><span>Customers</span></a>
+<a href="#/shipping-addresses" data-route="shipping-addresses"><i data-lucide="map-pin"></i><span>Shipping addresses</span></a>
+<a href="#/fulfillment" data-route="fulfillment"><i data-lucide="package-check"></i><span>Fulfillment</span></a>
 </nav></details>
-
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="users-round"></i><span>Sales & CRM</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/pipeline" data-route="pipeline"><i data-lucide="kanban"></i><span>Sales pipeline</span></a>
-<a href="#/contacts" data-route="contacts"><i data-lucide="contact-round"></i><span>Contacts</span></a>
-<a href="#/companies" data-route="companies"><i data-lucide="building"></i><span>Companies</span></a>
-<a href="#/customers" data-route="customers"><i data-lucide="users-round"></i><span>Customers</span></a>
-<a href="#/tasks" data-route="tasks"><i data-lucide="list-checks"></i><span>Tasks</span><span class="nav-dot"></span></a>
-<a href="#/tickets" data-route="tickets"><i data-lucide="life-buoy"></i><span>Support</span><span class="nav-count muted" id="ticket-count">4</span></a>
-</nav></details>
-
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="shopping-bag"></i><span>Orders & shipping</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/orders" data-route="orders"><i data-lucide="package-check"></i><span>Orders</span><span class="nav-count" id="order-count">0</span></a>
-<a href="#/fulfillment" data-route="fulfillment"><i data-lucide="package-open"></i><span>Fulfillment</span></a>
-<a href="#/dispatch" data-route="dispatch"><i data-lucide="truck"></i><span>Order dispatch</span></a>
-<a href="#/carriers" data-route="carriers"><i data-lucide="truck"></i><span>Shipping carriers</span></a>
-<a href="#/returns" data-route="returns"><i data-lucide="package-open"></i><span>Returns</span></a>
-<a href="#/carts" data-route="carts"><i data-lucide="shopping-cart"></i><span>Abandoned carts</span><span class="nav-dot"></span></a>
-</nav></details>
-
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="wallet"></i><span>Finance</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="wallet"></i><span>Payments</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/payments" data-route="payments"><i data-lucide="wallet"></i><span>Payments</span></a>
-<a href="#/transactions" data-route="transactions"><i data-lucide="credit-card"></i><span>Transactions</span></a>
-<a href="#/reconciliation" data-route="reconciliation"><i data-lucide="scale"></i><span>Reconciliation</span></a>
 <a href="#/payment-providers" data-route="payment-providers"><i data-lucide="landmark"></i><span>Payment providers</span></a>
+<a href="#/transactions" data-route="transactions"><i data-lucide="receipt"></i><span>Transactions</span></a>
+<a href="#/refunds" data-route="refunds"><i data-lucide="undo-2"></i><span>Refunds</span></a>
+<a href="#/currencies" data-route="currencies"><i data-lucide="coins"></i><span>Currencies</span></a>
 </nav></details>
-
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="package"></i><span>Catalog</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="package"></i><span>Products</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/products" data-route="products"><i data-lucide="package"></i><span>Products</span></a>
-<a href="#/product-categories" data-route="product-categories"><i data-lucide="folders"></i><span>Product categories</span></a>
-<a href="#/product-types" data-route="product-types"><i data-lucide="tag"></i><span>Product types</span></a>
-<a href="#/suppliers" data-route="suppliers"><i data-lucide="building-2"></i><span>Suppliers</span></a>
-<a href="#/media" data-route="media"><i data-lucide="image"></i><span>Media library</span></a>
+<a href="#/product-types" data-route="product-types"><i data-lucide="shapes"></i><span>Product types</span></a>
+<a href="#/product-categories" data-route="product-categories"><i data-lucide="tags"></i><span>Product categories</span></a>
+<a href="#/custom-fields" data-route="custom-fields"><i data-lucide="sliders-horizontal"></i><span>Custom fields</span></a>
+<a href="#/variants" data-route="variants"><i data-lucide="component"></i><span>Product variants</span></a>
+<a href="#/suppliers" data-route="suppliers"><i data-lucide="factory"></i><span>Suppliers</span></a>
 </nav></details>
-
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="boxes"></i><span>Inventory</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/inventory" data-route="inventory"><i data-lucide="warehouse"></i><span>Inventory & warehouses</span></a>
-<a href="#/replenishment" data-route="replenishment"><i data-lucide="package-search"></i><span>Replenishment</span></a>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="boxes"></i><span>Warehouse</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/warehouses" data-route="warehouses"><i data-lucide="warehouse"></i><span>Warehouses</span></a>
+<a href="#/warehouse-statuses" data-route="warehouse-statuses"><i data-lucide="traffic-cone"></i><span>Warehouse statuses</span></a>
+<a href="#/inventory" data-route="inventory"><i data-lucide="boxes"></i><span>Warehouse inventory</span></a>
 <a href="#/warehouse-import" data-route="warehouse-import"><i data-lucide="package-plus"></i><span>Warehouse import</span></a>
 <a href="#/warehouse-export" data-route="warehouse-export"><i data-lucide="package-minus"></i><span>Warehouse export</span></a>
-<a href="#/movements" data-route="movements"><i data-lucide="arrow-left-right"></i><span>Stock movements</span></a>
 </nav></details>
-
 <details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="megaphone"></i><span>Marketing</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/campaigns" data-route="campaigns"><i data-lucide="send"></i><span>Campaigns</span></a>
-<a href="#/segments" data-route="segments"><i data-lucide="users"></i><span>Segments</span></a>
-<a href="#/email" data-route="email"><i data-lucide="mail"></i><span>Email & contacts</span></a>
-<a href="#/automations" data-route="automations"><i data-lucide="workflow"></i><span>Automations</span></a>
+<a href="#/campaigns" data-route="campaigns"><i data-lucide="megaphone"></i><span>Campaigns</span></a>
+<a href="#/offers" data-route="offers"><i data-lucide="badge-percent"></i><span>Offers</span></a>
 <a href="#/coupons" data-route="coupons"><i data-lucide="ticket-percent"></i><span>Coupons</span></a>
 <a href="#/gift-cards" data-route="gift-cards"><i data-lucide="gift"></i><span>Gift cards</span></a>
-<a href="#/articles" data-route="articles"><i data-lucide="notebook-pen"></i><span>Articles & blog</span></a>
-<a href="#/article-categories" data-route="article-categories"><i data-lucide="notebook-pen"></i><span>Article categories</span></a>
 </nav></details>
-
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="settings-2"></i><span>Administration</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/profile" data-route="profile"><i data-lucide="user-round"></i><span>Profile & security</span></a>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="book-open"></i><span>Content</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/media" data-route="media"><i data-lucide="images"></i><span>Media library</span></a>
+<a href="#/articles" data-route="articles"><i data-lucide="newspaper"></i><span>Articles</span></a>
+<a href="#/article-types" data-route="article-types"><i data-lucide="files"></i><span>Article types</span></a>
+<a href="#/article-categories" data-route="article-categories"><i data-lucide="folder-tree"></i><span>Article categories</span></a>
+</nav></details>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="chart-column"></i><span>Measurement</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/tracking" data-route="tracking"><i data-lucide="mouse-pointer-click"></i><span>Tracking</span></a>
+<a href="#/split-tests" data-route="split-tests"><i data-lucide="split"></i><span>Split tests</span></a>
+</nav></details>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="building-2"></i><span>Workspace</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/workspaces" data-route="workspaces"><i data-lucide="building-2"></i><span>Workspaces</span></a>
-<a href="#/users" data-route="users"><i data-lucide="users-round"></i><span>Users & permissions</span></a>
-<a href="#/integrations" data-route="integrations"><i data-lucide="plug-zap"></i><span>Integrations</span></a>
+<a href="#/workspace-settings" data-route="workspace-settings"><i data-lucide="store"></i><span>Workspace settings</span></a>
+<a href="#/accounts" data-route="accounts"><i data-lucide="users-round"></i><span>Accounts</span></a>
+<a href="#/roles" data-route="roles"><i data-lucide="shield-check"></i><span>Roles</span></a>
+<a href="#/permissions" data-route="permissions"><i data-lucide="key-round"></i><span>Permissions</span></a>
+</nav></details>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="settings-2"></i><span>Personal</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/profile" data-route="profile"><i data-lucide="user-round"></i><span>Profile</span></a>
 <a href="#/settings" data-route="settings"><i data-lucide="settings"></i><span>Settings</span></a>
 </nav></details>
       </div>
-      <div class="sidebar-bottom"><div class="mascot-card"><div class="mascot-copy"><b>Hey, <span id="greeting-name">Sang</span>! <span>✦</span></b><small>Your team is on a roll.</small></div><div class="mascot" id="mascot"><svg viewBox="0 0 90 94" aria-label="Sprout mascot"><path d="M45 77c-1-15 1-27 0-37" stroke="#28784e" stroke-width="5" stroke-linecap="round"/><path d="M44 55C18 60 13 43 18 31c16 1 27 8 27 24M46 43c0-19 12-29 27-28 3 17-8 29-27 32" fill="#9fe2ae" stroke="#28784e" stroke-width="3" stroke-linejoin="round"/><rect x="21" y="51" width="49" height="38" rx="15" fill="#ffcf70" stroke="#202e26" stroke-width="3"/><circle cx="36" cy="67" r="3.5" class="mascot-eye"/><circle cx="55" cy="67" r="3.5" class="mascot-eye"/><path d="M39 77q7 7 14 0" fill="none" stroke="#202e26" stroke-width="2.5" stroke-linecap="round"/></svg></div></div><div class="profile-row"><div class="avatar avatar-dark">SN</div><div class="profile-copy"><b>Sang Nguyen</b><small>Admin</small></div><button class="icon-button small" id="logout-btn" title="Log out"><i data-lucide="log-out"></i></button></div></div>
+      <div class="sidebar-bottom"><div class="mascot-card"><div class="mascot-copy"><b>Hey, <span id="greeting-name">Sang</span>! <span>✦</span></b><small>Your team is on a roll.</small></div><div class="mascot" id="mascot"><svg viewBox="0 0 90 94" aria-label="Sprout mascot"><path d="M45 77c-1-15 1-27 0-37" stroke="#28784e" stroke-width="5" stroke-linecap="round"/><path d="M44 55C18 60 13 43 18 31c16 1 27 8 27 24M46 43c0-19 12-29 27-28 3 17-8 29-27 32" fill="#9fe2ae" stroke="#28784e" stroke-width="3" stroke-linejoin="round"/><rect x="21" y="51" width="49" height="38" rx="15" fill="#ffcf70" stroke="#202e26" stroke-width="3"/><circle cx="36" cy="67" r="3.5" class="mascot-eye"/><circle cx="55" cy="67" r="3.5" class="mascot-eye"/><path d="M39 77q7 7 14 0" fill="none" stroke="#202e26" stroke-width="2.5" stroke-linecap="round"/></svg></div></div><div class="profile-row"><div class="avatar avatar-dark">SN</div><div class="profile-copy"><b>Sang Nguyen</b><small>Admin</small></div><button class="icon-button small" id="logout-btn" title="Sign out" aria-label="Sign out"><i data-lucide="log-out"></i></button></div></div>
     </aside>
     <main class="main-area"><header class="topbar"><button id="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" class="icon-button mobile-only"><i data-lucide="menu"></i></button><div class="breadcrumb"><span>Workspace</span><i data-lucide="chevron-right"></i><b id="breadcrumb-current">Overview</b></div><div class="top-actions"><button class="search-trigger" id="search-open"><i data-lucide="search"></i><span>Search anything...</span><kbd>⌘ K</kbd></button><button class="icon-button notification-button" id="notifications"><i data-lucide="bell"></i><em></em></button><div class="top-avatar avatar avatar-lime">SN</div></div></header><section id="app-content" class="app-content"></section></main>
   </div>

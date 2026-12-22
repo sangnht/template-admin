@@ -1,11 +1,11 @@
-import {can,canOpenRoute} from "./access.js";
+import {can} from "./access.js";
 import {contactFor,formatMoney,db, saveData, today, uid} from './mockData.js';
 
 export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, renderCurrent}) {
   const config = db.integrations ??= {gateway:'Manual',provider:'Local demo',model:''};
   const gateways = ['Manual','Stripe','VNPay','MoMo','ZaloPay','PayPal','Cash on delivery','Bank transfer'];
   const accounts = config.paymentAccounts ??= [{id:'default-payment',gateway:config.gateway,label:'Default account',reference:'demo-default',environment:'Sandbox',enabled:true}];
-  const providers = ['Local demo','OpenAI','Anthropic','Gemini','Custom'];
+
   const select = (items,value) => items.map(item =>
     `<option ${item === value ? 'selected' : ''}>${esc(item)}</option>`).join('');
   const accountOptions = selected => '<option value="">None</option>'+accounts.filter(a=>a.enabled)
@@ -13,31 +13,6 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
 
 
   const accountLink='<a class="btn btn-soft" href="#/payment-providers">Payment providers</a>';
-  function integrations(){
-    return heading('WORKSPACE','Integrations','Set up AI preferences and connect workspace services.') + `
-      <div class="grid split-grid">
-        <form id="integration-config" class="card panel">
-          <p class="panel-title">Provider settings</p>
-          
-          <label class="field">LLM provider<select name="provider">${select(providers,config.provider)}</select></label>
-          <label class="field">Model identifier<input name="model" maxlength="100" value="${esc(config.model)}"></label>
-          <p class="panel-subtitle">Local configuration preview. Live connections and secrets belong in a backend.</p>
-          <button class="btn btn-primary">Save preferences</button>
-        </form>
-
-        <section class="card panel"><h2 class="panel-title">Commerce services</h2>
-        <p class="panel-subtitle">Manage payment routing and delivery partners in their own workspaces.</p>
-        <div class="ops-links">${canOpenRoute('payment-providers')?accountLink:''}
-        ${canOpenRoute('carriers')?'<a class="btn btn-soft" href="#/carriers">Shipping carriers</a>':''}</div></section></div>`;
-  }
-  function bindIntegrations(){
-    document.querySelector('#integration-config').onsubmit = event => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      Object.assign(config,{provider:data.get('provider'),model:data.get('model').trim()});
-      saveData();renderCurrent();toast('Provider preferences saved');
-    };
-  }
   function paymentProviders(){
     return heading('FINANCE','Payment providers','Manage merchant accounts and select one account per campaign.','<a class="btn btn-soft" href="#/payments">Payments</a>')+`
       <section class="card panel"><h2 class="panel-title">Payment accounts</h2>
@@ -106,19 +81,62 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
       !db.transactions.some(t=>t.orderId===o.id&&t.kind!=='gift-redemption'&&['Captured','Refunded'].includes(t.status))&&
       (o.status==='Pending'||db.transactions.some(t=>t.orderId===o.id&&['Pending','Failed','Authorized'].includes(t.status))));
   }
+  const pending=id=>db.transactions.find(t=>t.orderId===id&&t.status==='Pending');
+  const attemptButton=(label,id='')=>can('billing.payment')?`<button class="btn ${id?'btn-soft':'btn-primary'}" data-attempt="${esc(id)}">${label}</button>`:'';
+  function bindAttempts(){
+    document.querySelectorAll('[data-attempt]').forEach(b=>b.onclick=()=>{
+      const id=b.dataset.attempt;
+      const orders=outstanding().filter(o=>!id||o.id===id);
+      if(!orders.length)return toast('Create an unpaid order first.','info');
+      openDrawer(`<div class="drawer-head"><h2>Payment request</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
+        <form id="payment-attempt" class="drawer-body">
+        <label class="field">Order<select name="order" required>${orders.map(o=>`<option value="${esc(o.id)}">${esc(o.id)} · ${esc(contactFor(o.contactId)?.name)} · ${formatMoney(o.amountDue??o.total)}</option>`).join('')}</select></label>
+        <label class="field">Payment method<select name="method" required></select></label>
+        <label class="field">Reference<input name="reference" maxlength="100" required></label>
+        <p>Each order has one pending request. Collect payment to record the result.</p>
+        <div class="heading-actions"><button class="btn btn-primary" id="save-request"></button><button type="button" class="btn btn-soft danger-action" id="delete-request">Delete request</button></div></form>`);
+      const form=document.querySelector('#payment-attempt'),fields=form.elements,remove=form.querySelector('#delete-request');
+      const current=()=>orders.find(o=>o.id===fields.order.value);
+      function sync(){
+        const order=current(),row=pending(order.id),method=row?.method||order.payment;
+        fields.method.innerHTML=select([...new Set([method,...gateways])],method);
+        fields.reference.value=row?.reference||uid('DEMO');
+        remove.hidden=!row;
+        form.querySelector('#save-request').textContent=row?'Update request':'Create request';
+      }
+      fields.order.onchange=sync;sync();
+      function finish(message){saveData();closeDrawer();renderCurrent();toast(message)}
+      remove.onclick=()=>{
+        const row=pending(current().id);
+        if(!row||!confirm('Delete this pending transaction? The balance will remain due.'))return;
+        db.transactions.splice(db.transactions.indexOf(row),1);finish('Pending request deleted');
+      };
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const order=current(),row=pending(order.id),reference=fields.reference.value.trim(),method=fields.method.value;
+        if(!reference||db.transactions.some(t=>t!==row&&t.reference===reference))return toast('Enter a unique reference.','triangle-alert');
+        if(db.transactions.some(t=>t.orderId===order.id&&t.status==='Authorized'))return toast('This order already has an authorization.','triangle-alert');
+        order.payment=method;
+        if(row)Object.assign(row,{reference,method});
+        else db.transactions.unshift({id:uid('TXN'),orderId:order.id,contactId:order.contactId,amount:order.amountDue??order.total,method,status:'Pending',date:today(),reference});
+        finish('Payment request saved');
+      };
+    });
+  }
   function payments(){
     const orders=outstanding();
     const due=orders.reduce((n,o)=>n+(o.amountDue??o.total),0);
-    return heading('FINANCE','Payments','Collect outstanding balances and review payment attempts.',accountLink)+`
+    return heading('FINANCE','Payments','Collect outstanding balances and review payment attempts.',accountLink+attemptButton('Add payment'))+`
       <section class="card table-card"><div class="table-toolbar"><h2 class="panel-title">Awaiting payment · ${orders.length}</h2>
       <strong>${formatMoney(due)}</strong><a class="small-link" href="#/transactions">Transaction history →</a></div>
       <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Balance</th><th>Method</th><th>Last attempt</th><th></th></tr></thead><tbody>
       ${orders.map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(contactFor(o.contactId)?.name||'Guest')}</td><td>${formatMoney(o.amountDue??o.total)}</td>
       <td>${esc(o.payment)}</td><td>${esc(db.transactions.find(t=>t.orderId===o.id&&t.kind!=='gift-redemption')?.status||'Not started')}</td>
-      <td>${can('billing.payment')?`<button class="btn btn-primary" data-collect="${esc(o.id)}">Collect</button>`:'Read only'}</td></tr>`).join('')||'<tr><td colspan="6">All balances settled.</td></tr>'}
+      <td>${can('billing.payment')?`${attemptButton(pending(o.id)?'Edit':'Request',o.id)} <button class="btn btn-primary" data-collect="${esc(o.id)}">Collect</button>`:'Read only'}</td></tr>`).join('')||'<tr><td colspan="6">All balances settled.</td></tr>'}
       </tbody></table></div></section>`;
   }
   function bindPayments(){
+    bindAttempts();
     document.querySelectorAll('[data-collect]').forEach(b=>b.onclick=()=>{
       const order=outstanding().find(o=>o.id===b.dataset.collect);
       if(!order)return;
@@ -158,5 +176,5 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
     };
     });
   }
-  return {integrations,bindIntegrations,payments,bindPayments,paymentProviders,bindProviders};
+  return {attemptButton,bindAttempts,payments,bindPayments,paymentProviders,bindProviders};
 }

@@ -21,14 +21,14 @@ function protectedRecord(key,row){
   const id=row.id;
   const referenced={
     returns:()=>row.status!=='Requested',
-    contacts:()=>[db.deals,db.tasks,db.tickets,db.orders,db.carts,db.activities,db.transactions].some(list=>list.some(v=>v.contactId===id)),
+    contacts:()=>db.workspaceData['shipping-addresses'].some(a=>a.customer===id)||[db.deals,db.tasks,db.tickets,db.orders,db.carts,db.activities,db.transactions].some(list=>list.some(v=>v.contactId===id)),
     companies:()=>[...db.contacts,...db.deals].some(v=>v.companyId===id),
-    campaigns:()=>db.orders.some(o=>o.campaignId===id)||row.status==='Sent',
-    products:()=>[...db.orders,...db.carts].some(o=>o.items.some(([p])=>p===id))||
+    campaigns:()=>[...db.workspaceData.tracking,...db.workspaceData['split-tests']].some(t=>t.campaign===id)||db.orders.some(o=>o.campaignId===id)||row.status==='Sent',
+    products:()=>row.variantOf||db.workspaceData.variants.some(v=>v.product===id)||[...db.orders,...db.carts].some(o=>o.items.some(([p])=>p===id))||
       db.stockMovements.some(m=>m.productId===id)||db.inventory.some(i=>i.productId===id&&(i.onHand||i.reserved)),
-    warehouses:()=>db.warehouses.length===1||db.inventory.some(i=>i.warehouseId===id&&(i.onHand||i.reserved))||
+    warehouses:()=>db.workspaceData.distribution.some(c=>c.warehouse===id)||db.warehouses.length===1||db.inventory.some(i=>i.warehouseId===id&&(i.onHand||i.reserved))||
       db.stockMovements.some(m=>m.from===id||m.to===id)||db.orders.some(o=>o.shipments?.some(s=>s.warehouse===id)),
-    media:()=>[...db.products,...db.articles].some(v=>v.imageId===id),
+    media:()=>db.brand.logo===id||[...db.products,...db.articles].some(v=>v.imageId===id),
     'product-types':()=>db.products.some(p=>p.type===row.name),
     'product-categories':()=>db.products.some(p=>p.category===row.name),
     'article-categories':()=>db.articles.some(a=>a.category===row.name),
@@ -38,7 +38,7 @@ function protectedRecord(key,row){
     'gift-cards':()=>db.orders.some(o=>o.giftCardPayment?.id===id),
     workspaces:()=>id===activeWorkspace.id||id===db.catalogAdmin.workspaces[0].id||!!localStorage.getItem('sprout-crm-workspace:'+id),
     savedSegments:()=>db.campaigns.some(c=>c.segment===row.name),
-    userRoles:()=>row.role==='Admin'&&row.status==='Active'&&!db.userRoles.some(m=>m!==row&&m.role==='Admin'&&m.status==='Active')
+    userRoles:()=>(sessionStorage.getItem('sprout-session:'+activeWorkspace.id)??'u1')===id||row.role==='Admin'&&row.status==='Active'&&!db.userRoles.some(m=>m!==row&&m.role==='Admin'&&m.status==='Active')
   };
   return referenced[key]?.();
 }

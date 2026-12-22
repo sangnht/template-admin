@@ -1,6 +1,9 @@
 import {createControlModels} from './controlModels.js';
 
 const pages={
+  distribution:'truck',analytics:'chart','order-statuses':'ok','shipping-addresses':'mail',refunds:'return',currencies:'money',
+  'custom-fields':'gear',variants:'tag',warehouses:'building','warehouse-statuses':'stock',offers:'gift','article-types':'book',
+  tracking:'target','split-tests':'chart','workspace-settings':'gear',accounts:'people',roles:'user',permissions:'ok','magic-link':'mail',
   dashboard:'grid',reports:'chart',pipeline:'target',orders:'parcel',returns:'return',dispatch:'truck',
   transactions:'file',reconciliation:'chart',media:'media',products:'shop','product-types':'tag',
   'product-categories':'stock',suppliers:'building',inventory:'stock',movements:'truck',
