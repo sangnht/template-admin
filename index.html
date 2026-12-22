@@ -11,9 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['DM Sans','sans-serif'],display:['Manrope','sans-serif']},colors:{ink:'#18251f',mint:'#dff6e9',leaf:'#28784e',cream:'#f7f7f2'}}}};</script>
-  <link rel="stylesheet" href="css/style.css?v=20261223.8">
-  <link rel="stylesheet" href="css/templates.css?v=20261223.8">
-  <link rel="stylesheet" href="css/interface.css?v=20261223.8">
+  <link rel="stylesheet" href="css/style.css?v=20261223.10">
+  <link rel="stylesheet" href="css/templates.css?v=20261223.10">
+  <link rel="stylesheet" href="css/interface.css?v=20261223.10">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
@@ -105,9 +105,9 @@
   <div id="toast-region" class="toast-region"></div>
   <script>
     // Keep all local modules on one release, including transitive imports in cached webviews.
-    const release = '20261223.8';
+    const release = '20261223.10';
     const revision = release + (new URLSearchParams(location.search).has('refreshAssets') ? '-' + Date.now() : '');
-    const modules = 'rowTools permissionGroups audit listUI access admin animations app chartThemes controlGL controlModels demoData dioramas integrations interface lists logistics media mockData publicPages records sampleArt sampleWorkspace spatial themes warehouseScenes workspace'.split(' ');
+    const modules = 'rewards confirmDelete authScene rowTools permissionGroups audit listUI access admin animations app chartThemes controlGL controlModels demoData dioramas integrations interface lists logistics media mockData publicPages records sampleArt sampleWorkspace spatial themes warehouseScenes workspace'.split(' ');
     const map = document.createElement('script');
     map.type = 'importmap';
     map.textContent = JSON.stringify({imports:Object.fromEntries(modules.map(name=>{

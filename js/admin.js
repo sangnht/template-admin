@@ -1,3 +1,4 @@
+import {showcase,bindShowcase,previewReward} from './rewards.js';
 import {signedAccount} from './access.js';
 import {deleteButton} from './records.js';
 import {db, saveData, uid, workspaces, activeWorkspace} from './mockData.js';
@@ -27,17 +28,19 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
     if (current && !names.includes(current)) names.push(current);
     return names.map(name => `<option ${name === current ? 'selected' : ''}>${esc(name)}</option>`).join('');
   }
+  const rewards={coupons:'coupon','gift-cards':'gift card'};
   function render(key) {
     const [title,fields] = definitions[key];
     return heading('MANAGEMENT',title,key === 'workspaces' ? 'Workspace metadata preview. Each workspace has its own local demo data.' : '',
-      '<button class="btn btn-primary" id="new-admin-record">Add record</button>') +
-      `<div class="card table-card"><div class="table-scroll"><table><thead><tr>
+      `<button class="btn btn-primary" id="new-admin-record">Add ${rewards[key]||'record'}</button>`) +
+      showcase(key,esc)+`<div class="card table-card"><div class="table-scroll"><table><thead><tr>
       ${fields.map(([,label]) => `<th>${esc(label)}</th>`).join('')}<th>Status</th><th></th></tr></thead><tbody>
-      ${db.catalogAdmin[key].map(row => `<tr>${fields.map(([field]) => `<td>${esc(row[field])}</td>`).join('')}
+      ${db.catalogAdmin[key].map(row => `<tr data-admin-id="${esc(row.id)}">${fields.map(([field]) => `<td>${esc(row[field])}</td>`).join('')}
       <td>${row.active ? 'Active' : 'Archived'}</td><td><button class="btn btn-soft" data-admin-edit="${esc(row.id)}">Edit</button></td></tr>`).join('')}
       </tbody></table></div></div>`;
   }
   function bind(key) {
+    bindShowcase();
     const rows = db.catalogAdmin[key];
     document.querySelector('#new-admin-record').onclick = () => edit(key);
     document.querySelectorAll('[data-admin-edit]').forEach(button => {
@@ -46,12 +49,13 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
   }
   function edit(key,row) {
     const [title,fields] = definitions[key];
-    openDrawer(`<div class="drawer-head"><h2>${esc(title)}</h2><button class="btn btn-soft" id="drawer-close">Close</button></div>
+    openDrawer(`<div class="drawer-head"><h2>${rewards[key]?(row?'Edit ':'Add ')+rewards[key]:esc(title)}</h2><button class="btn btn-soft" id="drawer-close">Close</button></div>
       <form id="admin-record" class="drawer-body">${fields.map(([id,label,type='text']) => `
       <label class="field">${esc(label)}<input name="${id}" type="${type}" value="${esc(row?.[id] ?? '')}" required
       ${type === 'number' ? 'min="0" step="1"' : ''} ${key === 'coupons' && id === 'value' ? 'max="100"' : ''}></label>`).join('')}
       <label class="field">Status<select name="active"><option>Active</option><option ${row?.active === false ? 'selected' : ''}>Archived</option></select></label>
       <button class="btn btn-primary">Save</button> ${deleteButton(key,row)}</form>`);
+    previewReward(document.querySelector('#admin-record'),key,row,esc);
     document.querySelector('#admin-record').onsubmit = event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -68,6 +72,7 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
           .forEach(record => {record[field] = values.name;});
       }
       const update = {...values,active:data.get('active') === 'Active'};
+      if(rewards[key])update.styleIndex=Number(data.get('design'));
       if (key === 'workspaces' && row?.id === activeWorkspace.id && !update.active) return toast('Switch workspace before archiving this one','triangle-alert');
       if (row) Object.assign(row,update);
       else db.catalogAdmin[key].push({id:uid(key),...update});

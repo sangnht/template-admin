@@ -1,3 +1,4 @@
+import {drawAuth} from './authScene.js';
 import {workflows,warehouseScene} from './warehouseScenes.js';
 import {buildDiorama} from './dioramas.js';
 import {db} from './mockData.js';
@@ -32,7 +33,7 @@ export function syncSpatialView(host, route) {
       const T = await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js');
       if (signal.aborted) return;
       engine ??= new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
-      release = draw(T,engine,stage,!!yard,route,signal);
+      release = route==='auth'?drawAuth(T,engine,stage,signal):draw(T,engine,stage,!!yard,route,signal);
       panel.classList.add('gl-ready');
     } catch (err) {
       if (signal.aborted) return;

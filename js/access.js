@@ -1,3 +1,4 @@
+import {confirmDelete} from './confirmDelete.js';
 import {groups,groupPermissions,permissionPicker,bindPermissionPicker,setGrant,requiredBy} from './permissionGroups.js';
 import {deleteButton} from './records.js';
 import {db, saveData, uid, activeWorkspace} from './mockData.js';
@@ -132,8 +133,8 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       ${roles().slice(1).map(r=>`<label class="permission-option"><input type="checkbox" name="roles" value="${esc(r)}" ${grants[r].includes(id)?'checked':''}>${esc(r)}</label>`).join('')}
       <button class="btn btn-primary">Save permission</button> ${custom?'<button type="button" class="btn danger-action" id="remove-permission">Delete</button>':''}</form>`);
     const remove=document.querySelector('#remove-permission');
-    if(remove)remove.onclick=()=>{
-      if(!confirm('Delete permission and remove it from every role?'))return;
+    if(remove)remove.onclick=async ()=>{
+      if(!await confirmDelete('Delete permission and remove it from every role?'))return;
       db.customPermissions.splice(db.customPermissions.indexOf(custom),1);capabilities.splice(capabilities.findIndex(c=>c[0]===id),1);
       for(const r of Object.keys(grants))grants[r]=grants[r].filter(v=>v!==id);
       finishPermissionEdit();
@@ -183,9 +184,9 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       </form>`);
     bindPermissionPicker(document.querySelector('#role-form'),grouped,capabilities);
     const remove=document.querySelector('#delete-role');
-    if(remove)remove.onclick=()=>{
+    if(remove)remove.onclick=async ()=>{
       if(db.userRoles.some(m=>m.role===role)||role===preview)return toast('Reassign members and exit preview first','triangle-alert');
-      if(!confirm('Delete '+role+'?'))return;
+      if(!await confirmDelete('Delete '+role+'?'))return;
       delete grants[role];saveData();closeDrawer();renderCurrent();toast('Changes saved');
     };
     document.querySelector('#role-form').onsubmit = event => {

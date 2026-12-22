@@ -149,10 +149,17 @@ export function createControlModels(T) {
         tile(amber,0,-.19,0,1.39,1.23,.79);
         tile(white,0,-.15,.42,.61,.34,.06);
         break;
-      case 'gift':
-        tile(purple,0,-.22,0,1.43,1.17,1.15);
+      case 'ticket':case 'ticket-sea':case 'ticket-sun':
+        root.rotation.z=.29;
+        tile(name==='ticket'?rose:name==='ticket-sea'?sky:amber,0,0,0,1.82,1.21,.38);
+        for(const x of [-.78,.78])for(const y of [-.36,0,.36])tile(white,x,y,.2,.045,.15,.035);
+        stroke(ink,-.29,-.38,.29,.38,.27,.105);
+        for(const sign of [-1,1])disc(white,sign*.33,-sign*.27,.29,.3,.13,details);
+        action='stamp';break;
+      case 'gift':case 'gift-sea':case 'gift-sun':
+        tile(name==='gift'?purple:name==='gift-sea'?mint:red,0,-.22,0,1.43,1.17,1.15);
         tile(amber,0,-.22,0,.29,1.18,1.21);
-        tile(lilac,0,.38,0,1.57,.34,1.29,details);
+        tile(name==='gift'?lilac:name==='gift-sea'?sky:rose,0,.38,0,1.57,.34,1.29,details);
         for(const s of [-1,1])ring(amber,s*.25,.67,0,.53,details);break;
       case 'truck':
         tile(ink,0,-.38,0,1.76,.24,.78);

@@ -1,3 +1,5 @@
+import {redemptionFeedback} from './rewards.js';
+import {confirmDelete} from './confirmDelete.js';
 import {configureRows} from './rowTools.js';
 import {prepareHeading} from './listUI.js';
 import {auditPage,startAudit} from './audit.js';
@@ -176,9 +178,9 @@ function bindOrders(){
     draw();
   };
   view.onchange=apply;
-  $('#remove-view').onclick=()=>{
+  $('#remove-view').onclick=async ()=>{
     const index=db.orderViews?.findIndex(v=>v.id===view.value);
-    if(index>=0&&confirm('Delete this saved view?')){
+    if(index>=0&&await confirmDelete('Delete this saved view?')){
       db.orderViews.splice(index,1);saveData();renderCurrent();toast('Order view deleted');
     }
   };
@@ -222,8 +224,8 @@ function openOrder(id,edit=false){const o=db.orders.find(x=>x.id===id);if(!o)ret
     const remove=document.createElement('button');
     remove.type='button';remove.className='btn btn-soft danger-action';remove.id='delete-unpaid';remove.textContent='Delete unpaid order';
     $('#order-delivery').append(remove);
-    remove.onclick=()=>{
-      if(!confirm('Delete this unpaid order, remove its payment attempts and release reserved stock?'))return;
+    remove.onclick=async ()=>{
+      if(!await confirmDelete('Delete this unpaid order, remove its payment attempts and release reserved stock?'))return;
       cancelOrder(o,'Unpaid order removed');
       db.orders.splice(db.orders.indexOf(o),1);
       db.transactions=db.transactions.filter(t=>t.orderId!==id);
@@ -259,7 +261,7 @@ function openOrderForm() {
       <label class="field">Campaign<select name="campaign"><option value="">No campaign</option>${db.campaigns.filter(c=>c.paymentAccountId).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
       <label class="field">Display currency<select name="currency">${availableOptions('currencies').map(c=>`<option ${c.name===db.brand.currency?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
       <label class="field">Offer<select name="offer"><option value="">No offer</option>${availableOptions('offers').filter(o=>o.expires>=today()).map(o=>`<option value="${esc(o.id)}">${esc(o.name)} · ${o.discount}% from ${formatMoney(o.minimum)}</option>`).join('')}</select></label>
-      <label class="field">Coupon code<input name="coupon" autocomplete="off"></label><label class="field">Gift card code<input name="giftCard" autocomplete="off"></label><output id="order-total" aria-live="polite"></output></div><div class="drawer-actions"><button class="btn btn-primary">Create and reserve</button></div></form>`);
+      <label class="field">Coupon code<input name="coupon" autocomplete="off"></label><label class="field">Gift card code<input name="giftCard" autocomplete="off"></label><div id="redemption-feedback" aria-live="polite"></div><output id="order-total" aria-live="polite"></output></div><div class="drawer-actions"><button class="btn btn-primary">Create and reserve</button></div></form>`);
   const form = $('#new-order-form'), lines = $('#order-lines');
   const addresses=()=>form.elements.address.innerHTML='<option value="">Arrange later</option>'+availableOptions('shipping-addresses').filter(a=>a.customer===form.elements.contact.value).map(a=>`<option>${esc([a.name,a.phone,a.address].join(' · '))}</option>`).join('');
   form.elements.contact.onchange=addresses;
@@ -282,6 +284,7 @@ function openOrderForm() {
       entry.expires >= today() && Number.isSafeInteger(entry.value) && entry.value > 0);
     const giftAmount = card ? Math.min(card.value,total) : 0;
     const amountDue = total - giftAmount;
+    redemptionFeedback($('#redemption-feedback'),coupon,card,discount,giftAmount);
     const currency = new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'});
     $('#order-total').textContent = `Total: ${currency.format(total)} · Gift card: ${currency.format(giftAmount)} · Due: ${currency.format(amountDue)}`;
     const display=availableOptions('currencies').find(c=>c.name===form.elements.currency.value);
@@ -397,8 +400,8 @@ for(const k of ['productId','warehouseId']){
  fields[k].onchange=populate;
 }
 populate();
-$('#delete-stock')?.addEventListener('click',()=>{
- if(row.reserved||!confirm('Remove this stock line and record an adjustment to zero?'))return;
+$('#delete-stock')?.addEventListener('click',async ()=>{
+ if(row.reserved||!await confirmDelete('Remove this stock line and record an adjustment to zero?'))return;
  if(row.onHand&&!adjustStock(row.productId,row.warehouseId,0,row.reorder,'Stock line removed'))return;
  db.inventory.splice(db.inventory.indexOf(row),1);saveData();closeDrawer();renderCurrent();toast('Stock line removed');
 });

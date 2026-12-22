@@ -1,3 +1,4 @@
+import {confirmDelete} from './confirmDelete.js';
 import {db,saveData,activeWorkspace,today} from './mockData.js';
 
 export function segmentMembers(segment) {
@@ -45,10 +46,10 @@ export function protectedRecord(key,row){
 
 export function setupRecords({editors,closeDrawer,renderCurrent,toast,esc,openDrawer}){
   const getList=key=>db.catalogAdmin[key]||db[key];
-  function remove(key,row){
+  async function remove(key,row){
     if(protectedRecord(key,row))return toast('This record is in use or protected. Keep it for history or archive it where available.','triangle-alert');
     const label=row.name||row.title||row.subject||row.id;
-    if(!confirm('Delete '+label+'? This cannot be undone.'))return;
+    if(!await confirmDelete('Delete '+label+'? This cannot be undone.'))return;
     const list=getList(key),index=list.indexOf(row),inventory=db.inventory;
     list.splice(index,1);
     if(key==='products')db.inventory=inventory.filter(v=>v.productId!==row.id);

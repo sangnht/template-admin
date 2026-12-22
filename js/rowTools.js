@@ -1,3 +1,5 @@
+import {rewardCard} from './rewards.js';
+import {confirmDelete} from './confirmDelete.js';
 import {db} from './mockData.js';
 import {can,mutationPermission,isPresetRole,rolePermissions} from './access.js';
 import {protectedRecord} from './records.js';
@@ -33,8 +35,9 @@ function details(item,name,edit){
   }
   if(route()==='roles')info.push(['Granted permissions',rolePermissions(name).join(' · ')]);
   const image=item.querySelector('img');
+  const reward=db.catalogAdmin[route()]?.find(r=>r.id===item.dataset.adminId);
   openDrawer(`<div class="drawer-head"><h2>${esc(name)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-    <div class="drawer-body record-details">${image?'<img alt="" src="'+esc(image.src)+'">':''}
+    <div class="drawer-body record-details">${reward?rewardCard(route(),reward,esc):''}${image?'<img alt="" src="'+esc(image.src)+'">':''}
     ${info.map(([k,v])=>`<div class="detail-field"><small>${esc(k)}</small><b>${esc(v||'—')}</b></div>`).join('')}
     ${edit?'<button type="button" class="btn btn-primary" id="detail-edit">Edit</button>':''}</div>`);
   const next=document.querySelector('#detail-edit');
@@ -102,8 +105,8 @@ function wireItem(item,actions,primary){
   const routing=item.querySelector('[data-campaign-payment]');
   if(routing&&can('billing.write')){
     edit=button('Edit',()=>{routing.focus();if(navigator.userActivation?.isActive)routing.showPicker?.()});
-    const clear=button('Delete',()=>{
-      if(!routing.value||!confirm('Remove this campaign’s payment account assignment?'))return;
+    const clear=button('Delete',async ()=>{
+      if(!routing.value||!await confirmDelete('Remove this campaign’s payment account assignment?'))return;
       routing.value='';
       routing.dispatchEvent(new Event('change',{bubbles:true}));
     });

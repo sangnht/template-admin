@@ -1,3 +1,4 @@
+import {confirmDelete} from './confirmDelete.js';
 import {db,activeWorkspace,saveData,uid,today,contactFor,formatMoney} from './mockData.js';
 
 const data=db.workspaceData??={};
@@ -138,10 +139,10 @@ export function workspacePages({heading,esc,openDrawer,closeDrawer,toast,renderC
       exportRows(r.name+'.csv',[['Reference','Date','Status','Amount (VND)'],...result(r).rows.map(o=>[o.id,o.date,o.status,o.amount??o.total])]);
     });
     document.querySelectorAll('[data-update-record]').forEach(b=>b.onclick=()=>edit(byId(list,b.dataset.updateRecord)));
-    document.querySelectorAll('[data-remove-record]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-remove-record]').forEach(b=>b.onclick=async ()=>{
       const r=byId(list,b.dataset.removeRecord);
       if(linked(key,r))return warn('This record is in use. Reassign linked records first.');
-      if(!confirm('Delete '+r.name+'?'))return;
+      if(!await confirmDelete('Delete '+r.name+'?'))return;
       if(key==='variants'){
         db.products=db.products.filter(p=>p.id!==r.id);
         db.inventory=db.inventory.filter(l=>l.productId!==r.id);

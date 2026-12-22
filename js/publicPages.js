@@ -17,12 +17,32 @@ const email = '<label class="field">Email address<input name="email" type="email
 const password = mode => `<label class="field">Password<input name="password" type="password" autocomplete="${mode}" required ${mode==='new-password'?'minlength="8"':''}></label>`;
 
 export function publicPages({esc,toast}) {
-  function frame(card) {
+  function frame(card,page='account') {
     const screen=document.querySelector('#login-screen');
     document.querySelector('#shell').classList.add('hidden');
     document.body.classList.toggle('dark',Boolean(db.settings.dark));
     screen.classList.remove('hidden');
-    screen.innerHTML=`<main class="public-card card">${brand}${card}</main>`;
+    if(document.documentElement.dataset.template==='depth'&&page!=='status'){
+      let host=screen.querySelector('.auth-world');
+      if(!host){
+        screen.innerHTML=`<main class="public-card card auth-world">
+          <section class="auth-stage scene-depth" aria-label="Sprout assistant">
+            <div class="auth-fallback"><i data-lucide="sprout"></i></div>
+            <button type="button" class="auth-pause" hidden></button>
+          </section>
+          <section class="auth-pane">${brand}<div class="auth-form"></div></section>
+        </main>`;
+        host=screen.querySelector('.auth-world');
+      }
+      const pane=host.querySelector('.auth-form'),previous=host.dataset.auth;
+      host.dataset.auth=page;
+      pane.innerHTML=card;
+      if(previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        pane.getAnimations().forEach(a=>a.cancel());
+        pane.animate([{opacity:0,transform:'perspective(900px) translateY(12px) rotateX(-8deg)'},{opacity:1,transform:'none'}],
+          {duration:430,delay:previous==='signup'||page==='signup'?150:0,fill:'backwards',easing:'ease-out'});
+      }
+    }else screen.innerHTML=`<main class="public-card card">${brand}${card}</main>`;
     window.lucide?.createIcons();
     screen.scrollTop=0;
     screen.querySelector('h1')?.focus({preventScroll:true});
@@ -34,7 +54,7 @@ export function publicPages({esc,toast}) {
       ${code==='maintenance'?'':`<span class="public-code">${code}</span>`}
       <h1 tabindex="-1">${title}</h1><p>${description}</p>
       <a class="btn btn-primary" href="#/${target}">${label}</a>
-      ${target==='signin'?'':'<a class="public-link" href="#/signin">Sign in</a>'}</section>`);
+      ${target==='signin'?'':'<a class="public-link" href="#/signin">Sign in</a>'}</section>`,'status');
   }
   function verify(member) {
     const screen=frame(`<h1 tabindex="-1">Two-step verification</h1><p>Enter the six-digit demo code <strong>123456</strong>.</p>
@@ -78,7 +98,7 @@ export function publicPages({esc,toast}) {
       <output class="public-error" role="alert"></output>
       <button class="btn btn-primary public-submit">${forgot?'Preview recovery email':magic?'Preview magic link':title}</button></form>
       ${signin?'<a class="btn btn-soft public-submit" href="#/magic-link">Sign in with magic link</a>':''}
-      <p class="public-footer">${signin?'New to Sprout? <a href="#/signup">Create an account</a>':'<a href="#/signin">Back to sign in</a>'}</p>`);
+      <p class="public-footer">${signin?'New to Sprout? <a href="#/signup">Create an account</a>':'<a href="#/signin">Back to sign in</a>'}</p>`,page);
     const form=screen.querySelector('form');
     if(!signup)form.elements.email.value=sessionStorage.getItem('sprout-last-email')||db.userRoles.find(m=>m.role==='Admin'&&m.status==='Active')?.email||db.profile.email;
     form.onsubmit=async event=>{

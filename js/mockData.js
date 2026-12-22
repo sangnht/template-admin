@@ -198,6 +198,22 @@ const saved = readStorage(storeKey);
 const db = {...structuredClone(seed), ...(saved?.contacts ? saved : {})};
 addDemoScenarios(db,today,activeWorkspace.id);
 expandWorkspace(db,today,activeWorkspace.id);
+// Seed the rewards collection only once so edits, redemptions and removals survive reloads.
+if(!db.rewardSamples){
+  const packs={
+    coupons:[['BLOOM15',15],['OCEAN25',25],['SUNRISE30',30]],
+    'gift-cards':[['ORCHID-250',250000],['LAGOON-500',500000],['SOLAR-1000',1000000]]
+  };
+  for(const [key,items] of Object.entries(packs)){
+    const list=db.catalogAdmin[key];
+    const fresh=items.map(([name,value],styleIndex)=>({
+      id:uid(key),name,value,styleIndex,active:true,
+      expires:new Date(Date.now()+(120+styleIndex*45)*86400000).toISOString().slice(0,10)
+    })).filter(r=>!list.some(v=>v.name.toUpperCase()===r.name));
+    list.unshift(...fresh);
+  }
+  db.rewardSamples=true;
+}
 // Repair older workspace snapshots even if they already ran the original rename.
 if(db.identityVersion!==2){
   const legacyName=value=>typeof value==='string'&&/^linh\s+nguy[eễ]n$/i.test(value.trim());

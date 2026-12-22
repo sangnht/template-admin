@@ -58,6 +58,9 @@ export function initializeThemeScenes() {
     const host = isPublic ? publicScreen.querySelector('.public-card') : content.querySelector('.page-heading');
     if (!host || template!=='depth') syncSpatialView(null);
     if (!host) return;
+    if(template==='depth'&&host.matches('.auth-world')){
+      syncSpatialView(host,'auth');return;
+    }
     const existing = host.querySelector('.template-scene');
     const key = `${template}:${route}`;
     if (existing?.dataset.sceneKey === key) return;

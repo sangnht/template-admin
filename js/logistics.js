@@ -1,3 +1,4 @@
+import {confirmDelete} from './confirmDelete.js';
 import {warehouseOpen} from './workspace.js';
 import {deleteButton} from './records.js';
 import {db, saveData, today, uid, contactFor} from './mockData.js';
@@ -63,11 +64,11 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
         <p>Corrections update available stock immediately. Reserved units stay protected.</p>
         <div class="heading-actions"><button class="btn btn-primary">Save changes</button><button type="button" id="remove-move" class="btn btn-soft danger-action">Delete</button></div></form>`);
       const form=document.querySelector('#correct-movement');
-      function change(remove){
+      async function change(remove){
         const qty=remove?0:Number(form.elements.qty.value),ref=form.elements.reference.value.trim();
         const next=(item?.onHand??0)+(inbound?1:-1)*(qty-movement.quantity);
         if(!item||!Number.isSafeInteger(next)||next<item.reserved||(!remove&&!ref))return toast('Check the reference and available stock at this location.','triangle-alert');
-        if(remove&&!confirm('Reverse this movement and remove it from the list?'))return;
+        if(remove&&!await confirmDelete('Reverse this movement and remove it from the list?'))return;
         (db.stockCorrections??=[]).push({...movement,changedAt:new Date().toISOString(),newQuantity:qty});
         item.onHand=next;
         if(remove)db.stockMovements.splice(db.stockMovements.indexOf(movement),1);

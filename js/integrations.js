@@ -1,3 +1,4 @@
+import {confirmDelete} from './confirmDelete.js';
 import {can} from "./access.js";
 import {contactFor,formatMoney,db, saveData, today, uid} from './mockData.js';
 
@@ -46,10 +47,10 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
       form.elements.label.focus();
     });
     form.querySelector('#provider-reset').onclick=renderCurrent;
-    form.querySelector('#provider-delete').onclick=()=>{
+    form.querySelector('#provider-delete').onclick=async ()=>{
       if(!editing)return;
       if(locked(editing)||db.campaigns.some(c=>c.paymentAccountId===editing.id))return toast('This account is in use. Reassign campaigns or disable it instead.','triangle-alert');
-      if(!confirm('Delete '+editing.label+'?'))return;
+      if(!await confirmDelete('Delete '+editing.label+'?'))return;
       accounts.splice(accounts.indexOf(editing),1);saveData();renderCurrent();toast('Account removed');
     };
     document.querySelector('#payment-account').onsubmit = event => {
@@ -106,9 +107,9 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
       }
       fields.order.onchange=sync;sync();
       function finish(message){saveData();closeDrawer();renderCurrent();toast(message)}
-      remove.onclick=()=>{
+      remove.onclick=async ()=>{
         const row=pending(current().id);
-        if(!row||!confirm('Delete this pending transaction? The balance will remain due.'))return;
+        if(!row||!await confirmDelete('Delete this pending transaction? The balance will remain due.'))return;
         db.transactions.splice(db.transactions.indexOf(row),1);finish('Pending request deleted');
       };
       form.onsubmit=e=>{
