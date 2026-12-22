@@ -116,7 +116,7 @@ export function workspacePages({heading,esc,openDrawer,closeDrawer,toast,renderC
     const link=buttons[key];
     const insights=key==='analytics'?`<div class="ops-metrics">${list.filter(r=>r.enabled).map(r=>{
       const {text,value}=result(r);const progress=Math.round(value/r.target*100);
-      return `<article class="card ops-metric"><i data-lucide="chart-column"></i><span>${esc(r.name)}</span><strong>${text}</strong><small>${progress}% of target · ${r.period} days</small><progress max="100" value="${progress}"></progress></article>`;
+      return `<article class="card ops-metric"><i data-lucide="${{Sales:'wallet',Orders:'shopping-bag',Refunds:'undo-2'}[r.measure]||'chart-column'}"></i><span>${esc(r.name)}</span><strong>${text}</strong><small>${progress}% of target · ${r.period} days</small><progress max="100" value="${progress}"></progress></article>`;
     }).join('')}</div>`:'';
     return heading('WORKSPACE',title(key),descriptions[key],(link?`<a class="btn btn-soft" href="#/${link[0]}">${link[1]}</a>`:'')+`<button class="btn btn-primary" data-create-record><i data-lucide="plus"></i>Add ${names[key]}</button>`)+insights+
     `<section class="card table-card"><div class="table-scroll"><table><thead><tr>${spec.map(([,label])=>`<th>${label}</th>`).join('')}${extra?'<th>Result</th>':''}<th>Status</th><th>Actions</th></tr></thead><tbody>

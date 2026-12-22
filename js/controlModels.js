@@ -65,6 +65,14 @@ export function createControlModels(T) {
     }
     let action='bounce';
     switch(name){
+      case 'crown':
+        tile(amber,0,-.32,0,1.64,.7,.63);
+        for(const i of [-1,0,1]){
+          tile(amber,i*.57,.2,0,.51,.55,.54).rotation.z=-i*.29;
+          ball(i?rose:lemon,i*.67,i ? .5 : .72,0,.33,.33,.33,details);
+        }
+        tile(lemon,0,-.59,.33,1.56,.11,.09);
+        disc(purple,0,-.18,.37,.37,.13,details);action='stamp';break;
       case 'eye':
         ball(0x3973df,0,0,0,1.92,1.37,.74);
         ball(white,0,0,.21,1.67,1.11,.59);

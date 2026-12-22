@@ -11,10 +11,10 @@ const silhouettes={
   tea:'<path d="M25 13H75L72 32 80 86H20L28 32Z"/><path d="M25 23H75"/><circle cx="50" cy="56" r="19" fill="url(#label)"/><path d="M42 66Q36 46 60 44Q62 64 42 66Z"/>',
   audio:'<rect x="14" y="42" width="72" height="43" rx="18"/><path d="M15 58H85"/><g fill="#fff"><circle cx="32" cy="26" r="12"/><circle cx="68" cy="26" r="12"/></g><path d="M38 30V50M62 30V50" stroke="#fff" stroke-width="8"/>'
 };
-function renderArt(shape,i){
+function renderArt(shape,i,detail=false){
   const colors=['#427d9a','#dc7857','#378574','#ad7444','#6652ac','#d35970','#bd814d','#6382c6'];
   const color=colors[i%colors.length];
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="320" height="320">
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${detail?'22 22 56 56':'0 0 100 100'}" width="320" height="320">
     <defs><linearGradient id="label" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffe4ab"/></linearGradient>
     <linearGradient id="ink" x2=".95" y2=".6"><stop stop-color="${color}"/><stop offset="1" stop-color="#26354e" stop-opacity=".85"/></linearGradient></defs>
     <rect width="100" height="100" fill="#fffaf6"/><rect width="100" height="100" fill="${color}" opacity=".18"/>
@@ -28,7 +28,7 @@ export function sampleArt(db,goods,range){
   const attach=(product,shape,index)=>{
     const image={id:'catalog-art-'+product.id,name:product.sku+'.svg',alt:product.name,src:renderArt(shape,index),sample:true};
     db.media.push(image);
-    product.imageId=image.id;
+    product.imageId=image.id;product.modelType=shape;
     return image;
   };
   existing.forEach((shape,i)=>{
@@ -36,4 +36,19 @@ export function sampleArt(db,goods,range){
     if(item&&!item.imageId)attach(item,shape,i);
   });
   return goods.map((p,i)=>attach(p,range[i][3],i+2));
+}
+
+// Material detail is stored as a regular library asset for use even without WebGL.
+export function seedGallery(db){
+  if(db.seedGalleryVersion)return;
+  for(const [i,p] of db.products.filter(p=>!p.variantOf).entries()){
+    if(!Object.hasOwn(silhouettes,p.modelType)||!db.media.some(m=>m.id==='catalog-art-'+p.id))continue;
+    const id='catalog-detail-'+p.id;
+    if(!db.media.some(m=>m.id===id)){
+      const n=/^p[1-8]$/.test(p.id)?Number(p.id.slice(1))-1:i-6+80;
+      db.media.push({id,sample:true,name:p.sku+'-detail.svg',alt:p.name+' · detail',src:renderArt(p.modelType,n,true)});
+    }
+    p.gallery??=[id];
+  }
+  db.seedGalleryVersion=1;
 }

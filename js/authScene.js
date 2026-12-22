@@ -51,22 +51,65 @@ export function drawAuth(T,renderer,stage,signal){
   ball(bot,white,0,-1.08,0,1.04,.94,.81);
   rounded(bot,blue,0,-1.09,.78,.78,.46,.11,.2);
   for(let i=0;i<3;i++)ball(bot,mint,(i-1)*.19,-1.08,.86,.055,.055,.04,true);
-  const platform=group(world,0,-2.53,0);platform.rotation.x=.15;
-  for(const [y,r,h,c] of [[0,1.94,.21,blue],[.13,1.89,.065,mint],[.23,1.84,.16,white]]){
-    mesh(platform,new T.CylinderGeometry(r,r,h,72),c,0,y,0);
+  // The pilot rides a courier pod. Its contrail follows the nozzle in world space.
+  const ship=group(world),orbit=group(world);
+  ship.add(bot);bot.scale.setScalar(.58);bot.position.set(-.15,.57,0);
+  const pod=group(ship,0,-.23,0);
+  ball(pod,white,.05,0,0,2.12,.74,.91);
+  ball(pod,0xff5738,1.43,.015,0,.86,.605,.76);
+  ball(pod,0x4647dc,-.2,-.24,.22,1.72,.53,.87);
+  for(const z of [-1,1]){
+    const fin=rounded(pod,0xff664d,-1.36,.12,z*.44,.48,1.06,.17,.2);
+    fin.rotation.z=.64;
+    for(let i=0;i<3;i++)ball(pod,mint,-.56+.48*i,-.18,z*.99,.115,.115,.085,true);
   }
-  const shadow=ball(platform,0xb6b4ed,0,.31,0,1.24,.025,.76);
-  const halo=mesh(world,new T.TorusGeometry(3.16,.021,8,144),0xafaaff,0,0,-3.6,true);
-  halo.rotation.set(1.18,.12,-.3,'ZXY');
-  const orbit=group(world);
-  const pass=group(orbit,-2.47,1.32,.14),gift=group(orbit,2.33,-1.29,.86);
-  rounded(pass,gold,0,0,0,.92,.75,.29,.18);
-  mesh(pass,new T.TorusGeometry(.28,.082,16,40),white,0,.42,0);
-  ball(pass,navy,0,.05,.17,.095);ball(pass,navy,0,-.06,.17,.055,.11,.04);
-  rounded(gift,0xff6956,0,0,0,1.02,.87,.95,.1);
-  rounded(gift,0xff8b73,0,.33,0,1.13,.2,1.05,.075);
-  rounded(gift,gold,0,0,.04,.21,.99,1.04,.04);
-  for(const sign of [-1,1])mesh(gift,new T.TorusGeometry(.18,.06,12,32),gold,sign*.17,.62,0).rotation.z=sign*.6;
+  const nozzle=mesh(pod,new T.CylinderGeometry(.47,.4,.52,32),navy,-1.97,0,0);
+  nozzle.rotation.z=Math.PI/2;
+  mesh(pod,new T.TorusGeometry(.39,.075,12,36),mint,-2.22,0,0,true).rotation.y=Math.PI/2;
+  const flame=group(pod,-2.17,0,0);
+  ball(flame,0xff712d,-.67,0,0,.84,.34,.32,true);
+  ball(flame,0xffec79,-.38,0,.15,.62,.23,.24,true);
+  const saturn=group(orbit,2.26,2.48,-4);
+  ball(saturn,0xff8161,0,0,0,.81);
+  for(let i=0;i<3;i++)mesh(saturn,new T.TorusGeometry(1.04+i*.115,.046,8,60),[gold,0xffcd84,white][i],0,0,0).rotation.x=1.32;
+  saturn.rotation.z=.39;
+  const planet=group(orbit,-1,-7.3,-6);
+  ball(planet,0x4842bf,0,0,0,5.35);
+  mesh(planet,new T.TorusGeometry(5.36,.035,8,128),0x61f4ff,0,0,0,true);
+  const skyline=group(planet);
+  const box=new T.BoxGeometry();
+  for(let i=0;i<64;i++){
+    const block=group(skyline);block.rotation.z=i*Math.PI/32;
+    const h=.22+.68*(.5+.5*Math.sin(i*13.7)),w=.23+.21*(i%3)/2;
+    mesh(block,box,[0x4331b0,0x9179ff,0x4867da,0x302697][i%4],0,5.15+h/2,0).scale.set(w,h,.45);
+    for(let j=0;j<Math.floor(h*5);j++)mesh(block,box,j%2?mint:0xffeda0,0,5.27+j*.19,.24,true).scale.set(w*.55,.068,.02);
+  }
+  // Batch static city blocks and lights by material; rotate the entire skyline as one.
+  const batches=new Map();
+  skyline.updateMatrixWorld(true);
+  const local=new T.Matrix4().copy(skyline.matrixWorld).invert();
+  skyline.traverse(o=>{
+    if(!o.isMesh)return;
+    if(!batches.has(o.material))batches.set(o.material,[]);
+    batches.get(o.material).push(new T.Matrix4().multiplyMatrices(local,o.matrixWorld));
+  });
+  skyline.clear();
+  for(const [material,matrices] of batches){
+    const batch=new T.InstancedMesh(box,material,matrices.length);
+    matrices.forEach((m,i)=>batch.setMatrixAt(i,m));
+    skyline.add(batch);
+  }
+  const flightPath=group(world);
+  const trails=Array.from({length:75},(_,i)=>{
+    const streak=mesh(flightPath,box,[0x91eaff,0xffffff,0xf4a7ff][i%3],0,0,-5+i%3,true);
+    streak.rotation.z=.23;return streak;
+  });
+  const cargo=Array.from({length:3},(_,i)=>{
+    const g=group(orbit);
+    rounded(g,[0xff9754,0xff4b83,0x36c8c2][i],0,0,0,.54,.48,.55,.07);
+    rounded(g,0xffedb5,0,0,0,.11,.55,.58,.03);
+    rounded(g,0xffedb5,0,0,0,.58,.095,.59,.03);return g;
+  });
   const stars=Array.from({length:27},(_,i)=>{
     const s=group(orbit),c=[mint,gold,white,0xbcb5ff][i%4];
     if(i%4===0){
@@ -76,9 +119,9 @@ export function drawAuth(T,renderer,stage,signal){
   });
   const screen=stage.closest('#login-screen'),host=stage.parentElement;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const pause=stage.querySelector('button');
+  const pause=stage.querySelector('.auth-pause'),boost=stage.querySelector('.auth-boost');
   stage.prepend(canvas);canvas.setAttribute('aria-hidden','true');
-  let x=0,y=0,cover=0,mode=0,burst=0,time=0,last=0,raf=0,paused=false,visible=true;
+  let roll=0,distance=0,tilt=0,x=0,y=0,cover=0,mode=0,burst=0,time=0,last=0,raf=0,paused=false,visible=true;
   const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal});
   function frame(now){
     raf=0;
@@ -90,9 +133,33 @@ export function drawAuth(T,renderer,stage,signal){
     if(motion.matches){time=0;x=y=0}
     mode+=((host.dataset.auth==='signup'?1:0)-mode)*blend;
     cover+=((screen.querySelector('input[type=password]:focus')?1:0)-cover)*blend;
-    burst=still?0:Math.max(0,burst-dt*1.18);
+    burst=still?0:Math.max(0,burst-dt*.68);
     const jump=Math.sin(Math.PI*burst),wave=Math.sin(time*2.1);
-    bot.position.y=wave*.105+jump*.36;
+    if(!still)roll=Math.max(0,roll-dt*.72);
+    const loop=roll>0?Math.PI*2*(1-roll*roll*(3-2*roll)):0;
+    distance+=still?0:dt*(.31+jump*3.7);
+    tilt+=(x*.12-tilt)*blend;
+    ship.position.set(.26+.31*Math.sin(time*1.1)+jump*.48,.08+.31*wave-y*.35+jump*.42,0);
+    ship.rotation.set(.06+tilt+loop,.22-.4*mode,.23+.09*Math.cos(time*2)+tilt+jump*.24);
+    ship.scale.setScalar(.97+.15*jump);
+    bot.position.y=.57+wave*.046;
+    flame.scale.x=.69+.14*Math.sin(time*21)+jump*1.8;
+    skyline.rotation.z=distance*.26;
+    planet.position.x=-1.35+mode*2.7;
+    saturn.position.set(2.18-4.36*mode,2.44+wave*.15+.6*Math.sin(Math.PI*mode),-4);
+    saturn.rotation.z=.39+wave*.13;
+    flightPath.rotation.z=.075*wave;
+    trails.forEach((line,i)=>{
+      const u=(i*.618+distance*(1+i%4*.23))%1;
+      line.position.x=6-12*u;
+      line.position.y=(i*4.81%10)-5+line.position.x*.23;
+      line.scale.set(.02+(i%4)*.015+jump*(.24+i%6*.28),.012+(i%3)*.005,.01);
+    });
+    cargo.forEach((g,i)=>{
+      const a=i*2.094+distance*.75;
+      g.position.set(3.07*Math.cos(a),2.1*Math.sin(a)+.26,-2);
+      g.rotation.set(.31,time*.63+i,.3*Math.cos(a));
+    });
     bot.rotation.y=-.18+.36*mode+x*.23+Math.sin(mode*Math.PI)*.52;
     head.rotation.z=.055*Math.sin(time*1.5)+.11*jump;
     head.rotation.x=-.05+y*.14;
@@ -104,11 +171,6 @@ export function drawAuth(T,renderer,stage,signal){
       hand.rotation.z=-sign*((.4+raised*.34*Math.sin(time*4))*(1-cover)+cover*.12);
       leaves[i].rotation.z=-sign*(1+wave*.09+jump*.3);
     });
-    shadow.scale.x=1.19-wave*.12-jump*.26;
-    pass.position.y=1.25+wave*.16+mode*.36;pass.rotation.set(.2,time*.56,-.36);
-    gift.position.y=-1.12+mode*2.63-wave*.11;gift.rotation.set(.3,-.42+wave*.25,.18+mode*.32);
-    gift.position.x=2.47+mode*.12;gift.scale.setScalar(.85+mode*.11);
-    halo.rotation.z=-.34+mode*.72+wave*.055;
     stars.forEach((s,i)=>{
       const a=i*2.4+time*.066+mode*.58,r=2.5+(i%5)*.21+jump*.48;
       s.position.set(r*Math.cos(a),.91*r*Math.sin(a),Math.sin(a*3)*.8-.7);
@@ -130,14 +192,18 @@ export function drawAuth(T,renderer,stage,signal){
     x=Math.max(-1,Math.min(1,2*(e.clientX-r.left)/r.width-1));y=Math.max(-1,Math.min(1,2*(e.clientY-r.top)/r.height-1));
   });
   listen(screen,'pointerleave',()=>{x=y=0});
-  listen(canvas,'click',()=>{burst=1;wake()});
+  function launch(){
+    if(motion.matches)return;
+    paused=false;burst=roll=1;update();
+  }
+  listen(canvas,'click',launch);listen(boost,'click',launch);
   for(const type of ['focusin','focusout','input'])listen(screen,type,wake);
   const transition=new MutationObserver(()=>{burst=1;wake()});
   transition.observe(host,{attributes:true,attributeFilter:['data-auth']});
   const size=new ResizeObserver(resize);size.observe(stage);
   const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake()});observer.observe(stage);
   function update(){
-    pause.hidden=motion.matches;
+    pause.hidden=boost.hidden=motion.matches;
     pause.textContent=paused?'▶':'Ⅱ';pause.setAttribute('aria-label',paused?'Play animation':'Pause animation');wake();
   }
   listen(pause,'click',()=>{paused=!paused;update()});listen(motion,'change',update);
@@ -145,7 +211,7 @@ export function drawAuth(T,renderer,stage,signal){
   resize();update();
   return ()=>{
     cancelAnimationFrame(raf);size.disconnect();observer.disconnect();transition.disconnect();canvas.remove();
-    const geo=new Set();scene.traverse(o=>{if(o.geometry)geo.add(o.geometry)});
+    const geo=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geo.add(o.geometry)});
     geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());renderer.renderLists.dispose();
   };
 }

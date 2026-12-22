@@ -32,8 +32,8 @@ const symbolRules=[
 const route=()=>location.hash.split('/')[1]?.split('?')[0];
 const pageModel=()=>pages[route()]||'grid';
 const candidates=[
-  '.drawer-head h2','.delete-emblem','.voucher','.voucher-art','.floating','.record-list .row-name',
-  '.primary-nav a','.sidebar-group summary','.kpi-icon','.warehouse-icon','.activity-icon',
+  '.drawer-head h2','.delete-emblem','.journey-model','.voucher','.voucher-art','.floating','.record-list .row-name',
+  '.primary-nav a','.sidebar-group summary','.ops-metric','.kpi-icon','.warehouse-icon','.activity-icon',
   '.company-logo','.kanban-column .deal-card','.app-content table thead th.record-primary',
   '.app-content table tbody tr:not([hidden])>td.record-primary:not([colspan])',
   '.toast','.view-toggle button','.btn','.icon-button','.table-mini-btn','.table-actions button','.pagination-buttons button',
@@ -47,6 +47,8 @@ function rowModel(cell){
   const row=cell.parentElement;
   const status=(row.querySelector('[data-label="Order stage"]')?.textContent||row.querySelector('.order-status,.ticket-status')?.value ||
     row.querySelector('.status-pill,.priority-pill')?.textContent || '').trim().toLowerCase();
+  const measure=row.querySelector('[data-label="Measure"]')?.textContent.trim();
+  if(measure)return {Sales:'wallet',Orders:'bag',Refunds:'return'}[measure]||'chart';
   if(/cancel|fail|reject|urgent|unpaid/.test(status))return 'cancel';
   if(/refund|return/.test(status))return 'return';
   if(status==='processing')return 'parcel';
@@ -62,12 +64,22 @@ function rowModel(cell){
   if(/low stock|out of stock|high/.test(status))return 'alert';
   return pageModel();
 }
+const statModels={
+  'Store sales':'wallet',Customers:'people','To fulfill':'truck','Low stock':'alert',
+  'Gross sales':'money','Orders today':'bag','Awaiting fulfillment':'parcel','Average order value':'chart',
+  'Catalog products':'shop','Inventory units':'stock','Out of stock':'cancel',
+  'Total customers':'people','Repeat buyers':'return','Lifetime sales':'wallet','VIP customers':'crown',
+  'Campaign revenue':'money','Messages delivered':'send','Average open rate':'mail','Scheduled campaigns':'calendar',
+  Published:'book',Drafts:'pencil',Scheduled:'clock','Article views':'eye',
+  'Captured volume':'card',Pending:'clock',Refunded:'return',Failed:'cancel',
+  'Units on hand':'stock','Reserved units':'parcel','Reorder alerts':'alert','Warehouse locations':'building'
+};
 function describe(el){
   const icon=fieldIcon(el);
   if(el.matches('.drawer-head h2'))return ['editor',pageModel()];
   if(el.matches('.row-name'))return ['field',null];
   if(el.matches('.delete-emblem'))return ['editor','trash'];
-  if(el.matches('.voucher-art'))return ['reward',el.dataset.model];
+  if(el.matches('.voucher-art,.journey-model'))return ['reward',el.dataset.model];
   if(el.matches('.voucher'))return ['field',null];
   if(el.matches('.floating'))return ['field',null];
   if(el.matches('.confirm-remove,.danger-action:not(.row-action)'))return ['action','trash'];
@@ -75,9 +87,13 @@ function describe(el){
   if(el.matches('#drawer form .btn-primary'))return ['action','ok'];
   if(el.matches('.primary-nav a'))return ['nav',pages[el.dataset.route]||'grid'];
   if(el.matches('summary'))return ['nav',groups[icon]||'grid'];
+  if(el.matches('.ops-metric')){
+    const metric={wallet:'wallet','shopping-bag':'bag','undo-2':'return',boxes:'stock','package-check':'parcel',truck:'truck','circle-check':'ok'};
+    return metric[icon]?['metric',metric[icon]]:null;
+  }
   if(el.matches('.kpi-icon')){
     const label=el.previousElementSibling?.textContent||'';
-    return ['stat',byMeaning(label)||byMeaning(icon)||pageModel()];
+    return ['stat',statModels[label.trim()]||byMeaning(label)||byMeaning(icon)||pageModel()];
   }
   if(el.matches('.warehouse-icon,.activity-icon'))return ['badge',byMeaning(icon)||({phone:'support',trophy:'target',warehouse:'building'}[icon]||pageModel())];
   if(el.matches('.company-logo'))return ['badge','building'];

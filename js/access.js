@@ -238,6 +238,7 @@ export function mutationPermission(route,target) {
   if(target.closest('#cancel-order-form,#drawer-order-status,#order-delivery')) return 'orders.write';
   if(target.closest('#quick-note,[data-note-save],[data-note-edit],[data-note-delete],[data-edit-contact],#contact-form')) return 'customers.write';
   if(target.closest('#ticket-drawer-status,#ticket-first-reply')) return 'support.write';
+  if(target.closest('#allocation-form,[data-shipment],#legacy-delivery'))return 'fulfillment.write';
   if(target.closest('#payment-simulation,#payment-attempt,[data-attempt],[data-collect]')) return 'billing.payment';
   if(target.closest('[data-order]')) return route==='orders'?null:'orders.read';
   if(target.closest('[data-customer-email],[data-view-customer],[data-open-contact]')) return 'customers.read';

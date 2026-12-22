@@ -1,3 +1,4 @@
+import {journey} from './orderJourney.js';
 import {confirmDelete} from './confirmDelete.js';
 import {warehouseOpen} from './workspace.js';
 import {deleteButton} from './records.js';
@@ -258,6 +259,18 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     order.dispatch = shipments.length ? {state:order.status} : undefined;
   }
 
+  function startPacking(order){
+    if(order.status!=='Paid'||!order.shipments?.length||order.shipments.some(s=>s.state!=='allocated'))return;
+    const before=order.dispatch;
+    updateOrder(order);
+    if(!saveData()){
+      order.status='Paid';order.dispatch=before;
+      return toast('Unable to save packing status','triangle-alert');
+    }
+    renderCurrent();openDispatch(order,'Paid');
+    toast('Packing started · '+order.id,'package');
+  }
+
   function fulfillment(){
     const jobs=[];
     for(const order of db.orders){
@@ -303,22 +316,24 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     });
   }
 
-  function openDispatch(order) {
+  function openDispatch(order,previous) {
+    const depth=document.documentElement.dataset.template==='depth';
+    const tracker=depth?journey(order,esc,previous):'';
     if (order.status === 'Pending' || order.status === 'Cancelled') return;
     if(!order.shipments?.length&&['Delivered','Shipped'].includes(order.status)){
       openDrawer(`<div class="drawer-head"><h2>${esc(order.id)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-        <div class="drawer-body"><h3 class="panel-title">${esc(order.status)} · ${esc(order.date)}</h3>
+        <div class="drawer-body">${tracker}<h3 class="panel-title">${esc(order.status)} · ${esc(order.date)}</h3>
         <p class="panel-subtitle">This order predates shipment tracking. Warehouse details are unavailable.</p>
         ${order.items.map(([id,n])=>`<div class="detail-section">${esc(db.products.find(p=>p.id===id)?.name)} × ${n}</div>`).join('')}
         ${order.status==='Shipped'?'<form id="legacy-delivery"><button class="btn btn-primary">Confirm delivery</button></form>':''}</div>`);
       const delivery=document.querySelector('#legacy-delivery');
-      if(delivery)delivery.onsubmit=e=>{e.preventDefault();order.status='Delivered';saveData();closeDrawer();renderCurrent();toast('Delivery confirmed')};
+      if(delivery)delivery.onsubmit=e=>{e.preventDefault();order.status='Delivered';saveData();closeDrawer();renderCurrent();if(depth)openDispatch(order,'Shipped');toast('Delivery confirmed')};
       return;
     }
     const shipments = order.shipments ??= [];
     const pending = [...new Set(order.items.map(([id]) => id))].filter(id => remaining(order,id) > 0);
     openDrawer(`<div class="drawer-head"><h2>${esc(order.id)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-      <div class="drawer-body">${order.address||order.instructions?`<div class="detail-section"><h4>Delivery details</h4><p>${esc(order.address||'')}</p><p>${esc(order.instructions||'')}</p></div>`:''}${pending.length ? `<form id="allocation-form">
+      <div class="drawer-body">${tracker}${order.address||order.instructions?`<div class="detail-section"><h4>Delivery details</h4><p>${esc(order.address||'')}</p><p>${esc(order.instructions||'')}</p></div>`:''}${pending.length ? `<form id="allocation-form">
         <label class="field">Warehouse<select name="warehouse" required>${options(db.warehouses.filter(warehouseOpen),'name')}</select></label>
         ${pending.map(id => `<label class="field">${esc(db.products.find(p => p.id === id)?.name)} · ${remaining(order,id)} unallocated
           <input name="${esc(id)}" type="number" min="0" max="${remaining(order,id)}" value="0" required></label>`).join('')}
@@ -329,7 +344,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
         <form data-shipment="${esc(s.id)}">${s.state === 'allocated' ? `<label class="field">Carrier<select name="carrier"><option>Self delivery</option>${db.catalogAdmin.carriers.filter(c=>c.active).map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></label><label class="field">Tracking number<input name="tracking" required maxlength="80"></label><button class="btn btn-primary" value="ship">Ship</button> <button class="btn btn-soft" value="release" formnovalidate>Release</button>`
           : s.state === 'shipped' ? `<p>${esc(s.carrier||'')} ${esc(s.tracking)}</p><button class="btn btn-primary" value="deliver">Confirm delivery</button>`
           : `<p>${esc(s.carrier||'')} ${esc(s.tracking)}</p>`}</form></section>`).join('')}</div>`);
-    const refresh = () => {updateOrder(order);saveData();renderCurrent();openDispatch(order);};
+    const refresh = () => {const before=order.status;updateOrder(order);saveData();renderCurrent();openDispatch(order,before);};
     const allocation = document.querySelector('#allocation-form');
     if (allocation) allocation.onsubmit = event => {
       event.preventDefault();
@@ -492,5 +507,5 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
       toast(request?`Return inspected · ${request.restocked} of ${request.quantity} units restocked`:'Return requested · Waiting for inspection',request?'package-plus':'rotate-ccw');
     };
   }
-  return {fulfillment,movements,dispatch,returns,bindMovements,bindDispatch,bindReturns,adjustStock,reserveOrder,cancelOrder};
+  return {openDispatch,startPacking,fulfillment,movements,dispatch,returns,bindMovements,bindDispatch,bindReturns,adjustStock,reserveOrder,cancelOrder};
 }

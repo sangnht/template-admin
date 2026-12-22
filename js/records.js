@@ -29,7 +29,7 @@ export function protectedRecord(key,row){
       db.stockMovements.some(m=>m.productId===id)||db.inventory.some(i=>i.productId===id&&(i.onHand||i.reserved)),
     warehouses:()=>db.workspaceData.distribution.some(c=>c.warehouse===id)||db.warehouses.length===1||db.inventory.some(i=>i.warehouseId===id&&(i.onHand||i.reserved))||
       db.stockMovements.some(m=>m.from===id||m.to===id)||db.orders.some(o=>o.shipments?.some(s=>s.warehouse===id)),
-    media:()=>db.brand.logo===id||[...db.products,...db.articles].some(v=>v.imageId===id),
+    media:()=>db.brand.logo===id||[...db.products,...db.articles].some(v=>v.imageId===id||v.gallery?.includes(id)),
     'product-types':()=>db.products.some(p=>p.type===row.name),
     'product-categories':()=>db.products.some(p=>p.category===row.name),
     'article-categories':()=>db.articles.some(a=>a.category===row.name),

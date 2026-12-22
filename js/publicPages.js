@@ -28,6 +28,7 @@ export function publicPages({esc,toast}) {
         screen.innerHTML=`<main class="public-card card auth-world">
           <section class="auth-stage scene-depth" aria-label="Sprout assistant">
             <div class="auth-fallback"><i data-lucide="sprout"></i></div>
+            <button type="button" class="auth-boost" hidden><i data-lucide="rocket"></i> Boost</button>
             <button type="button" class="auth-pause" hidden></button>
           </section>
           <section class="auth-pane">${brand}<div class="auth-form"></div></section>

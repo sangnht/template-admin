@@ -62,11 +62,13 @@ function statusCell(cell){
   const sync=()=>{
     const stage=select?.value??pill.textContent.trim();
     pill.dataset.statusTone=statusTone(stage);
-    if(stages[stage]&&!pill.querySelector('[data-lucide]')){
+    if(stages[stage]&&!pill.querySelector(':scope > [data-lucide]')){
       const icon=document.createElement('i');
       icon.dataset.lucide=stages[stage];pill.prepend(icon);pill.classList.add('stage-pill');
     }
   };
+  const trigger=cell.querySelector('.progress-trigger');
+  if(trigger)pill.append(trigger);
   sync();select?.addEventListener('change',sync);
 }
 export function prepareTable(table,rows){

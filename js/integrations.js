@@ -138,8 +138,10 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
   }
   function bindPayments(){
     bindAttempts();
-    document.querySelectorAll('[data-collect]').forEach(b=>b.onclick=()=>{
-      const order=outstanding().find(o=>o.id===b.dataset.collect);
+    document.querySelectorAll('[data-collect]').forEach(b=>b.onclick=()=>collectPayment(b.dataset.collect));
+  }
+  function collectPayment(id,done){
+      const order=outstanding().find(o=>o.id===id);
       if(!order)return;
       const campaign=db.campaigns.find(c=>c.id===order.campaignId);
       const account=accounts.find(a=>a.enabled&&a.id===campaign?.paymentAccountId);
@@ -173,9 +175,9 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
         order.status=priorStatus;order.awaitingPayment=awaiting;
         return toast('Payment was not saved. Check browser storage.','triangle-alert');
       }
-      closeDrawer();renderCurrent();toast('Demo payment recorded');
+      closeDrawer();renderCurrent();toast(status==='Captured'?'Demo payment recorded':'Payment failed',status==='Captured'?'check':'triangle-alert');
+      done?.(order,priorStatus);
     };
-    });
   }
-  return {attemptButton,bindAttempts,payments,bindPayments,paymentProviders,bindProviders};
+  return {collectPayment,canCollect:id=>outstanding().some(o=>o.id===id),attemptButton,bindAttempts,payments,bindPayments,paymentProviders,bindProviders};
 }

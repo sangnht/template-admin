@@ -1,3 +1,4 @@
+import {mountGallery,productSpecs,portrait} from './catalogVisuals.js';
 import {rewardCard} from './rewards.js';
 import {confirmDelete} from './confirmDelete.js';
 import {db} from './mockData.js';
@@ -29,17 +30,16 @@ function details(item,name,edit){
   const info=fields(item);
   const article=db.articles.find(a=>a.id===edit?.dataset.editArticle);
   if(article?.body)info.push(['Content',article.body]);
-  if(edit?.dataset.editProduct){
-    const product=db.products.find(p=>p.id===edit.dataset.editProduct);
-    if(product)info.push(['Supplier',product.supplier],['Type',product.type]);
-  }
+  const product=item.dataset.catalogId&&db.products.find(p=>p.id===item.dataset.catalogId);
+  if(product)info.push(...productSpecs(product));
   if(route()==='roles')info.push(['Granted permissions',rolePermissions(name).join(' · ')]);
   const image=item.querySelector('img');
   const reward=db.catalogAdmin[route()]?.find(r=>r.id===item.dataset.adminId);
   openDrawer(`<div class="drawer-head"><h2>${esc(name)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-    <div class="drawer-body record-details">${reward?rewardCard(route(),reward,esc):''}${image?'<img alt="" src="'+esc(image.src)+'">':''}
+    <div class="drawer-body record-details">${reward?rewardCard(route(),reward,esc):''}${product?'<div id="product-gallery"></div>':image?'<img alt="" class="'+(image.matches('.identity-art')?'identity-art':'')+'" src="'+esc(image.src)+'">':''}
     ${info.map(([k,v])=>`<div class="detail-field"><small>${esc(k)}</small><b>${esc(v||'—')}</b></div>`).join('')}
     ${edit?'<button type="button" class="btn btn-primary" id="detail-edit">Edit</button>':''}</div>`);
+  if(product)mountGallery(product,esc);
   const next=document.querySelector('#detail-edit');
   if(next)next.onclick=()=>{ui.closeDrawer();edit.click()};
 }
@@ -128,6 +128,21 @@ function wireItem(item,actions,primary){
   addDelete(actions,edit);
   const show=()=>view.click();
   nameLink(primary,show);
+  if(item.dataset.catalogId){
+    const thumb=primary.querySelector('.product-thumb');
+    if(thumb){
+      const trigger=button('',show);
+      trigger.className='cover-trigger';trigger.setAttribute('aria-label','View images of '+name);
+      thumb.before(trigger);trigger.append(thumb);
+    }
+  }
+  if(['accounts','suppliers'].includes(page)){
+    const link=primary.querySelector('.row-name');
+    if(link){
+      const wrap=document.createElement('div');wrap.className='person-cell';
+      link.before(wrap);wrap.innerHTML=portrait(name,page==='suppliers');wrap.append(link);
+    }
+  }
   if(item.cells){
     for(const label of ['Account','Recipient','Product','Record','Actor','Customer','Variant SKU']){
       const cell=item.querySelector('td[data-label="'+label+'"]');

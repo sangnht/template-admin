@@ -1,3 +1,4 @@
+import {seedGallery} from './sampleArt.js';
 import {prepareAudit} from './audit.js';
 import {expandWorkspace} from './sampleWorkspace.js';
 import {addDemoScenarios} from './demoData.js';
@@ -198,6 +199,22 @@ const saved = readStorage(storeKey);
 const db = {...structuredClone(seed), ...(saved?.contacts ? saved : {})};
 addDemoScenarios(db,today,activeWorkspace.id);
 expandWorkspace(db,today,activeWorkspace.id);
+if(!db.visualSamples){
+  const kinds=['shirt','shirt','bag','cup','tea','audio','bottle','gift'];
+  const specs={shirt:['Cotton knit',230],bag:['Canvas',550],cup:['Glazed ceramic',380],tea:['Sealed pouch',250],audio:['Polymer',62],bottle:['Stainless steel',310],gift:['Paperboard box',1100],lamp:['Powder-coated steel',960],board:['Solid wood',780],candle:['Glass and wax',350]};
+  const colors=['#427d9a','#dc7857','#378574','#ad7444','#6652ac','#d35970','#bd814d','#6382c6'];
+  for(const [i,p] of db.products.filter(p=>!p.variantOf).entries()){
+    if(!db.media.some(m=>m.sample&&m.id==='catalog-art-'+p.id))continue;
+    const n=Number(p.id.slice(1))-1;
+    const shape=p.modelType||kinds[n]||Object.keys(specs).find(k=>p.sku.toLowerCase().includes(k));
+    if(!shape)continue;
+    p.modelType=shape;
+    p.previewColor=colors[(kinds[n]?n:i-6+80)%8];
+    p.material??=specs[shape][0];p.weight??=specs[shape][1];
+  }
+  db.visualSamples=true;
+}
+seedGallery(db);
 // Seed the rewards collection only once so edits, redemptions and removals survive reloads.
 if(!db.rewardSamples){
   const packs={
