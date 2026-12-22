@@ -1,17 +1,28 @@
-import {db, saveData, today, uid} from './mockData.js';
+import {can,canOpenRoute} from "./access.js";
+import {contactFor,formatMoney,db, saveData, today, uid} from './mockData.js';
 
-export function integrationPage({heading, esc, toast, renderCurrent}) {
+export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, renderCurrent}) {
   const config = db.integrations ??= {gateway:'Manual',provider:'Local demo',model:''};
-  const gateways = ['Manual','Stripe','VNPay','MoMo'];
+  const gateways = ['Manual','Stripe','VNPay','MoMo','ZaloPay','PayPal','Cash on delivery','Bank transfer'];
   const accounts = config.paymentAccounts ??= [{id:'default-payment',gateway:config.gateway,label:'Default account',reference:'demo-default',environment:'Sandbox',enabled:true}];
+  if(!config.accountsInitialized){
+    if(accounts.length===1&&accounts[0].id==='default-payment'&&accounts[0].reference==='demo-default'){
+      for(const [id,gateway,label] of [['momo-store','MoMo','Online store'],['momo-social','MoMo','Social commerce'],['vnpay-store','VNPay','Retail checkout']]){
+        accounts.push({id,gateway,label,reference:'sandbox-'+id,environment:'Sandbox',enabled:true});
+      }
+    }
+    config.accountsInitialized=true;
+  }
   const providers = ['Local demo','OpenAI','Anthropic','Gemini','Custom'];
   const select = (items,value) => items.map(item =>
     `<option ${item === value ? 'selected' : ''}>${esc(item)}</option>`).join('');
-  function integrations() {
-    const accountOptions = selected => '<option value="">None</option>'+accounts.filter(a=>a.enabled)
+  const accountOptions = selected => '<option value="">None</option>'+accounts.filter(a=>a.enabled)
       .map(a=>`<option value="${esc(a.id)}" ${a.id===selected?'selected':''}>${esc(a.gateway)} · ${esc(a.label)}</option>`).join('');
 
-    return heading('WORKSPACE','Integrations','Configure provider preferences and preview payment events.') + `
+
+  const accountLink='<a class="btn btn-soft" href="#/payment-providers">Payment providers</a>';
+  function integrations(){
+    return heading('WORKSPACE','Integrations','Set up AI preferences and connect workspace services.') + `
       <div class="grid split-grid">
         <form id="integration-config" class="card panel">
           <p class="panel-title">Provider settings</p>
@@ -21,40 +32,66 @@ export function integrationPage({heading, esc, toast, renderCurrent}) {
           <p class="panel-subtitle">Local configuration preview. Live connections and secrets belong in a backend.</p>
           <button class="btn btn-primary">Save preferences</button>
         </form>
-        <form id="payment-simulation" class="card panel">
-          <p class="panel-title">Simulate a payment</p>
-          <label class="field">Order<select name="order" required>${db.orders.filter(o => o.status !== 'Cancelled' && (o.amountDue ?? o.total) > 0).map(o =>
-            `<option value="${esc(o.id)}">${esc(o.id)}</option>`).join('')}</select></label>
-          <label class="field">Account for orders without a campaign<select name="account">${accountOptions('default-payment')}</select></label>
-          <label class="field">Result<select name="status">${select(['Pending','Failed','Captured'],'Pending')}</select></label>
-          <p class="panel-subtitle">Creates a demo transaction for the selected order using the campaign account when the order has a campaign.</p>
-          <button class="btn btn-primary">Record demo event</button>
-        </form>
-      </div>
+
+        <section class="card panel"><h2 class="panel-title">Commerce services</h2>
+        <p class="panel-subtitle">Manage payment routing and delivery partners in their own workspaces.</p>
+        <div class="ops-links">${canOpenRoute('payment-providers')?accountLink:''}
+        ${canOpenRoute('carriers')?'<a class="btn btn-soft" href="#/carriers">Shipping carriers</a>':''}</div></section></div>`;
+  }
+  function bindIntegrations(){
+    document.querySelector('#integration-config').onsubmit = event => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      Object.assign(config,{provider:data.get('provider'),model:data.get('model').trim()});
+      saveData();renderCurrent();toast('Provider preferences saved');
+    };
+  }
+  function paymentProviders(){
+    return heading('FINANCE','Payment providers','Manage merchant accounts and select one account per campaign.','<a class="btn btn-soft" href="#/payments">Payments</a>')+`
       <section class="card panel"><h2 class="panel-title">Payment accounts</h2>
-        <form id="payment-account" class="form-row">
+        <form id="payment-account" class="ops-form">
           <label class="field">Gateway<select name="gateway">${select(gateways,'Manual')}</select></label>
           <label class="field">Account name<input name="label" required maxlength="80"></label>
           <label class="field">Merchant reference<input name="reference" required maxlength="100"></label>
           <label class="field">Environment<select name="environment"><option>Sandbox</option><option>Live configuration preview</option></select></label>
-          <button class="btn btn-primary">Add account</button>
+          <button class="btn btn-primary">Add account</button><button type="button" class="btn btn-soft" id="provider-reset" hidden>Cancel</button><button type="button" class="btn btn-soft danger-action" id="provider-delete" hidden>Delete</button>
         </form>
-        <div class="table-scroll"><table><thead><tr><th>Gateway</th><th>Account</th><th>Merchant</th><th>Environment</th><th>Enabled</th></tr></thead>
+        <div class="table-scroll"><table><thead><tr><th>Gateway</th><th>Account</th><th>Merchant</th><th>Environment</th><th>Enabled</th><th>Actions</th></tr></thead>
         <tbody>${accounts.map(a=>`<tr><td>${esc(a.gateway)}</td><td>${esc(a.label)}</td><td>${esc(a.reference)}</td><td>${esc(a.environment)}</td>
-        <td><input type="checkbox" aria-label="Enable ${esc(a.label)}" data-payment-enabled="${esc(a.id)}" ${a.enabled?'checked':''}></td></tr>`).join('')}</tbody></table></div>
+        <td><input type="checkbox" aria-label="Enable ${esc(a.label)}" data-payment-enabled="${esc(a.id)}" ${a.enabled?'checked':''}></td><td><button class="btn btn-soft" data-provider="${esc(a.id)}">Edit</button></td></tr>`).join('')}</tbody></table></div>
       </section>
       <section class="card panel"><h2 class="panel-title">Campaign payment routing</h2>
         <div class="table-scroll"><table><thead><tr><th>Campaign</th><th>Active payment account</th></tr></thead><tbody>
         ${db.campaigns.map(c=>`<tr><td>${esc(c.name)}</td><td><select class="filter-select" aria-label="Payment account for ${esc(c.name)}" data-campaign-payment="${esc(c.id)}">${accountOptions(c.paymentAccountId)}</select></td></tr>`).join('')}</tbody></table></div>
       </section>`;
   }
-  function bindIntegrations() {
+
+  function bindProviders(){
+    const form=document.querySelector('#payment-account');
+    let editing;
+    const locked=a=>db.transactions.some(t=>t.paymentAccountId===a.id);
+    document.querySelectorAll('[data-provider]').forEach(button=>button.onclick=()=>{
+      editing=accounts.find(a=>a.id===button.dataset.provider);
+      for(const key of ['label','reference','gateway','environment'])form.elements[key].value=editing[key];
+      for(const key of ['reference','gateway'])form.elements[key].disabled=locked(editing);
+      form.querySelector('.btn-primary').textContent='Save account';
+      form.querySelectorAll('[type=button]').forEach(b=>b.hidden=false);
+      form.elements.label.focus();
+    });
+    form.querySelector('#provider-reset').onclick=renderCurrent;
+    form.querySelector('#provider-delete').onclick=()=>{
+      if(!editing)return;
+      if(locked(editing)||db.campaigns.some(c=>c.paymentAccountId===editing.id))return toast('This account is in use. Reassign campaigns or disable it instead.','triangle-alert');
+      if(!confirm('Delete '+editing.label+'?'))return;
+      accounts.splice(accounts.indexOf(editing),1);saveData();renderCurrent();toast('Account removed');
+    };
     document.querySelector('#payment-account').onsubmit = event => {
       event.preventDefault();
-      const data=new FormData(event.currentTarget), label=data.get('label').trim(), reference=data.get('reference').trim();
-      const gateway=data.get('gateway');
-      if(!label||!reference||accounts.some(a=>a.gateway===gateway&&a.reference.toLowerCase()===reference.toLowerCase())) return toast('Enter a unique merchant reference for this gateway','triangle-alert');
-      accounts.push({id:uid('PAY'),gateway,label,reference,environment:data.get('environment'),enabled:true});
+      const data=new FormData(event.currentTarget), label=data.get('label').trim(), reference=form.elements.reference.value.trim();
+      const gateway=form.elements.gateway.value;
+      if(!label||!reference||accounts.some(a=>a!==editing&&a.gateway===gateway&&a.reference.toLowerCase()===reference.toLowerCase())) return toast('Enter a unique merchant reference for this gateway','triangle-alert');
+      if(editing)Object.assign(editing,{gateway,label,reference,environment:data.get('environment')});
+      else accounts.push({id:uid('PAY'),gateway,label,reference,environment:data.get('environment'),enabled:true});
       saveData();renderCurrent();toast('Payment account saved');
     };
     document.querySelectorAll('[data-payment-enabled]').forEach(input=>input.onchange=()=>{
@@ -71,12 +108,37 @@ export function integrationPage({heading, esc, toast, renderCurrent}) {
       saveData();toast('Campaign payment routing saved');
     });
 
-    document.querySelector('#integration-config').onsubmit = event => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      Object.assign(config,{provider:data.get('provider'),model:data.get('model').trim()});
-      saveData();renderCurrent();toast('Provider preferences saved');
-    };
+  }
+  function outstanding(){
+    return db.orders.filter(o=>o.status!=='Cancelled'&&(o.amountDue??o.total)>0&&
+      !db.transactions.some(t=>t.orderId===o.id&&t.kind!=='gift-redemption'&&['Captured','Refunded'].includes(t.status))&&
+      (o.status==='Pending'||db.transactions.some(t=>t.orderId===o.id&&['Pending','Failed','Authorized'].includes(t.status))));
+  }
+  function payments(){
+    const orders=outstanding();
+    const due=orders.reduce((n,o)=>n+(o.amountDue??o.total),0);
+    return heading('FINANCE','Payments','Collect outstanding balances and review payment attempts.',accountLink)+`
+      <section class="card table-card"><div class="table-toolbar"><h2 class="panel-title">Awaiting payment · ${orders.length}</h2>
+      <strong>${formatMoney(due)}</strong><a class="small-link" href="#/transactions">Transaction history →</a></div>
+      <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Balance</th><th>Method</th><th>Last attempt</th><th></th></tr></thead><tbody>
+      ${orders.map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(contactFor(o.contactId)?.name||'Guest')}</td><td>${formatMoney(o.amountDue??o.total)}</td>
+      <td>${esc(o.payment)}</td><td>${esc(db.transactions.find(t=>t.orderId===o.id&&t.kind!=='gift-redemption')?.status||'Not started')}</td>
+      <td>${can('billing.payment')?`<button class="btn btn-primary" data-collect="${esc(o.id)}">Collect</button>`:'Read only'}</td></tr>`).join('')||'<tr><td colspan="6">All balances settled.</td></tr>'}
+      </tbody></table></div></section>`;
+  }
+  function bindPayments(){
+    document.querySelectorAll('[data-collect]').forEach(b=>b.onclick=()=>{
+      const order=outstanding().find(o=>o.id===b.dataset.collect);
+      if(!order)return;
+      const campaign=db.campaigns.find(c=>c.id===order.campaignId);
+      const account=accounts.find(a=>a.enabled&&a.id===campaign?.paymentAccountId);
+      openDrawer(`<div class="drawer-head"><h2>Collect payment</h2><button class="btn btn-soft" id="drawer-close">Close</button></div>
+      <form id="payment-simulation" class="drawer-body"><h3 class="panel-title">${esc(order.id)} · ${formatMoney(order.amountDue??order.total)}</h3>
+      <input type="hidden" name="order" value="${esc(order.id)}">
+      ${campaign?`<p>${esc(campaign.name)} · ${esc(account?.label||'Assign a provider to this campaign first.')}</p>`:`<label class="field">Payment account<select required name="account">${accountOptions((accounts.find(a=>a.enabled&&a.gateway===order.payment)||accounts.find(a=>a.enabled))?.id)}</select></label>`}
+      <label class="field">Payment result<select name="status">${select(['Captured','Failed'],'Captured')}</select></label>
+      <p class="panel-subtitle">Simulation only. No money will be transferred.</p>
+      <button class="btn btn-primary" ${campaign&&!account?'disabled':''}>Record payment</button></form>`);
     document.querySelector('#payment-simulation').onsubmit = event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -87,11 +149,22 @@ export function integrationPage({heading, esc, toast, renderCurrent}) {
       const campaign=db.campaigns.find(c=>c.id===order.campaignId);
       const account=accounts.find(a=>a.enabled&&a.id===(campaign?campaign.paymentAccountId:data.get('account')));
       if(!account)return toast('Choose an enabled account or configure the campaign first','triangle-alert');
-      db.transactions.unshift({id:uid('TXN'),orderId:order.id,contactId:order.contactId,amount:order.amountDue ?? order.total,
-        method:account.gateway,paymentAccountId:account.id,merchantReference:account.reference,status,date:today(),reference:uid('DEMO')});
-      if (status === 'Captured' && order.status === 'Pending') { order.status = 'Paid'; delete order.awaitingPayment; }
-      saveData();toast('Demo transaction recorded');
+      const attempt=db.transactions.find(t=>t.orderId===order.id&&['Pending','Authorized'].includes(t.status));
+      const eventData={method:account.gateway,paymentAccountId:account.id,merchantReference:account.reference,status,date:today()};
+      const original=attempt&&{...attempt};
+      const priorStatus=order.status,awaiting=order.awaitingPayment;
+      if(attempt)Object.assign(attempt,eventData);
+      else db.transactions.unshift({id:uid('TXN'),orderId:order.id,contactId:order.contactId,amount:order.amountDue??order.total,reference:uid('DEMO'),...eventData});
+      if(status==='Captured'&&order.status==='Pending'){order.status='Paid';delete order.awaitingPayment;}
+      if(!saveData()){
+        if(original)db.transactions[db.transactions.indexOf(attempt)]=original;
+        else db.transactions.shift();
+        order.status=priorStatus;order.awaitingPayment=awaiting;
+        return toast('Payment was not saved. Check browser storage.','triangle-alert');
+      }
+      closeDrawer();renderCurrent();toast('Demo payment recorded');
     };
+    });
   }
-  return {integrations,bindIntegrations};
+  return {integrations,bindIntegrations,payments,bindPayments,paymentProviders,bindProviders};
 }

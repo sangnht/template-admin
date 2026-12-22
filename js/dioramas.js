@@ -383,6 +383,55 @@ export function buildDiorama(route, kit) {
       }
       break;
     }
+    case 'payments':{
+      box(root,teal,0,1,0,3.5,1.7,1.1);
+      box(root,ink,0,1.85,0,2.8,.1,.45);
+      box(root,gold,1.2,1,.59,.9,.54,.1);
+      const bill=node(0,2.6,0);
+      box(bill,teal,0,0,0,2.32,1.2,.14);
+      box(bill,cream,0,0,.09,.86,.62,.08);
+      add(t=>bill.position.y=2.25+.51*Math.sin(t*2));
+      break;
+    }
+    case 'payment-providers':{
+      for(let i=-1;i<=1;i++){
+        const card=node(i*1.16,1.68,-Math.abs(i)*.35);
+        card.rotation.z=-i*.29;
+        box(card,[teal,blue,gold][i+1],0,0,0,1.65,2.25,.24);
+        box(card,cream,0,.51,.15,1.32,.27,.05);
+        box(card,white,-.27,-.48,.15,.62,.23,.05);
+        add(t=>card.position.y=1.65+.22*Math.sin(t*2+i));
+      }
+      break;
+    }
+    case 'carriers':{
+      const van=node(0,1.17,0);
+      box(van,blue,-.55,.32,0,2.45,1.85,1.54);
+      box(van,teal,1.23,.06,0,1.12,1.31,1.45);
+      box(van,sky,1.27,.36,0,.84,.54,1.49);
+      box(van,white,-.6,.35,.8,1.15,.21,.06);
+      box(van,gold,1.8,-.19,0,.12,.22,1.28);
+      for(const x of [-1.08,1.17])for(const z of [-.68,.68]){
+        wheel(van,ink,x,-.54,z,.88,.31,.88);
+        wheel(van,cream,x,-.54,z*1.19,.43,.08,.43);
+      }
+      for(let i=0;i<3;i++){
+        const stripe=box(root,lilac,0,.1,1.24,.66,.05,.13);
+        add(t=>stripe.position.x=2.1-((t*2+i*1.4)%4.2));
+      }
+      add((t,k)=>{van.position.y=1.17+.046*Math.sin(t*7);van.position.x=.13*Math.sin(t*2)+k*.26});
+      break;
+    }
+    case 'fulfillment':{
+      for(let i=0;i<3;i++){
+        const parcel=node((i-1)*1.29,1,0);
+        box(parcel,i===1?blue:gold,0,0,0,1.14,1.08,1.12);
+        box(parcel,cream,0,0,0,.23,1.11,1.15);
+        add(t=>parcel.position.y=1+.36*Math.max(0,Math.sin(t*3-i)));
+      }
+      check(root,0,2.55,0,1);
+      break;
+    }
     case 'transactions':{
       const card=node(-.18,1.5,-.1);card.rotation.z=.15;
       box(card,blue,0,0,0,3.5,2.23,.27);

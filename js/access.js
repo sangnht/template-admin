@@ -1,14 +1,15 @@
+import {deleteButton} from './records.js';
 import {db, saveData, uid, activeWorkspace} from './mockData.js';
 
 const modules = {
-  orders:['orders'], fulfillment:['operations-team','dispatch','returns'], billing:['transactions','reconciliation'],
+  orders:['orders'], fulfillment:['fulfillment','carriers','operations-team','dispatch','returns'], billing:['payments','payment-providers','transactions','reconciliation'],
   inventory:['replenishment','inventory','movements','warehouse-import','warehouse-export'],
   catalog:['media','products','product-types','product-categories','suppliers'],
   customers:['sales-team','customers','contacts','companies','pipeline'], support:['support-team','tickets','tasks'],
   marketing:['marketing-team','campaigns','segments','automations','carts','email','articles','article-categories','coupons','gift-cards'],
   reports:['reports','analytics-team','management-team'], ai:['ai'], settings:['settings','integrations','workspaces'], access:['users']
 };
-const labels = {orders:'Orders',fulfillment:'Fulfillment & returns',billing:'Transactions',inventory:'Inventory',
+const labels = {orders:'Orders',fulfillment:'Fulfillment & returns',billing:'Payments & transactions',inventory:'Inventory',
   catalog:'Catalog & suppliers',customers:'Customers & sales',support:'Support & tasks',marketing:'Marketing',
   reports:'Reports',ai:'AI studio',settings:'Workspace settings',access:'Users & roles'};
 const capabilities = Object.entries(modules).flatMap(([key]) => [
@@ -26,6 +27,7 @@ for (const [role,keys] of Object.entries(presets)) {
     role === 'Support agent' && ['orders','fulfillment','customers'].includes(key) ||
     role === 'Marketing' && key === 'customers' ? [`${key}.read`] : [`${key}.read`,`${key}.write`]);
 }
+for(const permissions of Object.values(grants))if(permissions.includes('billing.payment')&&!permissions.includes('billing.read'))permissions.push('billing.read');
 db.accessAudit ??= [];
 const routeModule = Object.fromEntries(Object.entries(modules).flatMap(([key,routes]) => routes.map(route=>[route,key])));
 const previewKey = `sprout-demo-role:${activeWorkspace.id}`;
@@ -75,7 +77,13 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       <form class="drawer-body" id="role-form">
       ${role?'': '<label class="field">Role name<input name="name" required maxlength="45"></label>'}
       <fieldset><legend>Allowed actions</legend>${capabilities.map(([key,label])=>`<label class="permission-option"><input type="checkbox" name="permission" value="${key}" ${grants[role]?.includes(key)?'checked':''}> ${esc(label)}</label>`).join('')}</fieldset>
-      <button class="btn btn-primary">Save role</button></form>`);
+      <button class="btn btn-primary">Save role</button> ${role&&!Object.hasOwn(presets,role)?'<button type="button" class="btn btn-soft danger-action" id="delete-role">Delete</button>':''}</form>`);
+    const remove=document.querySelector('#delete-role');
+    if(remove)remove.onclick=()=>{
+      if(db.userRoles.some(m=>m.role===role)||role===preview)return toast('Reassign members and exit preview first','triangle-alert');
+      if(!confirm('Delete '+role+'?'))return;
+      delete grants[role];audit('Role deleted',role);saveData();closeDrawer();renderCurrent();
+    };
     document.querySelector('#role-form').onsubmit = event => {
       event.preventDefault();
       if (!can('access.write')) return;
@@ -87,7 +95,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
         if (permission.endsWith('.write')) selected.add(permission.replace('.write','.read'));
       }
       if (selected.has('billing.refund')) {selected.add('fulfillment.read');selected.add('billing.read');}
-      if (selected.has('billing.payment')) selected.add('settings.read');
+      if (selected.has('billing.payment')) selected.add('billing.read');
       grants[name]=[...selected];
       audit(role?'Role updated':'Role created',`${name} · ${selected.size} permissions`);
       saveData();closeDrawer();renderCurrent();
@@ -100,7 +108,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       <label class="field">Email<input type="email" name="email" value="${esc(member?.email||'')}" required></label>
       <label class="field">Role<select name="role">${roleOptions(member?.role||'Support agent')}</select></label>
       <label class="field">Status<select name="status">${['Active','Invited','Suspended'].map(s=>`<option ${s===(member?.status||'Invited')?'selected':''}>${s}</option>`).join('')}</select></label>
-      <button class="btn btn-primary">Save member</button></form>`);
+      <button class="btn btn-primary">Save member</button> ${deleteButton('userRoles',member)}</form>`);
     document.querySelector('#member-form').onsubmit = event => {
       event.preventDefault();
       if (!can('access.write')) return;
@@ -127,14 +135,15 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
 export function mutationPermission(route,target) {
   if(target.closest('[data-action^="export-"]')) return 'reports.export';
   if(target.closest('[data-partial-refund],#refund-form')) return 'billing.refund';
-  if(target.closest('#cancel-order-form,#drawer-order-status')) return 'orders.write';
-  if(target.closest('#quick-note,[data-note-save],[data-edit-contact],#contact-form')) return 'customers.write';
+  if(target.closest('#cancel-order-form,#drawer-order-status,#order-delivery')) return 'orders.write';
+  if(target.closest('#quick-note,[data-note-save],[data-note-edit],[data-note-delete],[data-edit-contact],#contact-form')) return 'customers.write';
+  if(target.closest('#ticket-drawer-status,#ticket-first-reply')) return 'support.write';
   if(target.closest('#payment-simulation')) return 'billing.payment';
   if(target.closest('[data-order]')) return route==='orders'?null:'orders.read';
   if(target.closest('[data-customer-email],[data-view-customer],[data-open-contact]')) return 'customers.read';
   if(target.closest('[data-transaction],[data-dispatch],[data-ticket-view]')) return null;
   const key = routeModule[route];
   if(!key) return null;
-  const mutation = target.closest('form,[data-action],[data-task-toggle],[data-task-delete],[data-order-status],[data-deal-stage],[data-edit-deal],[data-edit-product],[data-payment-enabled],[data-campaign-payment],[data-edit-automation],#dark-toggle,[data-stock-adjust],[data-consent],[data-automation],[data-ticket],[data-add-stage],[data-article-status],[data-receive],#drawer-order-status,#ticket-drawer-status,#new-return,#new-movement,[data-admin-edit],#new-admin-record,[data-member],[data-role-edit],#role-create,#member-create,[data-campaign-duplicate],[data-ai-regenerate]');
+  const mutation = target.closest('form,#remove-view,[data-record-edit],[data-record-remove],[data-edit-stage],[data-action],[data-task-toggle],[data-task-delete],[data-order-status],[data-deal-stage],[data-edit-deal],[data-edit-product],[data-payment-enabled],[data-campaign-payment],[data-edit-automation],#dark-toggle,[data-stock-adjust],[data-consent],[data-automation],[data-ticket],[data-add-stage],[data-article-status],[data-receive],[data-edit-return],#drawer-order-status,#ticket-drawer-status,#new-return,#new-movement,[data-admin-edit],#new-admin-record,[data-member],[data-role-edit],#role-create,#member-create,[data-campaign-duplicate],[data-ai-regenerate]');
   return mutation ? `${key}.write` : null;
 }

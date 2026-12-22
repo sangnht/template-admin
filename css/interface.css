@@ -209,3 +209,32 @@ body .floating select option{-webkit-text-fill-color:var(--ink);color:var(--ink)
 }
 @keyframes acknowledge{from{transform:perspective(200px) rotateY(-85deg) scale(.65)}}
 @keyframes alert-turn{25%{transform:perspective(200px) rotateY(25deg) rotate(-14deg)}65%{transform:perspective(200px) rotateY(-15deg) rotate(10deg)}}
+
+/* Operational workspaces */
+.ops-links,.ops-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-block:18px}
+.ops-form>.field{flex:1 1 175px;margin:0}
+.ops-form button[hidden]{display:none!important}
+.app-content .ops-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:var(--gutter);margin-block:var(--gutter)}
+.ops-metric{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:var(--gutter);color:var(--ink);font-weight:600;font-size:13px}
+.ops-metric>svg{width:32px;height:32px;background:color-mix(in srgb,var(--green) 11%,var(--paper));color:var(--green);padding:7px;border-radius:10px}
+.ops-metric strong,.ops-metric small{grid-column:1/-1}
+.ops-metric strong{font:800 26px/1.1 Manrope,sans-serif}
+.ops-metric small{color:var(--green);font-size:12px}
+.ops-metric[aria-current=true],.ops-metric:hover{outline:2px solid var(--green);outline-offset:-2px}
+.ops-metrics+.table-card{margin-top:var(--gutter)}
+.btn.danger-action{color:#c54444;background:color-mix(in srgb,#e75757 10%,var(--paper))}
+.dark .btn.danger-action{color:#ffada6}
+@media(max-width:650px){
+ .app-content .ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .ops-metric{padding:13px;gap:8px;font-size:12px}
+ .ops-metric>svg{width:26px;height:26px;padding:5px}
+ .ops-metric small{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .changing-theme,.changing-theme :is(#shell,main,.app-content,header,aside,.card,.panel,.sidebar,.topbar,.primary-nav a,.sidebar-group,summary,.settings-nav a,.stage-setting,.btn,.mascot-card,.panel-title,.panel-subtitle,select,.page-heading,.profile-copy,.sidebar-bottom,.sidebar-scroll,.workspace-picker,.theme-state){
+   transition:background-color .38s ease,color .32s ease,border-color .38s ease,box-shadow .38s ease,transform .28s var(--spring)!important
+ }
+}
+.app-content .btn[hidden]{display:none!important}
+.app-content .finance-summary{justify-content:space-between;margin-bottom:var(--gutter);font-size:12px}
+.finance-summary b{display:block;font-size:15px;margin-top:4px}

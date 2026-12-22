@@ -152,6 +152,13 @@ export function createControlModels(T) {
         ring(red,.79,.12,0,1.41,details).rotation.y=Math.PI/2;
         mesh('wheel',purple,.8,.12,0,1.13,.04,1.13).rotation.z=Math.PI/2;
         action='sound';break;
+      case 'plug':
+        for(const x of [-.32,.32])tile(amber,x,.54,0,.18,.64,.24);
+        tile(mint,0,.05,0,1.26,.71,.71);
+        tile(sky,0,-.39,0,.65,.27,.48);
+        tile(ink,0,-.69,0,.26,.44,.24);
+        tile(white,0,.07,.37,.66,.12,.06);
+        break;
       case 'gear':
         disc(purple,0,0,0,1.37,.32,details);
         for(let i=0;i<8;i++){

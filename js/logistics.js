@@ -1,3 +1,4 @@
+import {deleteButton} from './records.js';
 import {db, saveData, today, uid, contactFor} from './mockData.js';
 
 export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, renderCurrent}) {
@@ -198,6 +199,10 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
         refreshStock(product);
       }
     }
+    for(const t of db.transactions.filter(t=>t.orderId===order.id&&t.kind!=='gift-redemption')){
+      if(['Pending','Authorized'].includes(t.status))t.status='Voided';
+      else if(t.status==='Captured')db.transactions.unshift({...t,id:uid('TXN'),kind:'refund',status:'Refunded',date:today(),reference:uid('VOID'),reason});
+    }
     order.shipments = [];
     delete order.awaitingPayment;
     delete order.dispatch;
@@ -222,6 +227,36 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     order.dispatch = shipments.length ? {state:order.status} : undefined;
   }
 
+  function fulfillment(){
+    const jobs=[];
+    for(const order of db.orders){
+      if(['Cancelled','Pending'].includes(order.status))continue;
+      if(!order.shipments?.length&&['Delivered','Shipped'].includes(order.status)){
+        jobs.push({order,legacy:true,state:order.status==='Delivered'?'Delivered':'In transit',units:order.items.reduce((sum,[,n])=>sum+n,0)});
+        continue;
+      }
+      const missing=[...new Set(order.items.map(([id])=>id))].reduce((sum,id)=>sum+remaining(order,id),0);
+      if(missing&&['Paid','Processing'].includes(order.status))jobs.push({order,units:missing,state:'Unallocated'});
+      for(const shipment of order.shipments||[]){
+        const state={allocated:'Ready to ship',shipped:'In transit',delivered:'Delivered'}[shipment.state];
+        jobs.push({order,shipment,state,units:shipment.items.reduce((sum,[,n])=>sum+n,0)});
+      }
+    }
+    const states=['Unallocated','Ready to ship','In transit','Delivered'];
+    const priority=['Ready to ship','Unallocated','In transit','Delivered'];
+    jobs.sort((a,b)=>priority.indexOf(a.state)-priority.indexOf(b.state));
+    const filter=new URLSearchParams(location.hash.split('?')[1]).get('state');
+    return heading('OPERATIONS','Fulfillment','Track each shipment from stock allocation to delivery.',
+      '<a class="btn btn-soft" href="#/carriers">Carriers</a><a class="btn btn-primary" href="#/dispatch">Order dispatch</a>')+
+      `<div class="ops-metrics">${states.map((state,i)=>`<a class="card ops-metric" aria-current="${state===filter}" href="#/fulfillment${state===filter?'':'?state='+encodeURIComponent(state)}">
+      <i data-lucide="${['boxes','package-check','truck','circle-check'][i]}"></i><span>${state}</span><strong>${jobs.filter(j=>j.state===state).length}</strong></a>`).join('')}</div>`+
+      grid(['Order','Shipment','Warehouse','Units','Status','Carrier / tracking','Action'],jobs.filter(j=>!filter||j.state===filter).map(({order,shipment:s,state,units,legacy})=>`<tr>
+      <td>${esc(order.id)}</td><td>${esc(s?.id||(legacy?'Legacy order':'Awaiting allocation'))}</td>
+      <td>${esc(db.warehouses.find(w=>w.id===s?.warehouse)?.code||'—')}</td><td>${units}</td><td>${esc(state)}</td>
+      <td>${esc(s?.carrier||'')} ${esc(s?.tracking||'—')}</td>
+      <td><button class="btn btn-soft" data-dispatch="${esc(order.id)}">${legacy||state==='Delivered'?'Details':'Manage'}</button></td></tr>`));
+  }
+
   function dispatch() {
     const queue = db.orders.filter(order => order.status !== 'Pending' && (order.shipments?.length || ['Paid','Processing'].includes(order.status)));
     return heading('COMMERCE', 'Order dispatch', 'Allocate order lines to multiple warehouses and track each shipment.') +
@@ -239,10 +274,20 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
 
   function openDispatch(order) {
     if (order.status === 'Pending' || order.status === 'Cancelled') return;
+    if(!order.shipments?.length&&['Delivered','Shipped'].includes(order.status)){
+      openDrawer(`<div class="drawer-head"><h2>${esc(order.id)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
+        <div class="drawer-body"><h3 class="panel-title">${esc(order.status)} · ${esc(order.date)}</h3>
+        <p class="panel-subtitle">This order predates shipment tracking. Warehouse details are unavailable.</p>
+        ${order.items.map(([id,n])=>`<div class="detail-section">${esc(db.products.find(p=>p.id===id)?.name)} × ${n}</div>`).join('')}
+        ${order.status==='Shipped'?'<form id="legacy-delivery"><button class="btn btn-primary">Confirm delivery</button></form>':''}</div>`);
+      const delivery=document.querySelector('#legacy-delivery');
+      if(delivery)delivery.onsubmit=e=>{e.preventDefault();order.status='Delivered';saveData();closeDrawer();renderCurrent();toast('Delivery confirmed')};
+      return;
+    }
     const shipments = order.shipments ??= [];
     const pending = [...new Set(order.items.map(([id]) => id))].filter(id => remaining(order,id) > 0);
     openDrawer(`<div class="drawer-head"><h2>${esc(order.id)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-      <div class="drawer-body">${pending.length ? `<form id="allocation-form">
+      <div class="drawer-body">${order.address||order.instructions?`<div class="detail-section"><h4>Delivery details</h4><p>${esc(order.address||'')}</p><p>${esc(order.instructions||'')}</p></div>`:''}${pending.length ? `<form id="allocation-form">
         <label class="field">Warehouse<select name="warehouse" required>${options(db.warehouses,'name')}</select></label>
         ${pending.map(id => `<label class="field">${esc(db.products.find(p => p.id === id)?.name)} · ${remaining(order,id)} unallocated
           <input name="${esc(id)}" type="number" min="0" max="${remaining(order,id)}" value="0" required></label>`).join('')}
@@ -250,9 +295,9 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
       ${shipments.map(s => `<section class="detail-section">
         <h4>${esc(db.warehouses.find(w => w.id === s.warehouse)?.name)} · ${esc(s.state)}</h4>
         <p>${s.items.map(([id,n]) => `${esc(db.products.find(p => p.id === id)?.name)} × ${n}`).join(', ')}</p>
-        <form data-shipment="${esc(s.id)}">${s.state === 'allocated' ? '<label class="field">Tracking number<input name="tracking" required maxlength="80"></label><button class="btn btn-primary" value="ship">Ship</button> <button class="btn btn-soft" value="release" formnovalidate>Release</button>'
-          : s.state === 'shipped' ? `<p>${esc(s.tracking)}</p><button class="btn btn-primary" value="deliver">Confirm delivery</button>`
-          : `<p>${esc(s.tracking)}</p>`}</form></section>`).join('')}</div>`);
+        <form data-shipment="${esc(s.id)}">${s.state === 'allocated' ? `<label class="field">Carrier<select name="carrier"><option>Self delivery</option>${db.catalogAdmin.carriers.filter(c=>c.active).map(c=>`<option>${esc(c.name)}</option>`).join('')}</select></label><label class="field">Tracking number<input name="tracking" required maxlength="80"></label><button class="btn btn-primary" value="ship">Ship</button> <button class="btn btn-soft" value="release" formnovalidate>Release</button>`
+          : s.state === 'shipped' ? `<p>${esc(s.carrier||'')} ${esc(s.tracking)}</p><button class="btn btn-primary" value="deliver">Confirm delivery</button>`
+          : `<p>${esc(s.carrier||'')} ${esc(s.tracking)}</p>`}</form></section>`).join('')}</div>`);
     const refresh = () => {updateOrder(order);saveData();renderCurrent();openDispatch(order);};
     const allocation = document.querySelector('#allocation-form');
     if (allocation) allocation.onsubmit = event => {
@@ -288,7 +333,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
             } else refreshStock(id);
           }
           if (action === 'release') shipments.splice(shipments.indexOf(shipment),1);
-          else Object.assign(shipment,{state:'shipped',tracking});
+          else Object.assign(shipment,{state:'shipped',tracking,carrier:new FormData(form).get('carrier')});
         } else return;
         refresh();
         toast({deliver:'Delivery confirmed',release:'Reservation released',ship:'Shipment dispatched'}[action]+' · '+order.id,action==='ship'?'truck':'check');
@@ -301,12 +346,25 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
       '<button class="btn btn-primary" id="new-return">New return</button>') +
       grid(['Return','Order','Product','Quantity','Reason','Status','Action'], db.returns.map(r => `<tr>
         ${[r.id,r.orderId,db.products.find(p => p.id === r.product)?.name,r.quantity,r.reason,r.status].map(v => `<td>${esc(v)}</td>`).join('')}
-        <td>${r.status === 'Requested' ? `<button class="btn btn-soft" data-receive="${esc(r.id)}">Inspect & receive</button>` : `<button class="btn btn-soft" data-partial-refund="${esc(r.id)}">Partial refund</button>`}</td></tr>`));
+        <td>${r.status === 'Requested' ? `<button class="btn btn-soft" data-receive="${esc(r.id)}">Inspect & receive</button> <button class="btn btn-soft" data-edit-return="${esc(r.id)}">Edit</button>` : `<button class="btn btn-soft" data-partial-refund="${esc(r.id)}">Partial refund</button>`}</td></tr>`));
   }
 
   function bindReturns() {
     document.querySelectorAll('[data-partial-refund]').forEach(button => {
       button.onclick = () => openPartialRefund(db.returns.find(r => r.id === button.dataset.partialRefund));
+    });
+    document.querySelectorAll('[data-edit-return]').forEach(button=>button.onclick=()=>{
+      const row=db.returns.find(r=>r.id===button.dataset.editReturn);
+      if(row?.status!=='Requested')return;
+      openDrawer(`<div class="drawer-head"><h2>Edit return</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
+        <form class="drawer-body" id="edit-return"><label class="field">Requested units<input name="quantity" type="number" min="1" max="${row.quantity}" required value="${row.quantity}"></label>
+        <label class="field">Reason<textarea name="reason" required>${esc(row.reason)}</textarea></label>
+        <button class="btn btn-primary">Save</button> ${deleteButton('returns',row)}</form>`);
+      document.querySelector('#edit-return').onsubmit=e=>{
+        e.preventDefault();const f=new FormData(e.target);
+        Object.assign(row,{reason:f.get('reason').trim(),quantity:Number(f.get('quantity'))});
+        saveData();closeDrawer();renderCurrent();toast('Return updated');
+      };
     });
     document.querySelector('#new-return').onclick = () => openReturn();
     document.querySelectorAll('[data-receive]').forEach(button => {
@@ -403,5 +461,5 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
       toast(request?`Return inspected · ${request.restocked} of ${request.quantity} units restocked`:'Return requested · Waiting for inspection',request?'package-plus':'rotate-ccw');
     };
   }
-  return {movements,dispatch,returns,bindMovements,bindDispatch,bindReturns,adjustStock,reserveOrder,cancelOrder};
+  return {fulfillment,movements,dispatch,returns,bindMovements,bindDispatch,bindReturns,adjustStock,reserveOrder,cancelOrder};
 }

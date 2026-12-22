@@ -2,16 +2,16 @@ import {createControlModels} from './controlModels.js';
 
 const pages={
   dashboard:'grid',reports:'chart',pipeline:'target',orders:'parcel',returns:'return',dispatch:'truck',
-  transactions:'card',reconciliation:'money',media:'media',products:'shop','product-types':'tag',
+  transactions:'file',reconciliation:'chart',media:'media',products:'shop','product-types':'tag',
   'product-categories':'stock',suppliers:'building',inventory:'stock',movements:'truck',
   replenishment:'alert','warehouse-import':'receive','warehouse-export':'issue',customers:'people',
   tickets:'support',tasks:'calendar',campaigns:'horn',segments:'people',email:'mail',carts:'bag',
   coupons:'tag','gift-cards':'gift',automations:'gear',articles:'book','article-categories':'file',
-  workspaces:'building',users:'people',integrations:'gear',settings:'gear',profile:'user',ai:'robot',
+  workspaces:'building',users:'people',integrations:'plug',payments:'money','payment-providers':'card',fulfillment:'receive',carriers:'truck',settings:'gear',profile:'user',ai:'robot',
   'sales-team':'target','support-team':'support','analytics-team':'chart','management-team':'people',
   'operations-team':'truck','marketing-team':'horn',contacts:'people',companies:'building'
 };
-const groups={'layout-grid':'people','shopping-bag':'bag',boxes:'stock','users-round':'support',megaphone:'horn','settings-2':'gear'};
+const groups={wallet:'money',package:'shop','layout-grid':'people','shopping-bag':'bag',boxes:'stock','users-round':'support',megaphone:'horn','settings-2':'gear'};
 const stages={'Lead In':'people','Contact Made':'mail','Proposal Sent':'file',Negotiation:'money','Closed Won':'ok'};
 const symbolRules=[
   [/reorder|out of stock|at-risk|low stock/,'alert'],[/new leads|repeat buyers|repeat rate/,'people'],

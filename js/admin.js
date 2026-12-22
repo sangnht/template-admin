@@ -1,7 +1,9 @@
+import {deleteButton} from './records.js';
 import {db, saveData, uid, workspaces, activeWorkspace} from './mockData.js';
 
 export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent, toast}) {
   const definitions = {
+    carriers:['Shipping carriers',[['name','Carrier name'],['service','Service level'],['days','Transit days','number'],['fee','Base rate (VND)','number']],[['GHN','Standard',3,25000],['Viettel Post','Express',2,35000],['GHTK','Economy',4,19000]]],
     suppliers: ['Suppliers', [['name','Supplier'],['email','Email','email'],['phone','Phone','tel'],['leadTime','Lead time (days)','number']], [['Saigon Craft Supply','orders@example.com','0900000101',4],['Hanoi Packaging','sales@example.com','0900000102',7]]],
     coupons: ['Coupons', [['name','Code'],['value','Discount (%)','number'],['expires','Expires','date']], [['WELCOME10',10,'2027-12-31']]],
     'gift-cards': ['Gift cards', [['name','Code'],['value','Balance (VND)','number'],['expires','Expires','date']], [['DEMO-GIFT-500',500000,'2027-12-31']]],
@@ -48,7 +50,7 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
       <label class="field">${esc(label)}<input name="${id}" type="${type}" value="${esc(row?.[id] ?? '')}" required
       ${type === 'number' ? 'min="0" step="1"' : ''} ${key === 'coupons' && id === 'value' ? 'max="100"' : ''}></label>`).join('')}
       <label class="field">Status<select name="active"><option>Active</option><option ${row?.active === false ? 'selected' : ''}>Archived</option></select></label>
-      <button class="btn btn-primary">Save</button></form>`);
+      <button class="btn btn-primary">Save</button> ${deleteButton(key,row)}</form>`);
     document.querySelector('#admin-record').onsubmit = event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
@@ -57,6 +59,7 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
         item.name.toLowerCase() === values.name.toLowerCase())) return toast('Enter a unique name or code','triangle-alert');
       if (key === 'workspaces' && (!/^[a-z0-9-]+$/.test(values.slug) ||
         db.catalogAdmin[key].some(item => item.id !== row?.id && item.slug === values.slug))) return toast('Enter a unique tenant identifier using lowercase letters, digits or hyphens','triangle-alert');
+      if(key==='suppliers'&&row)db.products.filter(p=>p.supplier===row.name).forEach(p=>p.supplier=values.name);
       if (key.endsWith('-categories') || key === 'product-types') {
         const records = key === 'article-categories' ? db.articles : db.products;
         const field = key === 'product-types' ? 'type' : 'category';

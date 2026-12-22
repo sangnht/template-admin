@@ -10,7 +10,7 @@ let fieldId=0;
 function floatLabel(control){
   if(control.closest('.floating,td,.sidebar,.yard-info')||
     control.matches('[type=checkbox],[type=radio],[type=hidden],[type=range],[type=submit],[type=button],[type=color]'))return;
-  let host=control.closest('.field,.toolbar-field,label');
+  let host=control.parentElement.closest('.field,.toolbar-field,label');
   const active=document.activeElement===control;
   if(!host){
     const target=control.closest('.input-wrap')||control;
@@ -66,9 +66,10 @@ export function initializeInterface(){
     const group=e.target;
     if(!group.matches('details.sidebar-group[open]'))return;
     menu.querySelectorAll('details[open]').forEach(other=>{if(other!==group)other.open=false});
-    const target=group.querySelector('a.active')||group.querySelector('summary');
-    const outer=menu.getBoundingClientRect(),inner=target.getBoundingClientRect();
-    if(inner.bottom>outer.bottom||inner.top<outer.top)menu.scrollTop+=inner.top-outer.top-8;
+    const outer=menu.getBoundingClientRect(),bounds=group.getBoundingClientRect();
+    const inner=bounds.height<=outer.height?bounds:(group.querySelector('a.active')||group.querySelector('summary')).getBoundingClientRect();
+    if(inner.top<outer.top)menu.scrollTop+=inner.top-outer.top-8;
+    else if(inner.bottom>outer.bottom)menu.scrollTop+=inner.bottom-outer.bottom+8;
   },true);
 
   // A press acknowledges intent, a saved change or invalid field has its own response.

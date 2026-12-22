@@ -82,8 +82,9 @@ function createHub(route,signal){
       select.value=select.value===warehouse.id?'all':warehouse.id;
       select.dispatchEvent(new Event('change'));
     }
-    card.addEventListener('click',activate,{signal});
+    card.addEventListener('click',e=>{if(!e.target.closest('button'))activate()},{signal});
     card.addEventListener('keydown',e=>{
+      if(e.target!==card)return;
       if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}
     },{signal});
     signal.addEventListener('abort',()=>{

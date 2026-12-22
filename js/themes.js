@@ -34,9 +34,9 @@ export function initializeThemes() {
 
 // Scenes are decorative and share the existing page structure and data.
 const scenes = [
-  {routes:/order|dispatch|return/, name:'parcel', icon:'package-check', symbol:'✦'},
+  {routes:/order|dispatch|return|fulfillment|carriers/, name:'parcel', icon:'package-check', symbol:'✦'},
   {routes:/warehouse|inventory|replenish|product|supplier|movement/, name:'stock', icon:'boxes', symbol:'✧'},
-  {routes:/transaction|reconciliation|integrations/, name:'payment', icon:'credit-card', symbol:'✦'},
+  {routes:/payment|transaction|reconciliation|integrations/, name:'payment', icon:'credit-card', symbol:'✦'},
   {routes:/ticket|support|customer|contact/, name:'support', icon:'messages-square', symbol:'♥'},
   {routes:/campaign|segment|email|article|marketing|coupon/, name:'campaign', icon:'megaphone', symbol:'✷'},
   {routes:/signin|login|signup|forgot|401|403|profile|users/, name:'account', icon:'key-round', symbol:'✧'},
