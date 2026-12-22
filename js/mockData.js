@@ -1,3 +1,4 @@
+import {expandWorkspace} from './sampleWorkspace.js';
 import {addDemoScenarios} from './demoData.js';
 const seed={
  contacts:[
@@ -195,21 +196,22 @@ const storeKey = activeWorkspace.id === originalId ? legacyKey : `sprout-crm-wor
 const saved = readStorage(storeKey);
 const db = {...structuredClone(seed), ...(saved?.contacts ? saved : {})};
 addDemoScenarios(db,today,activeWorkspace.id);
-// Migrate seeded identity references on first load of each saved workspace.
-if(saved && !db.sangIdentityMigrated){
-  const oldName='Linh Nguyen';
-  for(const entry of [db.profile,db.userRoles?.find(member=>member.id==='u1')]){
-    if(entry?.name!==oldName)continue;
-    entry.name='Sang Nguyen';
-    if(entry.email==='linh@novastudio.vn')entry.email='sang@novastudio.vn';
+expandWorkspace(db,today,activeWorkspace.id);
+// Repair older workspace snapshots even if they already ran the original rename.
+if(db.identityVersion!==2){
+  const legacyName=value=>typeof value==='string'&&/^linh\s+nguy[eễ]n$/i.test(value.trim());
+  for(const entry of [db.profile,...db.userRoles,...db.contacts]){
+    if(!entry)continue;
+    if(legacyName(entry.name))entry.name='Sang Nguyen';
+    if(entry.email?.toLowerCase()==='linh@novastudio.vn')entry.email='sang@novastudio.vn';
   }
-  for(const rows of [db.contacts,db.deals,db.tasks,db.tickets,db.articles,db.warehouses]){
-    for(const row of rows||[])for(const key of ['owner','author','assignee','manager']){
-      if(row[key]===oldName)row[key]='Sang Nguyen';
+  for(const rows of [db.contacts,db.deals,db.tasks,db.tickets,db.articles,db.warehouses,db.activities,db.accessAudit]){
+    for(const row of rows||[])for(const key of ['owner','author','assignee','manager','actor']){
+      if(legacyName(row[key]))row[key]='Sang Nguyen';
     }
   }
+  db.identityVersion=2;
 }
-db.sangIdentityMigrated=true;
 function saveData() {
   try {
     localStorage.setItem('sprout-workspace-directory',JSON.stringify(workspaces));
@@ -229,7 +231,7 @@ function uid(prefix='id'){return `${prefix}_${Date.now().toString(36)}${Math.ran
 function companyFor(contact){return db.companies.find(c=>c.id===contact?.companyId)}
 function contactFor(id){return db.contacts.find(c=>c.id===id)}
 function dealCompany(deal){return companyFor(contactFor(deal.contactId))||db.companies.find(c=>c.id===deal.companyId)}
-function formatMoney(value,compact=false){if(compact&&value>=1000000)return `₫${(value/1000000).toFixed(1)}B`;if(value>=1000)return `₫${Math.round(value/1000)}K`;return `₫${value}`}
+function formatMoney(value,compact=false){if(compact&&value>=1e9)return `₫${(value/1e9).toFixed(1)}B`;if(compact&&value>=1e6)return `₫${(value/1e6).toFixed(1)}M`;if(value>=1000)return `₫${Math.round(value/1000)}K`;return `₫${value}`}
 function initials(name='?'){return name.split(/\s+/).slice(-2).map(part=>part[0]).join('').toUpperCase()}
 saveData();
 export {workspaces,activeWorkspace,selectWorkspace,db,saveData,uid,companyFor,contactFor,dealCompany,formatMoney,initials,today};

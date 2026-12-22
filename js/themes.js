@@ -24,11 +24,7 @@ export function initializeThemes() {
     const next = new URL(location.href);
     next.searchParams.set('theme', picker.value);
     history.replaceState(history.state, '', next);
-    const period=document.querySelector('#revenue-period');
-    if(period?.onchange && !period.dataset.manual){
-      period.value=picker.value==='classic'?'orders':'sample';
-      period.onchange();
-    }
+
   };
 }
 

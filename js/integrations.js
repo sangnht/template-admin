@@ -5,14 +5,6 @@ export function integrationPage({heading, esc, toast, openDrawer, closeDrawer, r
   const config = db.integrations ??= {gateway:'Manual',provider:'Local demo',model:''};
   const gateways = ['Manual','Stripe','VNPay','MoMo','ZaloPay','PayPal','Cash on delivery','Bank transfer'];
   const accounts = config.paymentAccounts ??= [{id:'default-payment',gateway:config.gateway,label:'Default account',reference:'demo-default',environment:'Sandbox',enabled:true}];
-  if(!config.accountsInitialized){
-    if(accounts.length===1&&accounts[0].id==='default-payment'&&accounts[0].reference==='demo-default'){
-      for(const [id,gateway,label] of [['momo-store','MoMo','Online store'],['momo-social','MoMo','Social commerce'],['vnpay-store','VNPay','Retail checkout']]){
-        accounts.push({id,gateway,label,reference:'sandbox-'+id,environment:'Sandbox',enabled:true});
-      }
-    }
-    config.accountsInitialized=true;
-  }
   const providers = ['Local demo','OpenAI','Anthropic','Gemini','Custom'];
   const select = (items,value) => items.map(item =>
     `<option ${item === value ? 'selected' : ''}>${esc(item)}</option>`).join('');

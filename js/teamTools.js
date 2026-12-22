@@ -90,11 +90,11 @@ export function teamTools({heading, esc, toast, openDrawer,closeDrawer,renderCur
     document.querySelector('#media-upload').onsubmit = async event=>{
       event.preventDefault();
       const form=event.currentTarget,data=new FormData(form),file=data.get('file'),alt=data.get('alt').trim();
-      if (!alt||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>350000||!file.size||db.media.length>=6) return toast('Use a supported image under 350 KB with alt text. Limit: six images per workspace.','triangle-alert');
+      if (!alt||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>350000||!file.size||db.media.filter(item=>!item.sample).length>=6) return toast('Use a supported image under 350 KB with alt text. Limit: six uploads per workspace.','triangle-alert');
       const reader=new FileReader();
       reader.onerror=()=>toast('Image could not be read','triangle-alert');
       reader.onload=()=>{
-        if (!form.isConnected || db.media.length>=6) return;
+        if (!form.isConnected || db.media.filter(item=>!item.sample).length>=6) return;
         db.media.push({id:uid('IMG'),name:file.name,alt,src:reader.result});
         saveData();renderCurrent();toast('Image uploaded');
       };

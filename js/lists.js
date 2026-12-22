@@ -78,7 +78,10 @@ export function enhanceLists(root){
         label.append('Search cards',search);
         controls.append(label);grid.before(controls);
       }
-      search.oninput=createPager(grid,true,cards,card=>card.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
+      search.oninput=createPager(grid,true,cards,card=>{
+        const text=card.matches('.media-card')?[...card.querySelectorAll(':scope > b,:scope > p')].map(el=>el.textContent).join(' '):card.textContent;
+        return text.toLowerCase().includes(search.value.trim().toLowerCase());
+      });
     }
     for(const body of root.querySelectorAll('table tbody')){
       const table=body.closest('table'),wrapper=table.closest('.table-scroll');

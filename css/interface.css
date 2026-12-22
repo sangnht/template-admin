@@ -238,3 +238,7 @@ body .floating select option{-webkit-text-fill-color:var(--ink);color:var(--ink)
 .app-content .btn[hidden]{display:none!important}
 .app-content .finance-summary{justify-content:space-between;margin-bottom:var(--gutter);font-size:12px}
 .finance-summary b{display:block;font-size:15px;margin-top:4px}
+
+/* Keep the full product silhouette visible in landscape gallery cards. */
+.media-card img[src^="data:image/svg+xml"]{object-fit:contain;background:color-mix(in srgb,var(--canvas) 65%,var(--paper))}
+.media-card>b{overflow-wrap:anywhere}

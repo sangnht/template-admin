@@ -2,8 +2,8 @@
 const mode = () => document.documentElement.dataset.template;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const palettes = {
-  depth: ['#7764ec','#20babe','#ffa454','#ee739e'],
-  motion: ['#ac78f4','#ff9869','#4bcaa8','#ffcf48']
+  depth: ['#7764ec','#20babe','#ffa454','#ee739e','#5189cb','#88bd58'],
+  motion: ['#ac78f4','#ff9869','#4bcaa8','#ffcf48','#659ae4','#f581be']
 };
 const ink = '#392448';
 function polygon(ctx,color,points){
@@ -69,6 +69,10 @@ function styleChart(chart){
   options.layout=original.layout;
   options.plugins.tooltip.backgroundColor=original.tooltip;
   chart.data.datasets=chart.data.datasets.map(({data},i)=>({...original.series[i],data}));
+  if(type==='doughnut'){
+    const legend=chart.canvas.closest('.panel')?.querySelectorAll('.source-legend i');
+    legend?.forEach((el,i)=>el.style.background=(colors||original.series[0].backgroundColor)[i]);
+  }
   if(!colors)return;
   const depth=theme==='depth';
   options.animation=reduced.matches?false:{duration:depth?960:1150,easing:depth?'easeOutQuart':'easeOutBounce',
