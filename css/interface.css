@@ -1,5 +1,5 @@
 /* Shared spacing, typography and scroll surfaces */
-:root{--gutter:clamp(16px,1.6vw,24px);--cluster:12px;--control:46px;--radius:11px;--scroll:#adb9bb;--scroll-active:#687f85}
+:root{--gutter:clamp(16px,1.6vw,24px);--cluster:12px;--control:49px;--radius:11px;--scroll:#adb9bb;--scroll-active:#687f85}
 :root:has(.dark){--scroll:#63718b;--scroll-active:#9faecb;color-scheme:dark}
 :root[data-template=depth]:not(:has(.dark)){--scroll:#afbadd;--scroll-active:#6875ba}
 :root[data-template=motion]:not(:has(.dark)){--scroll:#d0afd7;--scroll-active:#9a65a2}
@@ -56,19 +56,19 @@ body.dark{--field-fill:color-mix(in srgb,var(--paper),var(--canvas) 25%)}
 body .floating>.float-caption{
   display:block;position:absolute;z-index:2;top:calc(var(--height) / 2);left:var(--left);
   width:calc(100% - var(--left) - 12px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
-  font:500 13px/1.25 'DM Sans',sans-serif;letter-spacing:0;text-transform:none;
+  font:500 14px/1.25 'DM Sans',sans-serif;letter-spacing:0;text-transform:none;
   color:var(--field-label);transform-origin:0 50%;transform:translateY(-50%);pointer-events:none;
   transition:transform .22s var(--spring),top .19s ease,color .2s;
 }
 body .floating:is(.native-value,:focus-within,:has(input:not(:placeholder-shown),textarea:not(:placeholder-shown),input:autofill))>.float-caption{
-  top:var(--caption-top);transform:scale(.81);transform-origin:0 0;font-weight:700;
-  width:calc((100% - var(--left) - 10px) * 1.22);
+  top:var(--caption-top);transform:scale(.86);transform-origin:0 0;font-weight:700;
+  width:calc((100% - var(--left) - 10px) * 1.16);
 }
 body .floating:focus-within>.float-caption{color:var(--focus)}
 body .floating :is(input,textarea,select){
   display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;
   margin:0;min-height:var(--height);height:var(--height);
-  padding:19px 12px 5px var(--left);font:500 13px/1.4 'DM Sans',sans-serif;
+  padding:21px 12px 4px var(--left);font:500 14px/1.4 'DM Sans',sans-serif;
   color:var(--ink);background:var(--field-fill);
   border:1px solid var(--line);border-radius:var(--radius);
   outline:0;transition:border-color .2s,box-shadow .25s,background .25s;
@@ -129,8 +129,8 @@ body .pager .page-size select{font-size:12px;padding-right:16px}
   .app-content .pager button,.app-content .pager button[data-gl-control]{min-width:32px;min-height:40px;padding:5px 7px}
   .app-content .pager [data-step] .gl-symbol{display:none}
 }
-@container (max-width:265px){
-  .app-content .pager button[data-step]{font-size:0}
+@container (max-width:285px){
+  html[data-template] .app-content .pager button[data-step]{font-size:0}
   .app-content .pager button[data-step]::before{content:'‹';font-size:20px}
   .app-content .pager button[data-step="1"]::before{content:'›'}
 }
@@ -491,7 +491,7 @@ body.dark .app-content .heading-actions .btn-soft{color:var(--ink);background:va
 /* Shared record controls and readable type across the three themes */
 html[data-template] .sidebar-scroll :is(.primary-nav a,.sidebar-group>summary){font-size:13px}
 body .app-content :is(.page-heading p,.btn,.panel p,.floating input,.floating select,.pager,.pager button,.pager select),body .drawer :is(input,textarea,select,.btn){font-size:14px}
-body .app-content .record-list th{font-size:11.5px;letter-spacing:.04em}
+body .app-content .record-list th{font-size:12px;letter-spacing:.035em}
 body .app-content .record-list td,body .record-list .inline-link,body .app-content .record-list td b{font-size:14px}
 body .app-content .record-list td :is(small,.subline),body .app-content .record-list tbody td[data-label]::before{font-size:12px}
 body .app-content .record-list .status-pill[data-status-tone]{font-size:12px;height:29px}
@@ -748,7 +748,7 @@ body input.check-page[type=checkbox]:indeterminate::before{clip-path:none;height
 .order-journey ol{display:flex;position:relative;isolation:isolate;margin:22px 0 4px;padding:0}
 .order-journey ol::before,.order-journey ol::after{content:"";position:absolute;left:10%;width:80%;height:4px;top:6px;z-index:-1;background:var(--line);border-radius:5px}
 .order-journey ol::after{background:var(--track);clip-path:inset(0 calc(100% - var(--to)) 0 0)}
-.order-journey li{display:flex;align-items:center;flex-direction:column;width:20%;gap:8px;font-size:clamp(9px,2.7vw,11px);font-weight:600;color:var(--field-label)}
+.order-journey li{display:flex;align-items:center;flex-direction:column;width:20%;gap:8px;font-size:12px;font-weight:600;color:var(--field-label)}
 .order-journey li span{width:16px;height:16px;background:var(--line);border:3px solid var(--paper);border-radius:50%}
 .order-journey li.reached span{background:var(--track)}
 .order-journey li[aria-current]{font-weight:800;color:var(--track)}
@@ -820,3 +820,98 @@ body input.check-page[type=checkbox]:indeterminate::before{clip-path:none;height
 .cover-trigger{flex:none;border-radius:11px;display:inline-flex;cursor:zoom-in}
 .cover-trigger:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){.cover-trigger:hover .record-image{transform:scale(1.09)}.cover-trigger .record-image{transition:transform .25s var(--spring)}}
+
+/* Shared reading scale. Keep metadata distinct without shrinking operational text. */
+html[data-template] body{--field-label:color-mix(in srgb,var(--ink) 76%,var(--paper))}
+html[data-template=classic] body:not(.dark){--muted:#53655b}
+html[data-template=classic] body.dark{--muted:#b8c9be;--focus:#92e1ae}
+html[data-template] body .brand-name span{color:var(--muted)}
+html[data-template] .sidebar-scroll :is(.primary-nav a,.sidebar-group>summary){font-size:14px;line-height:1.35}
+html[data-template] .sidebar :is(.workspace-copy,.profile-copy small,.mascot-copy small),
+html[data-template] .topbar .breadcrumb span{font-size:12px;color:var(--muted)}
+html[data-template] .sidebar :is(.profile-copy b,.workspace-copy select,.mascot-copy b),
+html[data-template] .topbar :is(.breadcrumb b,.search-trigger span){font-size:13px}
+html[data-template] .topbar .search-trigger{color:var(--field-label)}
+html[data-template] .topbar kbd{font-size:12px;background:var(--canvas);color:var(--field-label);white-space:nowrap}
+html[data-template] .sidebar .nav-count{font-size:12px;line-height:1.25;min-width:24px;text-align:center}
+html[data-template] :is(.sidebar,.topbar) .avatar{font-size:12px}
+html[data-template] .mascot-copy small{line-height:1.4;max-width:128px;display:block}
+html[data-template] body.dark .mascot-copy small{color:#e3e7ef}
+html[data-template=motion] body.dark .mascot-card{background:#50305b}
+html[data-template] .app-content .page-heading h1{font-size:clamp(24px,2.2vw,32px);line-height:1.22;text-wrap:balance}
+html[data-template] .app-content .page-heading p{font-size:15px;line-height:1.55;max-width:70ch;text-wrap:pretty}
+html[data-template] .page-heading .eyebrow{font-size:12px;line-height:1.45;letter-spacing:.095em}
+html[data-template=classic] .page-heading :is(.eyebrow,p){color:var(--muted)}
+html[data-template] .app-content .panel-title,.drawer .panel-title{font-size:17px;line-height:1.4}
+html[data-template] .app-content :is(.panel-subtitle,.kpi-foot,.settings-nav a,.stage-setting,.activity-copy,.task-copy b,.pager output,.channel-list,.channel-list b){font-size:13px;line-height:1.5}
+html[data-template] .app-content .kpi-top{font-size:14px;font-weight:650;line-height:1.4;gap:6px}
+html[data-template] .kpi-card :is(.kpi-top,.kpi-foot){color:var(--field-label)}
+html[data-template] .app-content .kpi-card .sparkline{display:none}
+html[data-template] body:not(.dark) .trend:not(.down){color:#176841}
+html[data-template] body.dark .trend:not(.down){color:#86e8bd}
+html[data-template] .app-content :is(.leader-info b,.leader-score,.small-link,.ops-metric small,.rank,.table-count,.subline,.assigned-roles span,.grant-count,.yard-caption,.yard-metrics){font-size:13px;line-height:1.45}
+html[data-template] .app-content :is(.leader-info small,.leader-score small,.rank,.table-count,.subline,.ops-metric small){color:var(--field-label)}
+html[data-template] .app-content :is(.leader-info small,.leader-score small,.yard-label,.yard-steps li,.voucher-kind){font-size:12px}
+html[data-template] .yard-steps .current{background:color-mix(in srgb,var(--flow),#102338 38%)}
+html[data-template] .yard-steps .current b{color:#24364a}
+html[data-template] .app-content .record-list td :is(small,.subline){color:var(--field-label);line-height:1.45}
+html[data-template] .app-content .record-list th{line-height:1.4}
+html[data-template] .app-content .permission-library .record-list td.record-primary .subline{font-size:12px}
+html[data-template] .app-content .pager button{font-size:13px;min-height:38px}
+html[data-template] .app-content .pager button[data-page]{min-width:38px}
+html[data-template] .app-content :is(.btn,.floating input,.floating select),html[data-template] .drawer :is(.btn,.floating input,.floating select){font-size:14px}
+html[data-template] body .floating :is(input,textarea):focus::placeholder{opacity:1;color:var(--muted)}
+html[data-template] .drawer :is(.field,.detail-section p,.grant-head,#role-form .permission-option,.grant-meta button){font-size:14px;line-height:1.5}
+html[data-template] .drawer :is(.grant-count,.grant-meta small,.journey-title small){font-size:12px}
+html[data-template] .drawer :is(.drawer-body small,.detail-field small){line-height:1.5}
+html[data-template] .public-card :is(.public-footer,.public-error,.public-link,.public-submit,.public-code){font-size:14px}
+html[data-template] .public-card .public-code{color:var(--field-label)}
+html[data-template] body.dark :is(.small-link,.yard-label){color:var(--ink)}
+@media(max-width:1100px){
+  html[data-template] .app-content .kpi-top{font-size:13px}
+  html[data-template] .app-content .page-heading p{font-size:14px}
+}
+@media(max-width:600px){
+  html[data-template] .app-content .page-heading h1{font-size:23px;overflow-wrap:anywhere}
+  html[data-template] .app-content .page-heading p{font-size:14px;line-height:1.5}
+  html[data-template] .app-content .page-heading .eyebrow{font-size:12px;letter-spacing:.06em}
+  html[data-template] .app-content .kpi-card{padding:15px 12px}
+  html[data-template] .app-content .kpi-top{font-size:13px;overflow-wrap:anywhere}
+  html[data-template] .app-content .kpi-foot{font-size:12px}
+  html[data-template] .app-content .kpi-value{font-size:clamp(18px,5vw,22px);font-variant-numeric:tabular-nums}
+  html[data-template] .app-content .panel-title{font-size:16px}
+  html[data-template] .app-content .pager button{min-height:40px}
+  html[data-template] .app-content .record-list tbody td[data-label]::before{font-size:13px}
+  .drawer .order-journey ol{display:grid;gap:12px;margin-left:5px}
+  .drawer .order-journey li{width:auto;flex-direction:row;gap:12px;font-size:14px;line-height:20px}
+  .drawer .order-journey ol::before,.drawer .order-journey ol::after{left:6px;top:10px;width:4px;height:calc(100% - 20px)}
+  .drawer .order-journey ol::after{clip-path:inset(0 0 calc(100% - var(--to)) 0);animation:none}
+}
+@media(max-width:359px){
+  html[data-template] .app-content .kpi-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  html[data-template] .app-content .page-heading .heading-actions:not(:empty){
+    display:grid;width:100%;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;
+  }
+  html[data-template] .page-heading .heading-actions>.btn{
+    justify-content:center;min-height:44px;min-width:0;white-space:normal;line-height:1.3;
+    padding:8px;gap:6px;text-align:center;overflow-wrap:anywhere;
+  }
+  html[data-template] .page-heading .heading-actions>.btn:last-child:nth-child(odd){grid-column:1/-1}
+}
+html[data-template=motion] body.dark :is(.table-toolbar,th){background:#30233d;border-color:var(--line);color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){
+  html[data-template] .app-content .kpi-icon,html[data-template=motion] .kpi-icon::before,html[data-template=motion] .kpi-icon::after{animation-iteration-count:2}
+}
+
+html[data-template=motion] body.dark .primary-nav a.active{background:#ffda80;color:#3c2346}
+html[data-template=motion] body.dark .sidebar-group[open]>summary{background:#523663;color:#ffe2fe}
+html[data-template=motion] body.dark :is(#role-preview,.access-preview){background:var(--paper);color:var(--ink)}
+html[data-template=motion] body.dark .app-content .record-list .row-name{color:#f0c5ff}
+html[data-template=depth] body.dark .app-content .record-list .row-name{color:#c1ceff}
+html[data-template] .app-content .record-list .row-name:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference) and (max-width:600px){
+  .drawer .order-journey ol::after{animation:advance-vertical .5s ease-out}
+  @keyframes advance-vertical{from{clip-path:inset(0 0 calc(100% - var(--from)) 0)}}
+}

@@ -698,3 +698,37 @@
 @media(prefers-reduced-motion:reduce){.toast[data-tone]{animation:none!important}}
 @media(min-width:961px){body:has(#drawer.open) .toast-region{right:500px}}
 @media(max-width:960px){body:has(#drawer.open) .toast-region{bottom:auto;top:12px}}
+
+/* Contextual motion stays in the page title, clear of editable content. */
+.eyebrow .topic-icon{display:none}
+[data-template=classic] .eyebrow .topic-icon{
+  display:inline-block;width:19px;height:19px;vertical-align:-4px;
+  margin-right:8px;stroke:var(--green);stroke-width:2;
+}
+[data-template=classic] .dark .eyebrow .topic-icon{stroke:#92e1ae}
+.scene-motion .motion-prop svg{width:21px;height:21px}
+.scene-motion:is(.scene-payment,.scene-support) .character-body{background:linear-gradient(145deg,#d2ffdf,#63d9bb)}
+.scene-motion:is(.scene-stock,.scene-parcel) .character-body{background:linear-gradient(145deg,#fff4ac,#ffb47f)}
+.scene-motion:is(.scene-account,.scene-status) .character-body{background:linear-gradient(145deg,#d3eaff,#afa1ff)}
+.scene-motion.scene-campaign .character-body{background:linear-gradient(145deg,#ffe3f5,#ff98ba)}
+@media(prefers-reduced-motion:no-preference){
+  .scene-motion .motion-prop{animation-iteration-count:2}
+  .scene-motion .motion-character,.scene-motion .hand-right,.scene-motion .motion-star{animation-iteration-count:2}
+  .scene-motion .character-eyes{animation-iteration-count:1}
+  .scene-motion:is(.scene-stock,.scene-parcel) .motion-prop{animation:handover 2.3s ease-in-out 2}
+  .scene-motion[data-topic=warehouse-export] .motion-prop{animation-direction:reverse}
+  .scene-motion.scene-payment .motion-prop{animation:flip-receipt 2.1s ease-in-out 2}
+  .scene-motion.scene-account .motion-prop{animation:turn-key 1.8s ease-in-out 2}
+  .scene-motion.scene-campaign .motion-prop,.scene-motion.scene-support .motion-prop{animation:signal-message 2s ease-in-out 2}
+  .scene-motion.scene-overview .motion-prop{animation:lift-chart 2.2s ease-in-out 2}
+  [data-template=classic] .eyebrow .topic-icon{animation:topic-enter .45s var(--spring)}
+  [data-template=classic] .page-heading:has(.btn:is(:hover,:focus-visible)) .topic-icon{animation:turn-key .68s ease-out}
+  .page-heading:has(.btn:is(:hover,:focus-visible)) .scene-motion .hand-right{animation:character-wave .42s ease-in-out 2 alternate}
+  .page-heading:has(.btn:is(:hover,:focus-visible)) .scene-motion .motion-prop svg{animation:topic-enter .38s var(--spring)}
+}
+@keyframes topic-enter{from{scale:.68;rotate:-16deg;opacity:.3}to{scale:1;rotate:0deg;opacity:1}}
+@keyframes handover{0%,100%{translate:0}25%{translate:10px -8px}55%{translate:-10px -3px;rotate:-6deg}70%{translate:-10px 1px}}
+@keyframes flip-receipt{0%,60%,100%{transform:perspective(240px) rotateY(0)}30%{transform:perspective(240px) rotateY(180deg) translateY(-12px)}}
+@keyframes turn-key{25%{rotate:-12deg}45%{rotate:25deg}70%{rotate:-5deg}}
+@keyframes signal-message{15%,45%{rotate:12deg;scale:1.09}30%{rotate:-9deg}60%,100%{rotate:0deg;scale:1}}
+@keyframes lift-chart{20%{translate:0 -5px}40%{translate:0 -3px}65%{translate:0 -14px}90%{translate:0}}

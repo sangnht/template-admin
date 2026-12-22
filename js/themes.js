@@ -36,10 +36,10 @@ export function initializeThemes() {
 const scenes = [
   {routes:/order|distribution|shipping-addresses|dispatch|return|fulfillment|carriers/, name:'parcel', icon:'package-check', symbol:'✦'},
   {routes:/warehouse|inventory|replenish|product|variant|custom-fields|supplier|movement/, name:'stock', icon:'boxes', symbol:'✧'},
-  {routes:/payment|refund|currencies|transaction|reconciliation|integrations/, name:'payment', icon:'credit-card', symbol:'✦'},
+  {routes:/payment|refund|gift-cards|currencies|transaction|reconciliation|integrations/, name:'payment', icon:'credit-card', symbol:'✦'},
   {routes:/ticket|support|customer|contact/, name:'support', icon:'messages-square', symbol:'♥'},
-  {routes:/campaign|segment|email|article|marketing|offers|coupon/, name:'campaign', icon:'megaphone', symbol:'✷'},
-  {routes:/signin|login|signup|forgot|401|403|profile|magic-link|audit-log|roles|accounts|permissions|users/, name:'account', icon:'key-round', symbol:'✧'},
+  {routes:/campaign|segment|email|media|article|marketing|offers|coupon/, name:'campaign', icon:'megaphone', symbol:'✷'},
+  {routes:/signin|login|signup|forgot|401|403|profile|workspaces?|settings|magic-link|audit-log|roles|accounts|permissions|users/, name:'account', icon:'key-round', symbol:'✧'},
   {routes:/maintenance|404|500/, name:'status', icon:'wrench', symbol:'✦'}
 ];
 
@@ -65,22 +65,37 @@ export function initializeThemeScenes() {
     const key = `${template}:${route}`;
     if (existing?.dataset.sceneKey === key) return;
     existing?.remove();
+    // Match the navigation glyph to the page, even for related catalog and finance routes.
+    const navIcon=document.querySelector('.primary-nav a.active [data-lucide]')?.dataset.lucide;
+    if(!isPublic&&navIcon){
+      const label=host.querySelector('.eyebrow');
+      if(label&&!label.querySelector('.topic-icon')){
+        const icon=document.createElement('i');
+        icon.className='topic-icon';
+        icon.dataset.lucide=navIcon;
+        icon.setAttribute('aria-hidden','true');
+        label.prepend(icon);
+        window.lucide?.createIcons({root:label});
+      }
+    }
     if (!['depth','motion'].includes(template)) return;
     const scene = scenes.find(item => item.routes.test(route)) || {name:'overview',icon:'chart-no-axes-combined',symbol:'✦'};
+    const glyph=isPublic?scene.icon:(navIcon||scene.icon);
     const figure = document.createElement('div');
+    figure.dataset.topic=route;
     figure.className = `template-scene scene-${template} scene-${scene.name}`;
     figure.dataset.sceneKey = key;
     figure.setAttribute('aria-hidden','true');
     if (template === 'depth') {
       figure.innerHTML = `<span class="depth-floor"></span><div class="depth-view"><div class="depth-object">
-        ${['front','back','right','left','top','bottom'].map(face => `<span class="depth-face face-${face}">${face==='front'?`<i data-lucide="${scene.icon}"></i>`:''}</span>`).join('')}
+        ${['front','back','right','left','top','bottom'].map(face => `<span class="depth-face face-${face}">${face==='front'?`<i data-lucide="${glyph}"></i>`:''}</span>`).join('')}
         </div><span class="depth-orbit"></span><span class="depth-orb"></span></div>`;
     } else {
       figure.innerHTML = `<span class="motion-ground"></span><span class="motion-star star-one">${scene.symbol}</span><span class="motion-star star-two">✧</span>
         <div class="motion-character"><span class="character-leaf"></span><span class="character-hand hand-left"></span><span class="character-hand hand-right"></span>
         <span class="character-body"><span class="character-eyes"></span><span class="character-smile"></span></span>
         <span class="character-foot foot-left"></span><span class="character-foot foot-right"></span></div>
-        <span class="motion-prop"><i data-lucide="${scene.icon}"></i></span>`;
+        <span class="motion-prop"><i data-lucide="${glyph}"></i></span>`;
     }
     host.append(figure);
     if (template==='depth') syncSpatialView(host,route);

@@ -65,7 +65,17 @@ function styleChart(chart){
     tooltip:options.plugins.tooltip.backgroundColor
   };
   const original=chart.originalTheme;
-  options.animation=original.animation;
+  options.animation=reduced.matches?false:original.animation;
+  const dark=document.body.classList.contains('dark');
+  const text=dark?'#d8dfed':'#485466';
+  for(const axis of Object.values(options.scales||{})){
+    if(!axis.ticks)continue;
+    axis.ticks.color=text;
+    axis.ticks.font={family:'DM Sans, sans-serif',size:12,weight:500};
+    if(axis.grid)axis.grid.color=dark?'#ffffff21':'#18254715';
+  }
+  if(options.plugins.legend?.labels)options.plugins.legend.labels.color=text;
+  options.plugins.tooltip.bodyFont={size:13};
   options.layout=original.layout;
   options.plugins.tooltip.backgroundColor=original.tooltip;
   chart.data.datasets=chart.data.datasets.map(({data},i)=>({...original.series[i],data}));
@@ -130,5 +140,10 @@ export function initializeChartThemes(){
     }
   };
   new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-template']});
+  let dark=document.body.classList.contains('dark');
+  new MutationObserver(()=>{
+    const next=document.body.classList.contains('dark');
+    if(next!==dark){dark=next;refresh()}
+  }).observe(document.body,{attributes:true,attributeFilter:['class']});
   reduced.addEventListener('change',refresh);
 }
