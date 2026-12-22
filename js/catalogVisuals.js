@@ -94,7 +94,7 @@ export function mountGallery(product,esc){
   const host=document.querySelector('#product-gallery');
   const entries=[...new Set([product.imageId,...(product.gallery||[])])].map(id=>db.media.find(m=>m.id===id)).filter(Boolean);
   const type=modelType(product);
-  host.innerHTML=`<div class="product-view"><img alt="${esc(product.name)}" ${entries.length?'src="'+esc(entries[0].src)+'"':'hidden'}></div>
+  host.innerHTML=`<div class="product-view" aria-busy="true"><img alt="${esc(product.name)}" ${entries.length?'src="'+esc(entries[0].src)+'"':'hidden'}></div>
     <div class="view-options">${entries.map((m,i)=>`<button type="button" aria-label="${esc(m.alt)}" aria-pressed="${!i}"><img src="${esc(m.src)}" alt=""></button>`).join('')}</div>
     <p class="model-help" role="status">Preparing sample views…</p>`;
   const view=host.querySelector('.product-view'),image=view.querySelector('img'),options=host.querySelector('.view-options'),help=host.querySelector('.model-help');
@@ -168,7 +168,8 @@ export function mountGallery(product,esc){
     if(!entries.length)live.click();
     else if(document.activeElement?.id==='drawer-close')host.closest('#drawer').scrollTop=0;
   }
-  load().catch(()=>{if(!disposed)help.textContent='3D preview requires WebGL and Three.js.'});
+  load().catch(()=>{if(!disposed)help.textContent='3D preview requires WebGL and Three.js.'})
+    .finally(()=>view.removeAttribute('aria-busy'));
 }
 export function productSpecs(product){
   const shape=modelType(product);

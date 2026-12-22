@@ -39,11 +39,23 @@ function toast(message,icon='check'){
   while(region.children.length>=3)region.firstElementChild.remove();
   region.append(box);
   lucide.createIcons({root:box});
-  let timeout;
-  const expire=()=>{clearTimeout(timeout);timeout=setTimeout(()=>box.remove(),warning?6600:4200)};
-  box.onpointerenter=box.onfocusin=()=>clearTimeout(timeout);
-  box.onpointerleave=box.onfocusout=expire;
-  expire();
+  const depth=document.documentElement.dataset.template==='depth';
+  const motion=depth&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lifetime=warning?6600:4200;
+  const clock=document.createElement('div');
+  clock.className='toast-clock';
+  if(motion)box.append(clock);
+  const timer=box.animate([{opacity:1},{opacity:1,offset:motion?1-200/lifetime:1},{opacity:motion?0:1}],lifetime);
+  const rail=motion&&clock.animate([{scale:'1 1'},{scale:'0 1'}],lifetime);
+  timer.onfinish=()=>box.remove();
+  const pause=()=>{timer.pause();if(rail)rail.pause()};
+  const resume=()=>{
+    if(box.matches(':focus-within,:hover'))return;
+    timer.play();if(rail)rail.play();
+  };
+  box.onpointerenter=event=>{if(event.pointerType!=='touch')pause()};
+  box.onfocusin=pause;
+  box.onpointerleave=box.onfocusout=()=>requestAnimationFrame(resume);
   if(!warning&&!info&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mascotMood('saved');
 }
 function bindWorkspacePicker() {
@@ -108,9 +120,10 @@ function destroyCharts(){chartRefs.forEach(c=>c.destroy());chartRefs=[]}
 function heading(kicker,title,description,actions=''){return`<div class="page-heading enter-item"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${description}</p></div><div class="heading-actions">${actions}</div></div>`}
 function actionButton(text,icon,action,kind='primary'){return`<button class="btn btn-${kind}" data-action="${action}"><i data-lucide="${icon}"></i>${text}</button>`}
 function avatar(name){return portrait(name)}
-function kpi(label,value,display,icon,trend,foot,tone=''){
+function kpi(label,value,display,icon,trend,foot,tone='',target=''){
+  const link=target&&canOpenRoute(target)?`<a class="metric-link" href="#/${target}" aria-label="Open ${pageNames[target]}"><span aria-hidden="true">↗</span></a>`:'';
   icon=({'To fulfill':'truck','Low stock':'triangle-alert','Out of stock':'package-x','Average order value':'chart-no-axes-combined','Repeat buyers':'repeat-2','Reserved units':'package-check','Reorder alerts':'bell-ring','Average open rate':'mail-open'})[label]||icon;
-  return`<article class="card kpi-card enter-item"><div class="kpi-top"><span>${label}</span><span class="kpi-icon" style="${tone}"><i data-lucide="${icon}"></i></span></div><div class="kpi-value" data-count="${value}" data-display="${display}">${display}</div><div class="kpi-foot"><span class="trend">↗ ${trend}</span> ${foot}</div><svg class="sparkline" viewBox="0 0 80 23"><path d="M1 18 Q9 15 14 17 T26 12 T38 15 T50 8 T63 11 T79 2" fill="none" stroke="#78b789" stroke-width="2" stroke-linecap="round"/></svg></article>`}
+  return`<article class="card kpi-card enter-item"><div class="kpi-top"><span>${label}</span><span class="kpi-icon" style="${tone}"><i data-lucide="${icon}"></i></span></div><div class="kpi-value" data-count="${value}" data-display="${display}">${display}</div><div class="kpi-foot"><span class="trend">↗ ${trend}</span> ${foot}</div><svg class="sparkline" viewBox="0 0 80 23"><path d="M1 18 Q9 15 14 17 T26 12 T38 15 T50 8 T63 11 T79 2" fill="none" stroke="#78b789" stroke-width="2" stroke-linecap="round"/></svg>${link}</article>`}
 function dashboard(){
   const greeting=heading('OVERVIEW',esc(db.brand.name),'Sales, customers and fulfillment in your workspace.',can('orders.write')?actionButton('Create order','plus','add-order'):'');
   if(!can('reports.read'))return greeting+`<div class="ops-metrics">${Object.keys(pageNames).filter(key=>key!=='dashboard'&&canOpenRoute(key)).slice(0,6).map(key=>`<a class="card ops-metric" href="#/${key}"><i data-lucide="arrow-up-right"></i>${pageNames[key]}</a>`).join('')}</div>`;
@@ -119,10 +132,10 @@ function dashboard(){
   const stock=db.inventory.filter(r=>r.onHand-r.reserved<=r.reorder).length;
   const channels=[...new Set(orders.map(o=>o.channel))].map(name=>[name,orders.filter(o=>o.channel===name).length]).sort((a,b)=>b[1]-a[1]);
   return greeting+`<div class="grid kpi-grid">
-    ${kpi('Store sales',sales/1e6,formatMoney(sales,true),'wallet',orders.length,'orders')}
-    ${kpi('Customers',db.contacts.length,db.contacts.length,'users-round','All','customer profiles')}
-    ${kpi('To fulfill',pending,pending,'package','Ready','for dispatch')}
-    ${kpi('Low stock',stock,stock,'boxes','Check','inventory levels')}</div>
+    ${kpi('Store sales',sales/1e6,formatMoney(sales,true),'wallet',orders.length,'orders','','orders')}
+    ${kpi('Customers',db.contacts.length,db.contacts.length,'users-round','All','customer profiles','','customers')}
+    ${kpi('To fulfill',pending,pending,'package','Ready','for dispatch','','fulfillment')}
+    ${kpi('Low stock',stock,stock,'boxes','Check','inventory levels','','inventory')}</div>
     <div class="grid split-grid"><section class="card panel enter-item"><div class="panel-heading"><div><div class="panel-title">Revenue overview</div><div class="panel-subtitle">Monthly revenue · Last 12 months</div></div><select id="revenue-period" class="period-select"><option value="orders">12 months</option><option value="six">6 months</option></select></div><div class="chart-wrap"><canvas id="revenue-chart"></canvas></div></section>
     <section class="card panel enter-item"><h2 class="panel-title">Orders by channel</h2><div class="channel-list">${channels.slice(0,6).map(([name,n])=>`<div><b>${esc(name)}</b><span>${n} orders</span><progress max="${orders.length}" value="${n}"></progress></div>`).join('')}</div></section></div>
     <section class="card panel enter-item"><h2 class="panel-title">Top products by revenue</h2>${topProducts()}</section>`;

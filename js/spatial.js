@@ -28,6 +28,7 @@ export function syncSpatialView(host, route) {
     host.classList.remove('has-yard');
   }};
   if (yard) host.classList.add('has-yard');
+  panel.setAttribute('aria-busy','true');
   async function start(){
     try {
       const T = await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js');
@@ -43,6 +44,8 @@ export function syncSpatialView(host, route) {
         panel.remove();
         host.classList.remove('has-yard');
       }
+    } finally {
+      panel.removeAttribute('aria-busy');
     }
   }
   start();

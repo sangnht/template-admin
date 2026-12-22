@@ -93,6 +93,7 @@ export function initializeThemeScenes() {
   renderScene();
 
   function reset(host) {
+    host.style.removeProperty('--spot');
     host.style.removeProperty('--scene-x');
     host.style.removeProperty('--scene-y');
   }
@@ -103,6 +104,7 @@ export function initializeThemeScenes() {
       const host=event.target.closest('.page-heading,.public-card');
       if(!host?.querySelector('.scene-depth'))return;
       const bounds=host.getBoundingClientRect();
+      host.style.setProperty('--spot',((event.clientX-bounds.left)/bounds.width*100)+'%');
       host.style.setProperty('--scene-x',`${(event.clientX-bounds.left-bounds.width/2)/bounds.width*24}deg`);
       host.style.setProperty('--scene-y',`${(bounds.height/2-event.clientY+bounds.top)/bounds.height*18}deg`);
     });

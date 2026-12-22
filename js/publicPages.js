@@ -104,6 +104,21 @@ export function publicPages({esc,toast}) {
     if(!signup)form.elements.email.value=sessionStorage.getItem('sprout-last-email')||db.userRoles.find(m=>m.role==='Admin'&&m.status==='Active')?.email||db.profile.email;
     form.onsubmit=async event=>{
       event.preventDefault();
+      const submit=form.querySelector('.public-submit');
+      if(submit.disabled)return;
+      submit.disabled=true;
+      submit.setAttribute('aria-busy','true');
+      form.querySelector('output').textContent='';
+      try {
+        await authenticate();
+      } catch {
+        form.querySelector('output').textContent='Could not access the workspace. Please try again.';
+      } finally {
+        submit.disabled=false;
+        submit.removeAttribute('aria-busy');
+      }
+    };
+    async function authenticate(){
       const data=new FormData(form),address=data.get('email').trim().toLowerCase();
       const error=msg=>form.querySelector('output').textContent=msg;
       const member=db.userRoles.find(m=>m.email.toLowerCase()===address);
@@ -134,7 +149,7 @@ export function publicPages({esc,toast}) {
       const valid=member.verifier?member.verifier===await verifier(data.get('password'),member.salt):data.get('password')==='Sprout123!';
       if(!valid)return error('Incorrect demo password.');
       if(form.isConnected)enter(member);
-    };
+    }
   }
   return {
     render(route){

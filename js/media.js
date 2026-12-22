@@ -29,7 +29,10 @@ export function mediaTools({heading, esc, toast, openDrawer,closeDrawer,renderCu
       event.preventDefault();
       const form=event.currentTarget,data=new FormData(form),file=data.get('file'),alt=data.get('alt').trim();
       if (!alt||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>350000||!file.size||db.media.filter(item=>!item.sample).length>=6) return toast('Use a supported image under 350 KB with alt text. Limit: six uploads per workspace.','triangle-alert');
+      if(form.hasAttribute('aria-busy'))return;
       const reader=new FileReader();
+      form.setAttribute('aria-busy','true');
+      reader.onloadend=()=>form.removeAttribute('aria-busy');
       reader.onerror=()=>toast('Image could not be read','triangle-alert');
       reader.onload=()=>{
         if (!form.isConnected || db.media.filter(item=>!item.sample).length>=6) return;
