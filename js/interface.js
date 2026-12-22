@@ -68,8 +68,9 @@ export function initializeInterface(){
     menu.querySelectorAll('details[open]').forEach(other=>{if(other!==group)other.open=false});
     const outer=menu.getBoundingClientRect(),bounds=group.getBoundingClientRect();
     const inner=bounds.height<=outer.height?bounds:(group.querySelector('a.active')||group.querySelector('summary')).getBoundingClientRect();
-    if(inner.top<outer.top)menu.scrollTop+=inner.top-outer.top-8;
-    else if(inner.bottom>outer.bottom)menu.scrollTop+=inner.bottom-outer.bottom+8;
+    if(group===menu.querySelector('.sidebar-group:not([hidden])')&&group.offsetHeight+64<menu.clientHeight)menu.scrollTop=0;
+    else if(inner.top<outer.top)menu.scrollTop+=inner.top-outer.top-8;
+    else if(inner.bottom>outer.bottom)menu.scrollTop+=inner.bottom-outer.bottom+24;
   },true);
 
   // A press acknowledges intent, a saved change or invalid field has its own response.
@@ -83,6 +84,7 @@ export function initializeInterface(){
   }
   document.addEventListener('pointerdown',e=>{
     if(e.button!==0||e.pointerType==='touch'&&e.target.closest('.table-scroll')&&!e.target.closest('button,a'))return;
+    if(e.target.closest('select,input,textarea'))return;
     const el=e.target.closest(surface);
     if(!el||el.matches('canvas,.deal-card')||e.target.closest('canvas,.yard-stage,.template-scene,.theme-stage'))return;
     const direction=e.clientX>el.getBoundingClientRect().left+el.offsetWidth/2?1:-1;
@@ -100,7 +102,7 @@ export function initializeInterface(){
   },true);
   document.addEventListener('change',e=>{
     const el=e.target;
-    if(el.matches('input[type=checkbox]:not(#dark-toggle),select')){
+    if(el.matches('input[type=checkbox]:not(#dark-toggle),input[type=radio],select')){
       respond(el.closest('.floating,.switch,.permission-option')||el,[{rotate:'x -12deg',scale:'.98'},{rotate:'x 5deg',scale:'1.01'},{rotate:'x 0deg',scale:'1'}]);
     }
   });

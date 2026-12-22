@@ -15,7 +15,7 @@ const labels={orders:'Orders',fulfillment:'Distribution & fulfillment',billing:'
   reports:'Analytics & reports',settings:'Workspace settings',access:'Accounts & roles'};
 const capabilities = Object.entries(modules).flatMap(([key]) => [
   [`${key}.read`,`View ${labels[key]}`],[`${key}.write`,`Manage ${labels[key]}`]
-]).concat([['billing.refund','Record refunds'],['billing.payment','Simulate payments'],['reports.export','Export CSV']]);
+]).concat([['audit.read','View audit log'],['billing.refund','Record refunds'],['billing.payment','Simulate payments'],['reports.export','Export CSV']]);
 const presets = {
   'Store manager':['orders','fulfillment','inventory','catalog','customers','billing','reports'],
   'Sales manager':['customers','orders','reports'],
@@ -40,6 +40,8 @@ export function signedAccount(){
   return db.userRoles.find(m=>m.id===id&&m.status==='Active');
 }
 export function signAs(member){
+  const actor=member||signedAccount();
+  if(actor)saveData({actor:actor.name,action:member?'Signed in':'Signed out',area:'Authentication',target:actor.name});
   sessionStorage.setItem(sessionKey,member?.id||'signed-out');
   sessionStorage.removeItem(previewKey);preview='Admin';
 }
@@ -52,13 +54,13 @@ export function can(permission) {
   return role==='Admin'||Boolean(role&&grants[role]?.includes(permission));
 }
 export function canOpenRoute(route) {
+  if(route==='audit-log')return can('audit.read');
   return !routeModule[route] || can(`${routeModule[route]}.read`);
 }
 
 export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurrent}) {
   const roles = () => ['Admin',...Object.keys(grants)];
   const roleOptions = current => roles().map(role => `<option ${role===current?'selected':''}>${esc(role)}</option>`).join('');
-  const audit = (action,detail) => db.accessAudit.unshift({id:uid('AUD'),date:new Date().toLocaleString(),actor:signedAccount()?.name||db.profile.name,action,detail});
   function table(headers,rows){
     return `<section class="card table-card"><div class="table-scroll"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div></section>`;
   }
@@ -77,8 +79,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
     return heading('ADMINISTRATION','Permissions','Inspect role assignments or add custom permissions for your workspace.',
       '<button class="btn btn-primary" id="permission-create">Add permission</button>')+
       table(['Permission','Assigned roles','Actions'],capabilities.map(([id,name])=>`<tr><td>${esc(name)}<small class="subline">${esc(id)}</small></td>
-      <td>${roles().filter(r=>r==='Admin'||grants[r].includes(id)).map(r=>esc(r)).join(' · ')}</td><td><button class="btn btn-soft" data-permission="${esc(id)}">Edit assignments</button></td></tr>`))+
-      '<h2 class="panel-title">Access history</h2>'+table(['Date','Actor','Action','Details'],db.accessAudit.map(a=>`<tr>${[a.date,a.actor,a.action,a.detail].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`));
+      <td>${roles().filter(r=>r==='Admin'||grants[r].includes(id)).map(r=>esc(r)).join(' · ')}</td><td><button class="btn btn-soft" data-permission="${esc(id)}">Edit assignments</button></td></tr>`));
   }
   function editPermission(id){
     const custom=db.customPermissions.find(c=>c.id===id),name=capabilities.find(c=>c[0]===id)?.[1];
@@ -92,7 +93,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       if(!confirm('Delete permission and remove it from every role?'))return;
       db.customPermissions.splice(db.customPermissions.indexOf(custom),1);capabilities.splice(capabilities.findIndex(c=>c[0]===id),1);
       for(const r of Object.keys(grants))grants[r]=grants[r].filter(v=>v!==id);
-      audit('Permission deleted',name);saveData();closeDrawer();renderCurrent();toast('Changes saved');
+      saveData();closeDrawer();renderCurrent();toast('Changes saved');
     };
     document.querySelector('#permission-form').onsubmit=e=>{
       e.preventDefault();const f=new FormData(e.target),label=f.get('name').trim(),key=id||uid('custom');
@@ -112,7 +113,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
         }
         grants[role]=[...set];
       }
-      audit('Permission saved',label);saveData();closeDrawer();renderCurrent();toast('Changes saved');
+      saveData();closeDrawer();renderCurrent();toast('Changes saved');
     };
   }
   function setPreview(role) {
@@ -141,7 +142,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
     if(remove)remove.onclick=()=>{
       if(db.userRoles.some(m=>m.role===role)||role===preview)return toast('Reassign members and exit preview first','triangle-alert');
       if(!confirm('Delete '+role+'?'))return;
-      delete grants[role];audit('Role deleted',role);saveData();closeDrawer();renderCurrent();toast('Changes saved');
+      delete grants[role];saveData();closeDrawer();renderCurrent();toast('Changes saved');
     };
     document.querySelector('#role-form').onsubmit = event => {
       event.preventDefault();
@@ -157,7 +158,6 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       if (selected.has('billing.payment')) selected.add('billing.read');
       if (selected.has('reports.export')) selected.add('reports.read');
       grants[name]=[...selected];
-      audit(role?'Role updated':'Role created',`${name} · ${selected.size} permissions`);
       saveData();closeDrawer();renderCurrent();toast('Changes saved');
     };
   }
@@ -179,9 +179,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
         !db.userRoles.some(item=>item.id!==member.id&&item.role==='Admin'&&item.status==='Active')) return toast('Keep at least one active administrator','triangle-alert');
       if(member?.id===signedAccount()?.id&&(update.status!=='Active'||update.role!==member.role))return toast('Use a different administrator to change your own access','triangle-alert');
       if(member?.id==='u1')Object.assign(db.profile,{name:update.name,email:update.email});
-      const previous=member?`${member.role} / ${member.status}`:'New';
       if(member) Object.assign(member,update);else db.userRoles.push({id:uid('u'),...update,lastActive:'Never'});
-      audit('Member updated',`${update.email} · ${previous} → ${update.role} / ${update.status}`);
       saveData();closeDrawer();renderCurrent();toast('Changes saved');
     };
   }

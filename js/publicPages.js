@@ -103,7 +103,8 @@ export function publicPages({esc,toast}) {
           if(magic)return enter(member);
           const reset=frame(`<h1 tabindex="-1">New password</h1><form>${password('new-password')}<button class="btn btn-primary public-submit">Update password</button></form>`);
           reset.querySelector('form').onsubmit=async e=>{
-            e.preventDefault();await changePassword(member,new FormData(e.target).get('password'));saveData();
+            e.preventDefault();await changePassword(member,new FormData(e.target).get('password'));
+            saveData({actor:member.name,action:'Password reset',area:'Authentication',target:member.name});
             sessionStorage.setItem('sprout-last-email',address);location.hash='#/signin';
           };
         };

@@ -1,6 +1,6 @@
 // Small, route-specific models share the renderer, materials and geometry cache.
 export function buildDiorama(route, kit) {
-  route=({distribution:'carriers',analytics:'analytics-team','order-statuses':'tasks','shipping-addresses':'contacts',
+  route=({'audit-log':'tasks',distribution:'carriers',analytics:'analytics-team','order-statuses':'tasks','shipping-addresses':'contacts',
     refunds:'returns',currencies:'payments','custom-fields':'product-types',variants:'product-categories',warehouses:'suppliers',
     'warehouse-statuses':'operations-team',offers:'coupons','article-types':'article-categories',tracking:'sales-team',
     'split-tests':'reconciliation','workspace-settings':'workspaces',accounts:'users',roles:'management-team',permissions:'profile',

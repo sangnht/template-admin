@@ -1,3 +1,4 @@
+import {prepareTable,prepareGrid} from './listUI.js';
 // Tables and card grids share the same range, page size and keyboard controls.
 const pageSizes=new Map();
 function createPager(container, grid, items, matches) {
@@ -16,7 +17,11 @@ function createPager(container, grid, items, matches) {
   if(pageSizes.has(key))limit.value=pageSizes.get(key);
   let page=1;
   function draw(to=1){
-    const list=items.filter(matches),size=Number(limit.value),pages=Math.max(1,Math.ceil(list.length/size));
+    const list=items.filter(item=>{
+      const match=matches(item);
+      item.toggleAttribute('data-filtered',!match);
+      return match;
+    }),size=Number(limit.value),pages=Math.max(1,Math.ceil(list.length/size));
     page=Math.min(pages,Math.max(1,to));
     const first=(page-1)*size,visible=new Set(list.slice(first,first+size));
     items.forEach(item=>{item.hidden=!visible.has(item)});
@@ -69,6 +74,7 @@ export function enhanceLists(root){
       const cards=[...grid.children];
       if(!cards.length)continue;
       seen.add(grid);
+      prepareGrid(grid);
       const search=document.createElement('input');
       search.type='search';
       if(!grid.previousElementSibling?.querySelector('.input-wrap input')){
@@ -89,24 +95,66 @@ export function enhanceLists(root){
       seen.add(table);
       if(!wrapper.hasAttribute('tabindex'))wrapper.tabIndex=0;
       const rows=[...body.rows].filter(row=>!row.querySelector('[colspan]'));
+      prepareTable(table,rows);
       const controls=document.createElement('div');
       controls.className='list-controls list-filters';
       controls.innerHTML='<label>Search rows<input type="search"></label><label>Filter column<select></select></label><label>Filter value<select></select></label>';
       const [column,value]=controls.querySelectorAll('select');
       column.add(new Option('All columns',''));
       [...(table.tHead?.rows[0]?.cells||[])].forEach((heading,index)=>{
-        if(heading.textContent.trim())column.add(new Option(heading.textContent.trim(),index));
+        if(!heading.matches('.actions-heading')&&heading.textContent.trim())column.add(new Option(heading.textContent.trim(),index));
       });
       const search=controls.querySelector('input');
       const query=new URLSearchParams(location.hash.split('?')[1]).get('q');
       if(query)search.value=query;
-      if(!query&&wrapper.closest('.table-card')?.querySelector('.table-toolbar .input-wrap input'))search.closest('label').hidden=true;
-      const cellValue=cell=>cell?.querySelector('select, input')?.value??cell?.textContent.trim()??'';
-      wrapper.before(controls);
-      const reset=createPager(wrapper,false,rows,row=>{
+      const toolbar=wrapper.closest('.table-card')?.querySelector('.table-toolbar:has(.input-wrap input)');
+      if(!query&&toolbar){
+        search.closest('label').hidden=true;
+        // Native search can replace a whole table while the toolbar stays mounted.
+        toolbar.querySelector('[data-column-filters]')?.remove();
+        controls.dataset.columnFilters='';
+        toolbar.insertBefore(controls,toolbar.querySelector('.table-count'));
+      }
+      const cellValue=cell=>{
+        if(!cell||cell.matches('.actions-cell'))return '';
+        const field=cell.querySelector('select,input');
+        if(field?.type==='checkbox')return field.checked?'Enabled':'Disabled';
+        return field?.selectedOptions?.[0]?.textContent??field?.value??cell.textContent.trim();
+      };
+      if(!controls.isConnected)wrapper.before(controls);
+      const empty=body.insertRow();
+      const placeholder=body.querySelector('tr:not(:last-child) [colspan]')?.parentElement;
+      if(placeholder)placeholder.remove();
+      const message=empty.insertCell();
+      message.colSpan=table.tHead.rows[0].cells.length;
+      message.className='empty-row';
+      message.textContent=placeholder?.textContent.trim()||'No matching records. Try a different search or filter.';
+      let since=0;
+      const period=wrapper.closest('.table-card')?.querySelector('.audit-period');
+      const redraw=createPager(wrapper,false,rows,row=>{
+        if(since){
+          const date=row.dataset.eventDate;
+          const time=Date.parse(date.length===10&&date.includes('-')?date+'T00:00:00':date);
+          if(!Number.isFinite(time)||time<since)return false;
+        }
         const cells=[...row.cells].map(cellValue);
         return cells.join(' ').toLowerCase().includes(search.value.trim().toLowerCase())&&
           (!value.value||cells[Number(column.value)]===value.value);
+      });
+      const reset=()=>{redraw();empty.hidden=rows.some(r=>!r.hidden)};
+      period?.addEventListener('change',e=>{
+        const days=Number(e.target.value),start=new Date();
+        start.setHours(0,0,0,0);
+        since=days?start.setDate(start.getDate()-days+1):0;
+        reset();
+      });
+      table.addEventListener('change',()=>{
+        if(column.value){
+          const previous=value.value;
+          column.onchange();
+          if([...value.options].some(o=>o.value===previous))value.value=previous;
+          reset();
+        }
       });
       column.onchange=()=>{
         value.replaceChildren(new Option('All values',''));

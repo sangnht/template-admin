@@ -11,9 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['DM Sans','sans-serif'],display:['Manrope','sans-serif']},colors:{ink:'#18251f',mint:'#dff6e9',leaf:'#28784e',cream:'#f7f7f2'}}}};</script>
-  <link rel="stylesheet" href="css/style.css?v=20261222.2">
-  <link rel="stylesheet" href="css/templates.css?v=20261222.2">
-  <link rel="stylesheet" href="css/interface.css?v=20261222.2">
+  <link rel="stylesheet" href="css/style.css?v=20261223.4">
+  <link rel="stylesheet" href="css/templates.css?v=20261223.4">
+  <link rel="stylesheet" href="css/interface.css?v=20261223.4">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
@@ -34,63 +34,64 @@
       <div class="sidebar-scroll">
 <nav class="primary-nav">
 <a href="#/dashboard" data-route="dashboard"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
-<a href="#/distribution" data-route="distribution"><i data-lucide="network"></i><span>Distribution</span></a>
-<a href="#/analytics" data-route="analytics"><i data-lucide="chart-pie"></i><span>Analytics</span></a>
-<a href="#/reports" data-route="reports"><i data-lucide="chart-no-axes-combined"></i><span>Reports</span></a>
 </nav>
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="shopping-bag"></i><span>Orders & customers</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/orders" data-route="orders"><i data-lucide="shopping-bag"></i><span>Orders</span><span class="nav-count" id="order-count"></span></a>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="shopping-cart"></i><span>Sales</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/orders" data-route="orders"><i data-lucide="receipt-text"></i><span>Orders</span><span class="nav-count" id="order-count"></span></a>
 <a href="#/order-statuses" data-route="order-statuses"><i data-lucide="list-checks"></i><span>Order statuses</span></a>
 <a href="#/customers" data-route="customers"><i data-lucide="users"></i><span>Customers</span></a>
 <a href="#/shipping-addresses" data-route="shipping-addresses"><i data-lucide="map-pin"></i><span>Shipping addresses</span></a>
+</nav></details>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="truck"></i><span>Logistics</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/fulfillment" data-route="fulfillment"><i data-lucide="package-check"></i><span>Fulfillment</span></a>
-</nav></details>
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="wallet"></i><span>Payments</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/payments" data-route="payments"><i data-lucide="wallet"></i><span>Payments</span></a>
-<a href="#/payment-providers" data-route="payment-providers"><i data-lucide="landmark"></i><span>Payment providers</span></a>
-<a href="#/transactions" data-route="transactions"><i data-lucide="receipt"></i><span>Transactions</span></a>
-<a href="#/refunds" data-route="refunds"><i data-lucide="undo-2"></i><span>Refunds</span></a>
-<a href="#/currencies" data-route="currencies"><i data-lucide="coins"></i><span>Currencies</span></a>
-</nav></details>
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="package"></i><span>Products</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/products" data-route="products"><i data-lucide="package"></i><span>Products</span></a>
-<a href="#/product-types" data-route="product-types"><i data-lucide="shapes"></i><span>Product types</span></a>
-<a href="#/product-categories" data-route="product-categories"><i data-lucide="tags"></i><span>Product categories</span></a>
-<a href="#/custom-fields" data-route="custom-fields"><i data-lucide="sliders-horizontal"></i><span>Custom fields</span></a>
-<a href="#/variants" data-route="variants"><i data-lucide="component"></i><span>Product variants</span></a>
-<a href="#/suppliers" data-route="suppliers"><i data-lucide="factory"></i><span>Suppliers</span></a>
-</nav></details>
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="boxes"></i><span>Warehouse</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/distribution" data-route="distribution"><i data-lucide="network"></i><span>Distribution</span></a>
 <a href="#/warehouses" data-route="warehouses"><i data-lucide="warehouse"></i><span>Warehouses</span></a>
-<a href="#/warehouse-statuses" data-route="warehouse-statuses"><i data-lucide="traffic-cone"></i><span>Warehouse statuses</span></a>
 <a href="#/inventory" data-route="inventory"><i data-lucide="boxes"></i><span>Warehouse inventory</span></a>
 <a href="#/warehouse-import" data-route="warehouse-import"><i data-lucide="package-plus"></i><span>Warehouse import</span></a>
 <a href="#/warehouse-export" data-route="warehouse-export"><i data-lucide="package-minus"></i><span>Warehouse export</span></a>
+<a href="#/warehouse-statuses" data-route="warehouse-statuses"><i data-lucide="list-filter"></i><span>Warehouse statuses</span></a>
+</nav></details>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="layers"></i><span>Catalog</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/products" data-route="products"><i data-lucide="package"></i><span>Products</span></a>
+<a href="#/variants" data-route="variants"><i data-lucide="component"></i><span>Product variants</span></a>
+<a href="#/custom-fields" data-route="custom-fields"><i data-lucide="list-plus"></i><span>Custom fields</span></a>
+<a href="#/product-types" data-route="product-types"><i data-lucide="shapes"></i><span>Product types</span></a>
+<a href="#/product-categories" data-route="product-categories"><i data-lucide="tags"></i><span>Product categories</span></a>
+<a href="#/suppliers" data-route="suppliers"><i data-lucide="factory"></i><span>Suppliers</span></a>
+</nav></details>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="wallet"></i><span>Finance</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/payments" data-route="payments"><i data-lucide="credit-card"></i><span>Payments</span></a>
+<a href="#/transactions" data-route="transactions"><i data-lucide="receipt"></i><span>Transactions</span></a>
+<a href="#/refunds" data-route="refunds"><i data-lucide="undo-2"></i><span>Refunds</span></a>
+<a href="#/payment-providers" data-route="payment-providers"><i data-lucide="landmark"></i><span>Payment providers</span></a>
+<a href="#/currencies" data-route="currencies"><i data-lucide="coins"></i><span>Currencies</span></a>
 </nav></details>
 <details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="megaphone"></i><span>Marketing</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/campaigns" data-route="campaigns"><i data-lucide="megaphone"></i><span>Campaigns</span></a>
+<a href="#/campaigns" data-route="campaigns"><i data-lucide="send"></i><span>Campaigns</span></a>
 <a href="#/offers" data-route="offers"><i data-lucide="badge-percent"></i><span>Offers</span></a>
 <a href="#/coupons" data-route="coupons"><i data-lucide="ticket-percent"></i><span>Coupons</span></a>
 <a href="#/gift-cards" data-route="gift-cards"><i data-lucide="gift"></i><span>Gift cards</span></a>
 </nav></details>
 <details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="book-open"></i><span>Content</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
-<a href="#/media" data-route="media"><i data-lucide="images"></i><span>Media library</span></a>
 <a href="#/articles" data-route="articles"><i data-lucide="newspaper"></i><span>Articles</span></a>
 <a href="#/article-types" data-route="article-types"><i data-lucide="files"></i><span>Article types</span></a>
 <a href="#/article-categories" data-route="article-categories"><i data-lucide="folder-tree"></i><span>Article categories</span></a>
+<a href="#/media" data-route="media"><i data-lucide="images"></i><span>Media library</span></a>
 </nav></details>
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="chart-column"></i><span>Measurement</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="chart-column"></i><span>Insights</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<a href="#/analytics" data-route="analytics"><i data-lucide="chart-pie"></i><span>Analytics</span></a>
+<a href="#/reports" data-route="reports"><i data-lucide="chart-no-axes-combined"></i><span>Reports</span></a>
 <a href="#/tracking" data-route="tracking"><i data-lucide="mouse-pointer-click"></i><span>Tracking</span></a>
 <a href="#/split-tests" data-route="split-tests"><i data-lucide="split"></i><span>Split tests</span></a>
 </nav></details>
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="building-2"></i><span>Workspace</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="shield"></i><span>Administration</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/workspaces" data-route="workspaces"><i data-lucide="building-2"></i><span>Workspaces</span></a>
 <a href="#/workspace-settings" data-route="workspace-settings"><i data-lucide="store"></i><span>Workspace settings</span></a>
 <a href="#/accounts" data-route="accounts"><i data-lucide="users-round"></i><span>Accounts</span></a>
 <a href="#/roles" data-route="roles"><i data-lucide="shield-check"></i><span>Roles</span></a>
 <a href="#/permissions" data-route="permissions"><i data-lucide="key-round"></i><span>Permissions</span></a>
+<a href="#/audit-log" data-route="audit-log"><i data-lucide="history"></i><span>Audit log</span></a>
 </nav></details>
-<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="settings-2"></i><span>Personal</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="circle-user-round"></i><span>Personal</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/profile" data-route="profile"><i data-lucide="user-round"></i><span>Profile</span></a>
 <a href="#/settings" data-route="settings"><i data-lucide="settings"></i><span>Settings</span></a>
 </nav></details>
@@ -104,9 +105,9 @@
   <div id="toast-region" class="toast-region"></div>
   <script>
     // Keep all local modules on one release, including transitive imports in cached webviews.
-    const release = '20261222.2';
+    const release = '20261223.4';
     const revision = release + (new URLSearchParams(location.search).has('refreshAssets') ? '-' + Date.now() : '');
-    const modules = 'access admin animations app chartThemes controlGL controlModels demoData dioramas integrations interface lists logistics media mockData publicPages records sampleArt sampleWorkspace spatial themes warehouseScenes workspace'.split(' ');
+    const modules = 'audit listUI access admin animations app chartThemes controlGL controlModels demoData dioramas integrations interface lists logistics media mockData publicPages records sampleArt sampleWorkspace spatial themes warehouseScenes workspace'.split(' ');
     const map = document.createElement('script');
     map.type = 'importmap';
     map.textContent = JSON.stringify({imports:Object.fromEntries(modules.map(name=>{

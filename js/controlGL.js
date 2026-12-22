@@ -1,20 +1,21 @@
 import {createControlModels} from './controlModels.js';
 
 const pages={
-  distribution:'truck',analytics:'chart','order-statuses':'ok','shipping-addresses':'mail',refunds:'return',currencies:'money',
+  'audit-log':'file',
+  distribution:'target',analytics:'chart','order-statuses':'ok','shipping-addresses':'mail',refunds:'return',currencies:'money',
   'custom-fields':'gear',variants:'tag',warehouses:'building','warehouse-statuses':'stock',offers:'gift','article-types':'book',
-  tracking:'target','split-tests':'chart','workspace-settings':'gear',accounts:'people',roles:'user',permissions:'ok','magic-link':'mail',
+  tracking:'target','split-tests':'chart','workspace-settings':'gear',accounts:'user',roles:'ok',permissions:'list','magic-link':'mail',
   dashboard:'grid',reports:'chart',pipeline:'target',orders:'parcel',returns:'return',dispatch:'truck',
   transactions:'file',reconciliation:'chart',media:'media',products:'shop','product-types':'tag',
   'product-categories':'stock',suppliers:'building',inventory:'stock',movements:'truck',
   replenishment:'alert','warehouse-import':'receive','warehouse-export':'issue',customers:'people',
   tickets:'support',tasks:'calendar',campaigns:'horn',segments:'people',email:'mail',carts:'bag',
   coupons:'tag','gift-cards':'gift',automations:'gear',articles:'book','article-categories':'file',
-  workspaces:'building',users:'people',integrations:'plug',payments:'money','payment-providers':'card',fulfillment:'receive',carriers:'truck',settings:'gear',profile:'user',ai:'robot',
+  workspaces:'building',users:'people',integrations:'plug',payments:'card','payment-providers':'plug',fulfillment:'truck',carriers:'truck',settings:'gear',profile:'user',ai:'robot',
   'sales-team':'target','support-team':'support','analytics-team':'chart','management-team':'people',
   'operations-team':'truck','marketing-team':'horn',contacts:'people',companies:'building'
 };
-const groups={wallet:'money',package:'shop','layout-grid':'people','shopping-bag':'bag',boxes:'stock','users-round':'support',megaphone:'horn','settings-2':'gear'};
+const groups={truck:'truck',layers:'stock','shopping-cart':'bag','book-open':'book','chart-column':'chart',shield:'people','circle-user-round':'user',wallet:'wallet',package:'shop','layout-grid':'people','shopping-bag':'bag',boxes:'stock','users-round':'support',megaphone:'horn','settings-2':'gear'};
 const stages={'Lead In':'people','Contact Made':'mail','Proposal Sent':'file',Negotiation:'money','Closed Won':'ok'};
 const symbolRules=[
   [/reorder|out of stock|at-risk|low stock/,'alert'],[/new leads|repeat buyers|repeat rate/,'people'],

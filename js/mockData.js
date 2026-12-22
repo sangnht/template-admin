@@ -1,3 +1,4 @@
+import {prepareAudit} from './audit.js';
 import {expandWorkspace} from './sampleWorkspace.js';
 import {addDemoScenarios} from './demoData.js';
 const seed={
@@ -212,18 +213,20 @@ if(db.identityVersion!==2){
   }
   db.identityVersion=2;
 }
-function saveData() {
+function saveData(event) {
+  const audit=prepareAudit(db,event);
   try {
     localStorage.setItem('sprout-workspace-directory',JSON.stringify(workspaces));
     localStorage.setItem('sprout-original-workspace',JSON.stringify(originalId));
     localStorage.setItem(storeKey,JSON.stringify(db));
+    audit?.commit();
     return true;
-  } catch {return false}
+  } catch {audit?.rollback();return false}
 }
 function selectWorkspace(id) {
   const target = workspaces.find(item => item.id === id && item.active);
   if (!target || target.id === activeWorkspace.id) return;
-  saveData();
+  saveData({action:'Switched',area:'Workspaces',target:target.name});
   localStorage.setItem('sprout-active-workspace',JSON.stringify(target.id));
   location.reload();
 }

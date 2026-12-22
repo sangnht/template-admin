@@ -39,7 +39,7 @@ const scenes = [
   {routes:/payment|refund|currencies|transaction|reconciliation|integrations/, name:'payment', icon:'credit-card', symbol:'✦'},
   {routes:/ticket|support|customer|contact/, name:'support', icon:'messages-square', symbol:'♥'},
   {routes:/campaign|segment|email|article|marketing|offers|coupon/, name:'campaign', icon:'megaphone', symbol:'✷'},
-  {routes:/signin|login|signup|forgot|401|403|profile|magic-link|roles|accounts|permissions|users/, name:'account', icon:'key-round', symbol:'✧'},
+  {routes:/signin|login|signup|forgot|401|403|profile|magic-link|audit-log|roles|accounts|permissions|users/, name:'account', icon:'key-round', symbol:'✧'},
   {routes:/maintenance|404|500/, name:'status', icon:'wrench', symbol:'✦'}
 ];
 
