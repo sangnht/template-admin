@@ -14,12 +14,16 @@ export function initializeThemes() {
   try { saved = localStorage.getItem(storageKey); } catch {}
   const requested = url.searchParams.get('theme');
   const current = themeNames.has(requested) ? requested : themeNames.has(saved) ? saved : 'classic';
-  document.documentElement.dataset.template = current;
+  function applyTheme(id) {
+    document.documentElement.dataset.template = id;
+    document.title = themeNames.get(id) + ' · Sprout CRM';
+  }
+  applyTheme(current);
   const picker = document.querySelector('#template-picker');
   picker.replaceChildren(...[...themeNames].map(([id, name]) => new Option(name, id, false, id === current)));
   picker.onchange = () => {
     if (!themeNames.has(picker.value)) return;
-    document.documentElement.dataset.template = picker.value;
+    applyTheme(picker.value);
     try { localStorage.setItem(storageKey, picker.value); } catch {}
     const next = new URL(location.href);
     next.searchParams.set('theme', picker.value);
