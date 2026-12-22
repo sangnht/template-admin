@@ -386,11 +386,11 @@ body :is(input[type=checkbox],input[type=radio]):disabled{opacity:.55;cursor:not
     border:0;width:100%;max-width:none;height:auto;min-height:30px;padding:4px 0;white-space:normal;
     overflow-wrap:anywhere;text-align:right;flex-wrap:wrap
   }
-  .app-content .record-list tbody td:first-child{color:var(--ink);font-size:13px;font-weight:700;margin-bottom:3px}
+  .app-content .record-list tbody td.record-primary{color:var(--ink);font-size:13px;font-weight:700;margin-bottom:3px}
   .app-content .record-list tbody td[data-label]::before{
     content:attr(data-label);font-size:11px;color:var(--field-label);font-weight:600;text-align:left;flex-shrink:0
   }
-  .app-content .record-list tbody td:first-child:has(.product-cell,.article-title-cell,.person-cell,.contact-cell)::before{display:none}
+  .app-content .record-list tbody td.record-primary:has(.product-cell,.article-title-cell,.person-cell,.contact-cell)::before{display:none}
   .app-content .record-list tbody td>*{max-width:100%;min-width:0;overflow-wrap:anywhere}
   .app-content .record-list tbody td :is(.article-title-cell,.product-cell,.contact-cell,.person-cell){text-align:left;white-space:normal}
   .app-content .record-list tbody td.actions-cell{width:100%;white-space:normal;justify-content:flex-end;gap:6px;padding-top:10px;font-size:12px}
@@ -472,14 +472,14 @@ body.dark .app-content .heading-actions .btn-soft{color:var(--ink);background:va
 .permission-divider .grant-icon{margin-right:9px;vertical-align:middle}
 .assigned-roles{gap:5px;flex-wrap:wrap;max-width:500px}
 .assigned-roles span{font-size:11px;font-weight:650;border:1px solid var(--line);padding:4px 8px;border-radius:8px;background:var(--canvas);white-space:normal;overflow-wrap:anywhere}
-.permission-library .record-list td:first-child strong{display:block;max-width:340px;white-space:normal;overflow-wrap:anywhere}
-.permission-library .record-list td:first-child .subline{font-size:11px;margin-top:3px}
+.permission-library .record-list td.record-primary strong{display:block;max-width:340px;white-space:normal;overflow-wrap:anywhere}
+.permission-library .record-list td.record-primary .subline{font-size:11px;margin-top:3px}
 @media(max-width:640px){
   .app-content .permission-library .record-list tr.permission-divider{padding:0}
   .permission-library .permission-divider th{display:block}
-  .app-content .permission-library .record-list td:first-child{display:block;text-align:left}
-  .app-content .permission-library .record-list td:first-child::before{display:none}
-  .app-content .permission-library .record-list td:nth-child(2){align-items:flex-start;flex-direction:column;text-align:left}
+  .app-content .permission-library .record-list td.record-primary{display:block;text-align:left}
+  .app-content .permission-library .record-list td.record-primary::before{display:none}
+  .app-content .permission-library .record-list td[data-label="Assigned roles"]{align-items:flex-start;flex-direction:column;text-align:left}
   #role-form .drawer-body{padding-inline:14px}
   .grant-head{gap:7px;font-size:12px}
   .grant-bar{padding:0 11px;gap:9px}
@@ -487,3 +487,97 @@ body.dark .app-content .heading-actions .btn-soft{color:var(--ink);background:va
 }
 @media(max-height:560px){.grant-tools{position:static}}
 @media(prefers-reduced-motion:reduce){.grant-panel,.grant-head>svg,.grant-tools progress::-webkit-progress-value{transition:none}}
+
+/* Shared record controls and readable type across the three themes */
+html[data-template] .sidebar-scroll :is(.primary-nav a,.sidebar-group>summary){font-size:13px}
+body .app-content :is(.page-heading p,.btn,.panel p,.floating input,.floating select,.pager,.pager button,.pager select),body .drawer :is(input,textarea,select,.btn){font-size:14px}
+body .app-content .record-list th{font-size:11.5px;letter-spacing:.04em}
+body .app-content .record-list td,body .record-list .inline-link,body .app-content .record-list td b{font-size:14px}
+body .app-content .record-list td :is(small,.subline),body .app-content .record-list tbody td[data-label]::before{font-size:12px}
+body .app-content .record-list .status-pill[data-status-tone]{font-size:12px;height:29px}
+.app-content .stage-pill::before{display:none}
+.stage-pill>svg{width:16px;height:16px;flex:none;stroke-width:2.2}
+.app-content .row-name{color:var(--green);text-align:inherit;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.row-name:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+.app-content .record-list :is(.select-col,.index-col){width:1%;padding-inline:9px;text-align:center}
+.app-content .record-list .select-col{padding-left:16px}
+body .app-content .record-list td.index-col,.card-tools .index-col{color:var(--field-label);font-size:13px;font-variant-numeric:tabular-nums}
+.app-content .record-list .actions-cell .row-action.btn,.app-content .card-tools .row-action.btn{width:36px;height:36px;padding:0;gap:0;min-width:36px}
+.app-content .row-action.btn>span{display:none}
+.app-content .row-action.btn>svg{width:17px;height:17px}
+.app-content .row-action.btn>canvas.gl-symbol{width:25px;height:25px;margin:0}
+.app-content .row-action.btn:disabled{opacity:.48;cursor:not-allowed;transform:none}
+.app-content .record-list .actions-cell{font-size:0}
+.app-content .record-list .row-selected>td,.app-content .card.row-selected{background:color-mix(in srgb,var(--green) 8%,var(--paper))}
+body input.check-page[type=checkbox]:indeterminate{background:var(--green);border-color:var(--green)}
+body input.check-page[type=checkbox]:indeterminate::before{clip-path:none;height:2px;transform:scale(1)}
+.selection-bar,.card-tools,.selection-bar label{display:flex;align-items:center;gap:10px}
+.selection-bar{color:var(--ink);font-size:13px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--green) 5%,var(--paper))}
+.selection-bar label{cursor:pointer}
+.selection-bar output{font-weight:700;margin-right:auto}
+.selection-bar:not(.has-selection) :is(button,output,.chibi-pal),.selection-bar:not(.card-selection) label{display:none}
+.selection-bar:not(.has-selection,.card-selection){display:none}
+.card-selection{margin-block:10px;border-radius:12px}
+.card-tools{gap:6px;margin-bottom:14px}
+.card-tools .index-col{margin-right:auto}
+.record-details{display:grid;gap:16px;overflow-wrap:anywhere}
+.record-details img{border-radius:14px;max-height:260px;object-fit:contain}
+.record-details .detail-field{white-space:pre-wrap;line-height:1.6;border-bottom:1px solid var(--line);padding-bottom:12px}
+.record-details .detail-field small{font-size:13px}
+.record-details .detail-field b{font-size:15px}
+@media(max-width:1024px),(pointer:coarse){
+  .app-content .record-list .actions-cell .row-action.btn,.app-content .card-tools .row-action.btn{width:40px;height:40px}
+}
+@media(max-width:640px){
+  .selection-bar:not(.has-selection,.card-selection),.selection-bar:not(.card-selection) label{display:flex}
+  .app-content .record-list tbody td:is(.select-col,.index-col){display:inline-flex;vertical-align:middle;padding:0 10px 0 0;width:auto}
+  .app-content .record-list tbody td.index-col:before{content:'#';margin-right:-8px}
+  .app-content .record-list .row-selected>td{background:transparent}
+  .app-content .record-list tr.row-selected{box-shadow:inset 0 0 0 2px var(--green)}
+  .app-content .record-list .row-name{white-space:normal}
+  .app-content .record-list td.record-primary[data-gl-control=row]{padding-left:32px!important}
+  .record-primary[data-gl-control=row]>.gl-symbol{left:0}
+  .app-content .selection-bar{gap:8px;padding:10px 12px}
+  .app-content .selection-bar button{font-size:13px}
+}
+
+.chibi-pal{display:none;pointer-events:none}
+[data-template=motion] .chibi-pal{display:block;width:29px;height:29px;flex:none;order:-1;filter:drop-shadow(0 2px 0 #482a5930);transform-origin:50% 85%}
+[data-template=motion] .sidebar-group summary .chibi-pal{width:25px;height:25px}
+[data-template=motion] .sidebar-group summary>svg.lucide:first-child{display:none}
+[data-template=motion] .sidebar-group summary>svg.lucide:last-of-type{margin-left:auto}
+[data-template=motion] .kpi-icon svg.chibi-pal{position:absolute;right:-9px;bottom:-9px;width:26px;height:26px;transform:none;stroke:#442e50;fill:#ffbf91}
+[data-template=motion] .kpi-icon::before,[data-template=motion] .kpi-icon::after{display:none}
+[data-template=motion] .toast>svg.lucide{display:none}
+@media(prefers-reduced-motion:no-preference){
+  [data-template=motion] .chibi-eyes{transform-origin:50% 59%;animation:pal-blink 5s infinite}
+  [data-template=motion] :is(summary:hover,summary:focus-visible,.kpi-card:hover,.toast,.has-selection) .chibi-pal{animation:pal-hop .52s ease-out}
+  [data-template=motion] .row-action:hover svg{animation:pal-hop .48s ease-out}
+  [data-template=depth] :is(.row-selected .check-row,.has-selection output,.stage-pill:hover svg){animation:depth-pop .46s ease-out}
+  [data-template=depth] .record-details .detail-field{animation:depth-arrive .32s ease-out both}
+  [data-template=depth] .record-details .detail-field:nth-child(even){animation-delay:65ms}
+}
+@keyframes pal-blink{0%,90%,96%,100%{scale:1}93%{scale:1 .1}}
+@keyframes pal-hop{20%{transform:scale(1.13,.76)}55%{transform:translateY(-5px) rotate(-12deg)}78%{transform:rotate(7deg)}}
+@keyframes depth-pop{0%{transform:perspective(260px) rotateY(-70deg)}60%{transform:perspective(260px) translateZ(30px) rotateY(20deg)}}
+@keyframes depth-arrive{from{opacity:0;transform:perspective(420px) rotateX(-16deg) translateY(10px)}}
+.app-content .record-list .stock-input,.app-content .record-list .small-link,.app-content .card-tools~p,.app-content .warehouse-meta,.app-content .card-tools~h3 .row-name,.app-content .media-card .row-name{font-size:13px}
+.app-content .card-tools~h3 .row-name,.app-content .media-card .row-name{font-size:15px}
+@media(min-width:641px){
+  .app-content .record-list:has(th:nth-child(9)) :is(th,td){padding-inline:9px}
+  .app-content .record-list td.truncate-cell{max-width:155px}
+  .app-content .record-list td:is([data-label="Reason"],[data-label="Product"],[data-label="Reference"],[data-label="Warehouse"],[data-label="Customer"],[data-label="Payment method"]){white-space:normal;max-width:205px;overflow-wrap:anywhere}
+  .app-content .record-list .product-cell :is(b,.row-name){white-space:normal;min-width:95px;text-align:left}
+  .app-content .record-list[data-list-route=transactions] :is(th,td){white-space:normal;overflow-wrap:normal}
+  .app-content .record-list[data-list-route=transactions] :is(.actions-cell,.index-col,.select-col){white-space:nowrap}
+  .app-content .record-list[data-list-route=transactions] .row-name{overflow-wrap:normal}
+  .app-content .record-list :is(td[data-label="Transaction"],td[data-label="Order"],td[data-label="Reference"]){min-width:105px}
+  .app-content .record-list td:is([data-label="Customer"],[data-label="Warehouse"],[data-label="Reason"]){min-width:115px}
+  .app-content .record-list .actions-cell{padding-right:12px}
+}
+@media(min-width:641px){
+  .app-content .record-list[data-list-route=split-tests] :is(th,td):not(.actions-cell){white-space:normal}
+  .app-content .record-list[data-list-route=split-tests] td:is([data-label="Campaign"],[data-label="Experiment"]){min-width:130px}
+  .app-content .record-list :is(.actions-heading,.actions-cell){text-align:left}
+  .app-content .record-list td[data-label=Date]{white-space:nowrap}
+}

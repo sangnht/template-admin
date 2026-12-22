@@ -1,3 +1,4 @@
+import {configureRows} from './rowTools.js';
 import {prepareHeading} from './listUI.js';
 import {auditPage,startAudit} from './audit.js';
 import {workspacePages,availableOptions,saleProducts,orderLabel} from './workspace.js';
@@ -205,17 +206,21 @@ function bindOrders(){
   bindOrderRows();
 }
 function bindOrderRows(){$$('[data-order-status]').forEach(s=>s.addEventListener('change',()=>{const order=db.orders.find(o=>o.id===s.dataset.orderStatus);if(s.value==='Cancelled'){s.value=order.status;openCancellation(order)}}));$$('[data-order]').forEach(b=>b.addEventListener('click',()=>openOrder(b.dataset.order)))}
-function openOrder(id){const o=db.orders.find(x=>x.id===id);if(!o)return;const c=contactFor(o.contactId);openDrawer(`<div class="drawer-head"><h2>Order #${esc(o.id)}</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><div class="drawer-body"><div class="contact-hero">${avatar(c?.name||'Guest')}<div><h3>${esc(c?.name||'Guest customer')}</h3><p>${esc(c?.email||'No email on file')}</p></div></div><div class="detail-section"><h4>Order summary</h4>${o.giftCardPayment ? `<p>Gift card ${esc(o.giftCardPayment.code)} · ${formatMoney(o.giftCardPayment.amount)}</p>` : ''}<div class="detail-grid"><div class="detail-field"><small>Placed</small><b>${dateLabel(o.date)}</b></div><div class="detail-field"><small>Channel</small><b>${esc(o.channel)}</b></div><div class="detail-field"><small>Payment</small><b>${esc(o.payment)}</b></div><div class="detail-field"><small>Total</small><b>${formatMoney(o.total)}</b></div></div></div><div class="detail-section"><h4>Items</h4>${o.items.map(([id,n])=>{const p=db.products.find(x=>x.id===id);return`<div class="order-product-row"><span class="product-thumb" style="background:${p?.color||'#eee'}">${esc(p?.name?.slice(0,1)||'P')}</span><span style="flex:1"><b>${esc(p?.name||'Product')}</b><small>${esc(p?.sku||'')} · Qty ${n}</small></span><strong>${formatMoney((o.unitPrices?.[id]??p?.price??0)*n)}</strong></div>`}).join('')}</div><div class="detail-section"><h4>Order status</h4>${o.cancelReason ? `<p>${esc(o.cancelReason)} · ${esc(o.cancelledAt)}</p>` : ''}<div class="heading-actions"><a class="btn btn-soft" href="#/fulfillment" data-close-drawer>Dispatch</a><a class="btn btn-soft" href="#/refunds" data-close-drawer>Returns</a><a class="btn btn-soft" href="#/transactions" data-close-drawer>Transactions</a></div><p>${esc(orderLabel(o))}</p>
-  ${can('orders.write')&&['Pending','Paid','Processing'].includes(o.status)?`<form id="order-delivery">
+function removable(id){
+  const o=db.orders.find(x=>x.id===id);
+  return o&&can('orders.write')&&o.status==='Pending'&&!o.giftCardPayment&&!o.shipments?.some(s=>s.state!=='allocated')&&!db.transactions.some(t=>t.orderId===id&&!['Pending','Failed'].includes(t.status));
+}
+function openOrder(id,edit=false){const o=db.orders.find(x=>x.id===id);if(!o)return;const c=contactFor(o.contactId);openDrawer(`<div class="drawer-head"><h2>Order #${esc(o.id)}</h2><button id="drawer-close" class="icon-button"><i data-lucide="x"></i></button></div><div class="drawer-body"><div class="contact-hero">${avatar(c?.name||'Guest')}<div><h3>${esc(c?.name||'Guest customer')}</h3><p>${esc(c?.email||'No email on file')}</p></div></div><div class="detail-section"><h4>Order summary</h4>${o.giftCardPayment ? `<p>Gift card ${esc(o.giftCardPayment.code)} · ${formatMoney(o.giftCardPayment.amount)}</p>` : ''}<div class="detail-grid"><div class="detail-field"><small>Placed</small><b>${dateLabel(o.date)}</b></div><div class="detail-field"><small>Channel</small><b>${esc(o.channel)}</b></div><div class="detail-field"><small>Payment</small><b>${esc(o.payment)}</b></div><div class="detail-field"><small>Total</small><b>${formatMoney(o.total)}</b></div></div></div><div class="detail-section"><h4>Items</h4>${o.items.map(([id,n])=>{const p=db.products.find(x=>x.id===id);return`<div class="order-product-row"><span class="product-thumb" style="background:${p?.color||'#eee'}">${esc(p?.name?.slice(0,1)||'P')}</span><span style="flex:1"><b>${esc(p?.name||'Product')}</b><small>${esc(p?.sku||'')} · Qty ${n}</small></span><strong>${formatMoney((o.unitPrices?.[id]??p?.price??0)*n)}</strong></div>`}).join('')}</div><div class="detail-section"><h4>Order status</h4>${o.cancelReason ? `<p>${esc(o.cancelReason)} · ${esc(o.cancelledAt)}</p>` : ''}<div class="heading-actions"><a class="btn btn-soft" href="#/fulfillment" data-close-drawer>Dispatch</a><a class="btn btn-soft" href="#/refunds" data-close-drawer>Returns</a><a class="btn btn-soft" href="#/transactions" data-close-drawer>Transactions</a></div><p>${esc(orderLabel(o))}</p>
+  ${edit&&can('orders.write')&&['Pending','Paid','Processing'].includes(o.status)?`<form id="order-delivery">
     <label class="field">Status label<select name="labelId"><option value="">Default</option>${availableOptions('order-statuses').filter(r=>r.phase===o.status).map(r=>`<option value="${esc(r.id)}" ${o.labelId===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
     <label class="field">Delivery address<input name="address" maxlength="200" value="${esc(o.address||'')}"></label>
     <label class="field">Delivery instructions<textarea name="instructions" maxlength="600">${esc(o.instructions||'')}</textarea></label>
     <button class="btn btn-primary">Save delivery details</button>
     ${['Pending','Paid'].includes(o.status)&&!o.shipments?.some(s=>s.state!=='allocated')?'<button type="button" id="drawer-order-status" class="btn btn-soft danger-action">Cancel order</button>':''}
   </form>`:`<p>${esc(o.address||'')} ${esc(o.instructions||'')}</p>`}</div></div>`);
-  if($('#order-delivery')&&o.status==='Pending'&&!o.giftCardPayment&&!o.shipments?.some(s=>s.state!=='allocated')&&!db.transactions.some(t=>t.orderId===id&&!['Pending','Failed'].includes(t.status))){
+  if($('#order-delivery')&&removable(id)){
     const remove=document.createElement('button');
-    remove.type='button';remove.className='btn btn-soft danger-action';remove.textContent='Delete unpaid order';
+    remove.type='button';remove.className='btn btn-soft danger-action';remove.id='delete-unpaid';remove.textContent='Delete unpaid order';
     $('#order-delivery').append(remove);
     remove.onclick=()=>{
       if(!confirm('Delete this unpaid order, remove its payment attempts and release reserved stock?'))return;
@@ -530,6 +535,9 @@ function openSearch(){if(!$('#login-screen').classList.contains('hidden'))return
 const publicUI=publicPages({esc,toast});
 initializeThemes();
 initializeThemeScenes();
+configureRows({esc,openDrawer,closeDrawer,exportRows,openOrder,openCustomer,removable,
+  editable:id=>can('orders.write')&&db.orders.some(o=>o.id===id&&['Pending','Paid','Processing'].includes(o.status))
+});
 enhanceLists($('#app-content'));
 initializeInterface();
 setupRecords({editors:{warehouses:openWarehouseForm,campaigns:openCampaignForm,contacts:r=>openContactForm(r.id),media:library.editMedia},esc,openDrawer,closeDrawer,renderCurrent,toast});

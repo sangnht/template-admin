@@ -65,6 +65,26 @@ export function createControlModels(T) {
     }
     let action='bounce';
     switch(name){
+      case 'eye':
+        ball(0x3973df,0,0,0,1.92,1.37,.74);
+        ball(white,0,0,.21,1.67,1.11,.59);
+        disc(ink,0,0,.52,.81,.18,details);
+        disc(sky,0,0,.63,.51,.06,details);
+        ball(white,.14,.15,.7,.23,.23,.12,details);
+        action='blink';break;
+      case 'pencil':
+        stroke(amber,-.48,-.48,.5,.5,0,.52);
+        stroke(rose,.51,.51,.72,.72,0,.51);
+        stroke(white,.39,.39,.5,.5,.01,.55);
+        stroke(ink,-.76,-.76,-.46,-.46,0,.22);
+        stroke(lemon,-.5,-.34,.26,.42,.27,.075);
+        action='aim';break;
+      case 'trash':
+        tile(red,0,-.18,0,1.14,1.26,.74);
+        for(const x of [-.23,.23])tile(white,x,-.2,.38,.095,.71,.05);
+        tile(rose,0,.56,0,1.48,.21,.86,details);
+        tile(red,0,.75,0,.54,.21,.36,details);
+        action='bounce';break;
       case 'money':case 'wallet':
         if(name==='wallet'){
           tile(purple,-.1,-.16,0,1.49,1.06,.52);

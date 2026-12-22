@@ -119,9 +119,9 @@ export function workspacePages({heading,esc,openDrawer,closeDrawer,toast,renderC
     }).join('')}</div>`:'';
     return heading('WORKSPACE',title(key),descriptions[key],(link?`<a class="btn btn-soft" href="#/${link[0]}">${link[1]}</a>`:'')+`<button class="btn btn-primary" data-create-record><i data-lucide="plus"></i>Add ${names[key]}</button>`)+insights+
     `<section class="card table-card"><div class="table-scroll"><table><thead><tr>${spec.map(([,label])=>`<th>${label}</th>`).join('')}${extra?'<th>Result</th>':''}<th>Status</th><th>Actions</th></tr></thead><tbody>
-    ${list.map(r=>`<tr>${spec.map(([k,,type],index)=>{
+    ${list.map(r=>`<tr>${spec.map(([k,,type])=>{
       const text=esc(typeof type==='function'?type(r).find(([id])=>id===r[k])?.[1]??'—':r[k]);
-      return index===0?`<td><button class="inline-link" data-update-record="${r.id}">${text}</button></td>`:`<td>${text}</td>`;
+      return `<td>${text}</td>`;
     }).join('')}${extra?`<td><b>${metric(key,r)}</b></td>`:''}<td><span class="status-pill ${r.enabled?'status-active':''}">${r.enabled?'Active':'Archived'}</span></td>
     <td>${key==='reports'?`<button class="btn btn-soft" data-download="${r.id}">CSV</button> `:''}<button class="btn btn-soft" data-update-record="${r.id}">Edit</button> <button class="btn danger-action" data-remove-record="${r.id}">Delete</button></td></tr>`).join('')||'<tr><td colspan="12">No records yet. Add the first one above.</td></tr>'}</tbody></table></div></section>`;
   }

@@ -2,7 +2,7 @@ import {createControlModels} from './controlModels.js';
 
 const pages={
   'audit-log':'file',
-  distribution:'target',analytics:'chart','order-statuses':'ok','shipping-addresses':'mail',refunds:'return',currencies:'money',
+  distribution:'target',analytics:'chart','order-statuses':'parcel','shipping-addresses':'mail',refunds:'return',currencies:'money',
   'custom-fields':'gear',variants:'tag',warehouses:'building','warehouse-statuses':'stock',offers:'gift','article-types':'book',
   tracking:'target','split-tests':'chart','workspace-settings':'gear',accounts:'user',roles:'ok',permissions:'list','magic-link':'mail',
   dashboard:'grid',reports:'chart',pipeline:'target',orders:'parcel',returns:'return',dispatch:'truck',
@@ -33,8 +33,8 @@ const route=()=>location.hash.split('/')[1]?.split('?')[0];
 const pageModel=()=>pages[route()]||'grid';
 const candidates=[
   '.primary-nav a','.sidebar-group summary','.kpi-icon','.warehouse-icon','.activity-icon',
-  '.company-logo','.kanban-column .deal-card','.app-content table thead th:first-child',
-  '.app-content table tbody tr:not([hidden])>td:first-child:not([colspan])',
+  '.company-logo','.kanban-column .deal-card','.app-content table thead th.record-primary',
+  '.app-content table tbody tr:not([hidden])>td.record-primary:not([colspan])',
   '.toast','.view-toggle button','.btn','.icon-button','.table-mini-btn','.table-actions button','.pagination-buttons button',
   '.shared-pagination button','.grid-pages button','.filter-tabs button','.task-check','.search-trigger'
 ].join(',');
@@ -44,13 +44,14 @@ const byMeaning=text=>symbolRules.find(([pattern])=>pattern.test(text.toLowerCas
 
 function rowModel(cell){
   const row=cell.parentElement;
-  const status=(row.querySelector('.order-status,.ticket-status')?.value ||
+  const status=(row.querySelector('[data-label="Order stage"]')?.textContent||row.querySelector('.order-status,.ticket-status')?.value ||
     row.querySelector('.status-pill,.priority-pill')?.textContent || '').trim().toLowerCase();
   if(/cancel|fail|reject|urgent|unpaid/.test(status))return 'cancel';
   if(/refund|return/.test(status))return 'return';
+  if(status==='processing')return 'parcel';
   if(status==='paid')return 'money';
   if(['movements','warehouse-import','warehouse-export'].includes(route())){
-    return {Receipt:'receive',Issue:'issue',Transfer:'truck',Shipment:'truck',Adjustment:'gear','Return receipt':'return'}[row.cells[1]?.textContent.trim()]||pageModel();
+    return {Receipt:'receive',Issue:'issue',Transfer:'truck',Shipment:'truck',Adjustment:'gear','Return receipt':'return'}[row.querySelector('[data-label=Type]')?.textContent.trim()]||pageModel();
   }
   const stage=row.querySelector('.deal-stage-select')?.value;
   if(stage)return stages[stage]||'target';
@@ -89,7 +90,7 @@ function describe(el){
   if(el.matches('.search-trigger'))return ['action','search'];
   if(el.id==='new-movement')return ['action',pageModel()];
   if(el.closest('#movement-form'))return ['action',{'Receive stock':'receive','Issue stock':'issue','Transfer stock':'truck'}[el.textContent.trim()]||pageModel()];
-  const known={kanban:'grid',list:'list','user-round-plus':'people',download:'download','file-down':'download','file-spreadsheet':'file',
+  const known={eye:'eye',pencil:'pencil','trash-2':'trash',kanban:'grid',list:'list','user-round-plus':'people',download:'download','file-down':'download','file-spreadsheet':'file',
     send:'send','shopping-bag':'bag',warehouse:'building',package:'parcel','package-plus':'parcel',
     'credit-card':'card','calendar-plus':'calendar','circle-plus':'plus',plus:'plus',search:'search',
     'mail-plus':'mail',sparkles:'robot','gift':'gift','megaphone':'horn','truck':'truck'};
@@ -263,7 +264,7 @@ function mount(painter){
         if(signal.aborted)return;
         const container=grid||list||(table?.isConnected?table:document.querySelector('.pagination')?.closest('.table-card'));
         if(!container)return;
-        const items=container.querySelectorAll('tbody tr:not([hidden])>td:first-child, :scope > .card:not([hidden])');
+        const items=container.querySelectorAll('tbody tr:not([hidden])>td.record-primary, :scope > .card:not([hidden])');
         [...items].slice(0,5).forEach((cell,index)=>{
           if(cell.tagName==='TD'){
             bind(cell);
@@ -278,7 +279,7 @@ function mount(painter){
   }
   for(const type of ['pointerover','focusin','click'])document.addEventListener(type,respond,{capture:true,signal});
   document.addEventListener('change',e=>{
-    const first=e.target.closest('tr')?.cells[0];
+    const first=e.target.closest('tr')?.querySelector('.record-primary');
     if(first&&bound.has(first)){bind(first);show(first,true)}
     schedule();
   },{signal});

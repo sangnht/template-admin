@@ -1,3 +1,4 @@
+import {selection} from './rowTools.js';
 import {prepareTable,prepareGrid} from './listUI.js';
 // Tables and card grids share the same range, page size and keyboard controls.
 const pageSizes=new Map();
@@ -15,6 +16,7 @@ function createPager(container, grid, items, matches) {
   const [previous,next]=nav.querySelectorAll('button');
   const key=location.hash.split('?')[0]+'|'+(grid?container.className:container.querySelector('thead')?.textContent);
   if(pageSizes.has(key))limit.value=pageSizes.get(key);
+  const showSelection=selection(container,items,grid);
   let page=1;
   function draw(to=1){
     const list=items.filter(item=>{
@@ -24,6 +26,7 @@ function createPager(container, grid, items, matches) {
     }),size=Number(limit.value),pages=Math.max(1,Math.ceil(list.length/size));
     page=Math.min(pages,Math.max(1,to));
     const first=(page-1)*size,visible=new Set(list.slice(first,first+size));
+    showSelection(visible,first);
     items.forEach(item=>{item.hidden=!visible.has(item)});
     for(const title of container.querySelectorAll('[data-section-title]')){
       const count=[...visible].filter(row=>row.dataset.area===title.dataset.sectionTitle).length;
@@ -89,7 +92,7 @@ export function enhanceLists(root){
         controls.append(label);grid.before(controls);
       }
       search.oninput=createPager(grid,true,cards,card=>{
-        const text=card.matches('.media-card')?[...card.querySelectorAll(':scope > b,:scope > p')].map(el=>el.textContent).join(' '):card.textContent;
+        const text=card.matches('.media-card')?[...card.querySelectorAll(':scope > b,:scope > p')].map(el=>el.textContent).join(' '):[...card.children].filter(el=>!el.matches('.card-tools')).map(el=>el.textContent).join(' ');
         return text.toLowerCase().includes(search.value.trim().toLowerCase());
       });
     }
@@ -104,11 +107,11 @@ export function enhanceLists(root){
       if(library){
         const input=library.querySelector('#permission-query'),group=library.querySelector('#permission-group'),role=library.querySelector('#permission-role');
         const empty=body.insertRow(),cell=empty.insertCell();
-        cell.colSpan=3;cell.className='empty-row';cell.textContent='No permissions match these filters.';
+        cell.colSpan=table.tHead.rows[0].cells.length;cell.className='empty-row';cell.textContent='No permissions match these filters.';
         const draw=createPager(wrapper,false,rows,row=>{
           const matchesRole=!role.selectedIndex||[...row.querySelectorAll('.assigned-roles span')].some(el=>el.textContent===role.value);
           return matchesRole&&(!group.selectedIndex||row.dataset.area===group.value)&&
-            (row.dataset.area+' '+row.cells[0].textContent).toLowerCase().includes(input.value.trim().toLowerCase());
+            (row.dataset.area+' '+row.querySelector('.record-primary').textContent).toLowerCase().includes(input.value.trim().toLowerCase());
         });
         const reset=()=>{draw();empty.hidden=rows.some(row=>!row.hidden)};
         input.oninput=group.onchange=role.onchange=reset;
@@ -121,7 +124,7 @@ export function enhanceLists(root){
       const [column,value]=controls.querySelectorAll('select');
       column.add(new Option('All columns',''));
       [...(table.tHead?.rows[0]?.cells||[])].forEach((heading,index)=>{
-        if(!heading.matches('.actions-heading')&&heading.textContent.trim())column.add(new Option(heading.textContent.trim(),index));
+        if(!heading.matches('.actions-heading,.index-col,.select-col')&&heading.textContent.trim())column.add(new Option(heading.textContent.trim(),index));
       });
       const search=controls.querySelector('input');
       const query=new URLSearchParams(location.hash.split('?')[1]).get('q');
@@ -135,7 +138,7 @@ export function enhanceLists(root){
         toolbar.insertBefore(controls,toolbar.querySelector('.table-count'));
       }
       const cellValue=cell=>{
-        if(!cell||cell.matches('.actions-cell'))return '';
+        if(!cell||cell.matches('.actions-cell,.index-col,.select-col'))return '';
         const field=cell.querySelector('select,input');
         if(field?.type==='checkbox')return field.checked?'Enabled':'Disabled';
         return field?.selectedOptions?.[0]?.textContent??field?.value??cell.textContent.trim();
@@ -167,7 +170,8 @@ export function enhanceLists(root){
         since=days?start.setDate(start.getDate()-days+1):0;
         reset();
       });
-      table.addEventListener('change',()=>{
+      table.addEventListener('change',event=>{
+        if(event.target.matches('.check-page,.check-row'))return;
         if(column.value){
           const previous=value.value;
           column.onchange();

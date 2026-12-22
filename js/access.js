@@ -49,6 +49,8 @@ export function signAs(member){
 let preview = 'Admin';
 try {const role = sessionStorage.getItem(previewKey);if (Object.hasOwn(grants,role)) preview = role;} catch {}
 
+export const isPresetRole=role=>Object.hasOwn(presets,role);
+export const rolePermissions=role=>capabilities.filter(([id])=>role==='Admin'||grants[role]?.includes(id)).map(([,name])=>name);
 export function can(permission) {
   const actor=signedAccount();
   const role=actor?.role==='Admin'?preview:actor?.role;

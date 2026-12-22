@@ -17,7 +17,7 @@ export function segmentMembers(segment) {
   });
 }
 
-function protectedRecord(key,row){
+export function protectedRecord(key,row){
   const id=row.id;
   const referenced={
     returns:()=>row.status!=='Requested',

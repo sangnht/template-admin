@@ -129,14 +129,36 @@ function sculptIcons(scope) {
   }
 }
 
+// Keep task symbols legible and give group headers and feedback their own characters.
+function addCompanions(host){
+  const colors=['#ffb477','#a3d9ff','#c5b1ff','#ffdb74','#ffabc5','#85e2c5'];
+  host.querySelectorAll('.sidebar-group>summary,.kpi-icon,.toast,.selection-bar').forEach((el,i)=>{
+    if(el.querySelector('.chibi-pal'))return;
+    const ears=[
+      '<path d="M5 16 4 5Q5 2 14 10M27 16 28 5Q27 2 18 10"/>',
+      '<ellipse cx="10" cy="9" rx="4" ry="8"/><ellipse cx="22" cy="9" rx="4" ry="8"/>',
+      '<circle cx="7" cy="11" r="5"/><circle cx="25" cy="11" r="5"/>'
+    ][i%3];
+    el.insertAdjacentHTML('beforeend',`<svg class="chibi-pal" aria-hidden="true" viewBox="0 0 32 32" fill="${colors[i%colors.length]}" stroke="#442e50" stroke-width="1.7" stroke-linejoin="round">
+      ${ears}<rect x="3" y="9" width="26" height="21" rx="10"/>
+      <g stroke="none" fill="#ff758a"><ellipse cx="8" cy="23" rx="3" ry="1.7"/><ellipse cx="24" cy="23" rx="3" ry="1.7"/></g>
+      <g class="chibi-eyes" fill="#382345" stroke="none"><ellipse cx="10" cy="18.8" rx="2" ry="2.8"/><ellipse cx="22" cy="18.8" rx="2" ry="2.8"/><path stroke="white" d="M10 18h1m11 0h1"/></g>
+      <path d="M13 22q3 5 6 0" fill="#f77988" stroke-linecap="round"/></svg>`);
+    if(el.matches("summary"))el.insertBefore(el.lastElementChild,el.querySelector("span"));
+  });
+}
 function initializeSurfaceMotion(){
   const root=document.documentElement;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const surfaces='.kpi-card,.company-card,.segment-card,.warehouse-card,.deal-card,.btn,.icon-button,.mascot-card,.public-symbol';
   const buttons='button:not(:disabled),.primary-nav a,summary,.btn';
   const refresh=()=>{
+    if(root.dataset.template==='motion')addCompanions(document);
     if(root.dataset.template==='depth')sculptIcons(document);
   };
+  new MutationObserver(records=>{
+    if(root.dataset.template==='motion'&&records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.toast,.selection-bar')||n.querySelector('.kpi-icon')))))addCompanions(document);
+  }).observe(document.body,{childList:true,subtree:true});
   new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['data-template']});
   new MutationObserver(records=>{
     if(root.dataset.template!=='depth')return;
