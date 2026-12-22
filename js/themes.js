@@ -1,3 +1,4 @@
+import {initializeControlGL} from "./controlGL.js";
 import {syncSpatialView} from './spatial.js';
 import {initializeChartThemes} from "./chartThemes.js";
 const themeNames = new Map([
@@ -45,6 +46,7 @@ const scenes = [
 export function initializeThemeScenes() {
   initializeChartThemes();
   initializeSurfaceMotion();
+  initializeControlGL();
   const root = document.documentElement;
   const content = document.querySelector('#app-content');
   const publicScreen = document.querySelector('#login-screen');

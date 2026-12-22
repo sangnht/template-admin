@@ -623,3 +623,53 @@
   .scene-depth.gl-ready>.model-pause{bottom:-10px;right:-8px}
   [data-template=depth] .page-heading:not(.has-yard)>.scene-depth.gl-ready{padding-bottom:10px}
 }
+
+/* Controls use a shared Three.js render pass with native text and hit areas. */
+.gl-symbol,.gl-light{pointer-events:none;user-select:none}
+.gl-symbol{display:block;flex:none;width:24px;height:24px;filter:drop-shadow(0 2px 1px #27315a30)}
+[data-gl-control]:is(button,a,summary,.deal-card,td,th,.company-logo){position:relative;isolation:isolate}
+[data-gl-control=nav]>svg:first-of-type,
+[data-gl-control=action]>svg:first-of-type,
+[data-gl-control=badge]>svg:first-of-type,
+[data-gl-control=stat]>.icon-sculpture,
+[data-gl-control=stat]>svg{display:none!important}
+[data-gl-control=nav]>.gl-symbol{order:-1;width:27px;height:27px;margin-inline:-3px}
+[data-gl-control=nav].active>.gl-symbol{filter:drop-shadow(0 1px 1px #fff9) drop-shadow(0 2px 2px #33239255)}
+[data-template=depth] .kpi-card .kpi-icon[data-gl-control=stat]{
+  background:none!important;box-shadow:none;border:none;transform:none;animation:none;
+}
+[data-gl-control=stat] .gl-symbol{
+  position:absolute;inset:-18%;width:136%;height:136%;filter:drop-shadow(0 7px 4px #26367a38);
+}
+[data-gl-control=action]>.gl-symbol{order:-1;width:22px;height:22px;margin-left:-2px}
+[data-gl-control=action].btn-primary>.gl-symbol{filter:drop-shadow(0 0 1px #ffffff99) drop-shadow(0 2px 2px #251e7466)}
+[data-gl-control=badge]>.gl-symbol{width:25px;height:25px}
+.company-logo[data-gl-control]>.gl-symbol{position:absolute;right:-8px;bottom:-7px;width:21px;height:21px}
+[data-gl-control=deal]>.gl-symbol{position:absolute;right:5px;top:-9px;width:20px;height:20px}
+[data-gl-control=heading],[data-gl-control=row]{padding-left:42px!important}
+:is([data-gl-control=heading],[data-gl-control=row])>.gl-symbol{
+  position:absolute;left:12px;top:50%;translate:0 -50%;width:23px;height:23px;
+}
+[data-gl-control=heading]>.gl-symbol{width:25px;height:25px;left:11px}
+[data-gl-control=page]{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+[data-gl-control=page]>.gl-symbol{width:18px;height:18px;flex:none}
+[data-gl-control=page]:first-of-type>.gl-symbol{order:-1}
+.pagination-buttons [data-gl-control=page]{font-size:0}
+[data-template=depth] :is(.shared-pagination,.grid-pages) [data-gl-control=page]{
+  box-shadow:inset 0 1px #fff6,0 2px #737fb749;min-height:36px;font-size:12px;font-weight:700;
+}
+.gl-light{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:1;border-radius:inherit}
+[data-gl-control=row]>.gl-light{width:var(--row-span);border-radius:0}
+@media(max-width:560px){
+  [data-gl-control=stat] .gl-symbol{inset:-10%;width:120%;height:120%}
+  [data-template=depth] :is(.shared-pagination,.grid-pages) [data-gl-control=page]{min-height:44px;padding-inline:5px;font-size:11px}
+  [data-template=depth] :is(.shared-pagination,.grid-pages){gap:7px}
+  [data-gl-control=action]>.gl-symbol{width:19px;height:19px}
+}
+[data-gl-control=plainrow]>.gl-light{width:var(--row-span);border-radius:0}
+[data-gl-control=notice]>svg,[data-gl-control=checked]>svg{display:none}
+[data-gl-control=notice]>.gl-symbol{order:-1;width:25px;height:25px}
+[data-template=depth] .task-check.checked[data-gl-control=checked]{background:none;border:0;box-shadow:none}
+[data-gl-control=checked]>.gl-symbol{position:absolute;width:22px;height:22px;inset:-2px}
+[data-template=depth] .deal-card[data-gl-control=deal] .deal-name{padding-right:14px}
+[data-gl-control=deal]>.gl-symbol{top:5px}
