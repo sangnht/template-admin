@@ -54,9 +54,9 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
       const data = new FormData(event.currentTarget);
       const values = Object.fromEntries(fields.map(([id,,type]) => [id,type === 'number' ? Number(data.get(id)) : data.get(id).trim()]));
       if (!values.name || db.catalogAdmin[key].some(item => item.id !== row?.id &&
-        item.name.toLowerCase() === values.name.toLowerCase())) return toast('Enter a unique name or code');
+        item.name.toLowerCase() === values.name.toLowerCase())) return toast('Enter a unique name or code','triangle-alert');
       if (key === 'workspaces' && (!/^[a-z0-9-]+$/.test(values.slug) ||
-        db.catalogAdmin[key].some(item => item.id !== row?.id && item.slug === values.slug))) return toast('Enter a unique tenant identifier using lowercase letters, digits or hyphens');
+        db.catalogAdmin[key].some(item => item.id !== row?.id && item.slug === values.slug))) return toast('Enter a unique tenant identifier using lowercase letters, digits or hyphens','triangle-alert');
       if (key.endsWith('-categories') || key === 'product-types') {
         const records = key === 'article-categories' ? db.articles : db.products;
         const field = key === 'product-types' ? 'type' : 'category';
@@ -64,7 +64,7 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
           .forEach(record => {record[field] = values.name;});
       }
       const update = {...values,active:data.get('active') === 'Active'};
-      if (key === 'workspaces' && row?.id === activeWorkspace.id && !update.active) return toast('Switch workspace before archiving this one');
+      if (key === 'workspaces' && row?.id === activeWorkspace.id && !update.active) return toast('Switch workspace before archiving this one','triangle-alert');
       if (row) Object.assign(row,update);
       else db.catalogAdmin[key].push({id:uid(key),...update});
       saveData();closeDrawer();renderCurrent();toast('Record saved');

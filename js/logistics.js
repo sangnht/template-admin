@@ -39,8 +39,8 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     return true;
   }
   function movements(type) {
-    return heading('COMMERCE', type === 'Receipt' ? 'Warehouse import' : type === 'Issue' ? 'Warehouse export' : 'Stock movements', 'Receive, issue and transfer inventory with a movement history.',
-      '<button class="btn btn-primary" id="new-movement">New movement</button>') +
+    return heading('COMMERCE', type === 'Receipt' ? 'Warehouse import' : type === 'Issue' ? 'Warehouse export' : 'Stock movements', type==='Receipt'?'Receive goods into a destination warehouse and update available stock.':type==='Issue'?'Issue available units without touching reserved stock.':'Follow inventory changes and transfer goods between locations.',
+      `<button class="btn btn-primary" id="new-movement">${type==='Receipt'?'Receive stock':type==='Issue'?'Issue stock':'New movement'}</button>`) +
       grid(['Date','Type','Product','Quantity','From','To','Reference'], db.stockMovements.filter(row => !type || row.type === type).map(row => {
         const location = id => db.warehouses.find(item => item.id === id)?.code || '—';
         return '<tr>' + [row.date,row.type,db.products.find(p => p.id === row.productId)?.name || '—',
@@ -58,27 +58,60 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
         <label class="field">Destination<select name="to">${warehouses}</select></label>
         <label class="field">Quantity<input name="quantity" type="number" min="1" required></label>
         <label class="field">Reference / reason<input name="reference" required maxlength="160"></label>
+        <output class="stock-preview" aria-live="polite"></output>
         </div><div class="drawer-actions"><button class="btn btn-primary">Post movement</button></div></form>`);
       const form = document.querySelector('#movement-form');
-      const update = () => {
-        form.elements.from.closest('label').hidden = form.elements.type.value === 'Receipt';
-        form.elements.to.closest('label').hidden = form.elements.type.value === 'Issue';
-      };
-      if (preset) {
-        form.elements.type.value = preset;
-        form.elements.type.closest('label').hidden = true;
+      const fields=form.elements;
+      const preview=form.querySelector('.stock-preview');
+      const selected=document.querySelector('#yard-location')?.value;
+      const location=id=>db.warehouses.find(w=>w.id===id);
+      if(preset){
+        fields.type.value=preset;
+        fields.type.closest('label').hidden=true;
       }
-      form.elements.type.onchange = update;
+      if(location(selected))fields[preset==='Receipt'?'to':'from'].value=selected;
+      if(!preset && fields.to.value===fields.from.value)
+        fields.to.value=db.warehouses.find(w=>w.id!==fields.from.value)?.id||fields.to.value;
+      function update(){
+        const type=fields.type.value, product=fields.product.value;
+        const from=type==='Receipt'?'':fields.from.value, to=type==='Issue'?'':fields.to.value;
+        const source=stock(product,from), destination=stock(product,to);
+        const quantity=Number(fields.quantity.value);
+        const title={Receipt:'Receive stock',Issue:'Issue stock',Transfer:'Transfer stock'}[type];
+        if(form.querySelector('button').textContent!==title){
+          form.previousElementSibling.querySelector('h2').textContent=title;
+          form.querySelector('button').textContent=title;
+        }
+        fields.from.closest('label').hidden=!from;
+        fields.to.closest('label').hidden=!to;
+        const current=available(source), incoming=available(destination);
+        let error='';
+        if(!product||(!from&&!to))error='Choose a product and a warehouse.';
+        else if(from===to)error='Choose two different warehouses.';
+        else if(fields.quantity.value&&(!Number.isSafeInteger(quantity)||quantity<1))error='Enter a whole number of at least 1.';
+        else if(from&&quantity>current)error=`Only ${current} units available at ${location(from).code}. ${source?.reserved||0} reserved.`;
+        else if(to&&!Number.isSafeInteger((destination?.onHand||0)+quantity))error='Reduce the quantity to a valid stock level.';
+        const change=(id,n,delta)=>location(id).code+'  ·  '+n.toLocaleString('en-US')+(quantity?' → '+(n+delta).toLocaleString('en-US'):'');
+        preview.textContent=error||['Available units',from&&change(from,current,-quantity),to&&change(to,incoming,quantity)].filter(Boolean).join('\n');
+        preview.classList.toggle('is-error',!!error);
+        fields.quantity.setAttribute('aria-invalid',String(!!error&&from!==to));
+        return {type,product,from,to,quantity,source,destination,error};
+      }
+      form.oninput=()=>{
+        const {error}=update();
+        if(!error)document.querySelectorAll('#toast-region [data-tone=warning]').forEach(item=>item.remove());
+      };
       update();
       form.onsubmit = event => {
         event.preventDefault();
-        const data = new FormData(form);
-        const type = data.get('type'), product = data.get('product'), quantity = Number(data.get('quantity'));
-        const from = type === 'Receipt' ? '' : data.get('from');
-        const to = type === 'Issue' ? '' : data.get('to');
-        const source = stock(product, from);
-        if (!Number.isSafeInteger(quantity) || quantity < 1 || from === to ||
-          (from && available(source) < quantity)) return toast('Check locations and available stock', 'triangle-alert');
+        const {type,product,from,to,quantity,source,destination:before,error}=update();
+        const reference=fields.reference.value.trim();
+        if(error||!reference){
+          (!reference?fields.reference:from===to?fields.to:fields.quantity).focus();
+          return toast(error||'Enter a reference or reason.','triangle-alert');
+        }
+        const oldProduct=db.products.find(p=>p.id===product);
+        const original={stock:oldProduct.stock,status:oldProduct.status};
         if (from) source.onHand -= quantity;
         if (to) {
           let destination = stock(product, to);
@@ -88,11 +121,28 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
           }
           destination.onHand += quantity;
         }
-        record(type, product, quantity, from, to, data.get('reference').trim());
-        saveData();
+        record(type, product, quantity, from, to, reference);
+        if(!saveData()){
+          db.stockMovements.shift();
+          if(from)source.onHand+=quantity;
+          if(to&&before)before.onHand-=quantity;
+          else if(to)db.inventory.pop();
+          Object.assign(oldProduct,original);
+          return toast('Storage is full or unavailable. No stock was changed.','triangle-alert');
+        }
         closeDrawer();
         renderCurrent();
-        toast('Movement posted');
+        const amount=quantity.toLocaleString('en-US')+' × '+oldProduct.name;
+        const summary=type==='Receipt'?`Received ${amount} at ${location(to).code}`:
+          type==='Issue'?`Issued ${amount} from ${location(from).code}`:
+          `Moved ${amount} · ${location(from).code} → ${location(to).code}`;
+        toast(summary,type==='Receipt'?'package-plus':type==='Issue'?'package-minus':'arrow-left-right');
+        const first=document.querySelector('#app-content tbody tr');
+        first?.classList.add('posted-movement');
+        queueMicrotask(()=>{
+          const selector=document.querySelector('#yard-location');
+          if(selector&&location(selected)){selector.value=from||to;selector.dispatchEvent(new Event('change'))}
+        });
       };
     };
   }
@@ -210,10 +260,11 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
       const values = new FormData(allocation), warehouse = values.get('warehouse');
       const lines = pending.map(id => [id, Number(values.get(id))]).filter(([,n]) => n !== 0);
       if (!lines.length || lines.some(([id,n]) => !Number.isSafeInteger(n) || n < 1 ||
-        n > remaining(order,id) || n > available(stock(id,warehouse)))) return toast('Check quantities and warehouse availability');
+        n > remaining(order,id) || n > available(stock(id,warehouse)))) return toast('Check quantities and warehouse availability','triangle-alert');
       for (const [id,n] of lines) {stock(id,warehouse).reserved += n;refreshStock(id);}
       shipments.push({id:uid('SHP'),warehouse,state:'allocated',items:lines});
       refresh();
+      toast('Shipment reserved at '+db.warehouses.find(w=>w.id===warehouse).code,'package-check');
     };
     document.querySelectorAll('[data-shipment]').forEach(form => {
       form.onsubmit = event => {
@@ -223,11 +274,11 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
         if (action === 'deliver' && shipment.state === 'shipped') shipment.state = 'delivered';
         else if (shipment.state === 'allocated' && ['ship','release'].includes(action)) {
           const tracking = new FormData(form).get('tracking').trim();
-          if (action === 'ship' && !tracking) return toast('Enter a tracking number');
+          if (action === 'ship' && !tracking) return toast('Enter a tracking number','triangle-alert');
           if (shipment.items.some(([id,n]) => {
             const row = stock(id,shipment.warehouse);
             return !row || row.reserved < n || row.onHand < n;
-          })) return toast('Review warehouse inventory first');
+          })) return toast('Review warehouse inventory first','triangle-alert');
           for (const [id,n] of shipment.items) {
             const row = stock(id,shipment.warehouse);
             row.reserved -= n;
@@ -240,6 +291,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
           else Object.assign(shipment,{state:'shipped',tracking});
         } else return;
         refresh();
+        toast({deliver:'Delivery confirmed',release:'Reservation released',ship:'Shipment dispatched'}[action]+' · '+order.id,action==='ship'?'truck':'check');
       };
     });
   }
@@ -272,7 +324,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
     const unitPrice = order.unitPrices?.[request.product] ?? (order.items.length === 1 ? Math.floor(order.total/receivedUnits) : null);
     const previous = refunds.filter(t => t.returnId === request.id).reduce((sum,t) => sum+t.amount,0);
     const limit = Math.min(remainingPayment, unitPrice == null ? remainingPayment : Math.floor(unitPrice*request.quantity*(order.subtotal>0 ? order.total/order.subtotal : 1))-previous);
-    if (!captured.length || limit <= 0) return toast('No captured funds available for refund');
+    if (!captured.length || limit <= 0) return toast('No captured funds available for refund','triangle-alert');
     openDrawer(`<div class="drawer-head"><h2>Record partial refund</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
       <form class="drawer-body" id="refund-form"><p>${esc(request.id)} · Refunded: ${previous} VND</p>
         <label class="field">Refund amount (VND)<input name="amount" type="number" min="1" max="${limit}" required></label>
@@ -282,12 +334,12 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
       event.preventDefault();
       const data = new FormData(event.currentTarget), amount = Number(data.get('amount'));
       const reason = data.get('reason').trim();
-      if (!Number.isSafeInteger(amount) || amount < 1 || amount > limit || !reason) return toast('Check amount and reason');
+      if (!Number.isSafeInteger(amount) || amount < 1 || amount > limit || !reason) return toast('Check amount and reason','triangle-alert');
       const gift = order.giftCardPayment;
       const refundedToCard = refunds.filter(t => t.method === 'Gift card').reduce((sum,t) => sum+t.amount,0);
       const giftRefund = Math.min(amount, Math.max(0,(gift?.amount || 0)-refundedToCard));
       const card = giftRefund ? db.catalogAdmin['gift-cards'].find(item => item.id === gift.id) : null;
-      if (giftRefund && !card) return toast('Original gift card is unavailable');
+      if (giftRefund && !card) return toast('Original gift card is unavailable','triangle-alert');
       const refund = {kind:'refund',returnId:request.id,orderId:order.id,contactId:order.contactId,
         status:'Refunded',date:today(),reference:request.id,reason};
       if (giftRefund) {
@@ -314,7 +366,7 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
           db.returns.filter(r => r.orderId === order.id && r.product === product).reduce((sum,r) => sum+r.quantity,0)
       })).filter(line => line.limit > 0);
     });
-    if (!request && !eligible.length) return toast('No delivered items are eligible for return');
+    if (!request && !eligible.length) return toast('No delivered items are eligible for return','triangle-alert');
     openDrawer(`<div class="drawer-head"><h2>${request ? 'Inspect return' : 'Request a return'}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
       <form class="drawer-body" id="return-form">${request ? `
       <p>${esc(request.orderId)} · ${request.quantity} units received</p>
@@ -344,10 +396,11 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
         Object.assign(request,{status:n ? `Received · ${n} restocked` : 'Received · no restock',restocked:n,notes:data.get('notes').trim()});
       } else {
         const line = eligible[Number(data.get('line'))], quantity = Number(data.get('quantity'));
-        if (!line || !Number.isInteger(quantity) || quantity < 1 || quantity > line.limit) return toast('Check the return quantity');
+        if (!line || !Number.isInteger(quantity) || quantity < 1 || quantity > line.limit) return toast('Check the return quantity','triangle-alert');
         db.returns.unshift({id:uid('RET'),orderId:line.orderId,product:line.product,quantity,reason:data.get('reason').trim(),status:'Requested'});
       }
-      saveData();closeDrawer();renderCurrent();toast('Return saved');
+      saveData();closeDrawer();renderCurrent();
+      toast(request?`Return inspected · ${request.restocked} of ${request.quantity} units restocked`:'Return requested · Waiting for inspection',request?'package-plus':'rotate-ccw');
     };
   }
   return {movements,dispatch,returns,bindMovements,bindDispatch,bindReturns,adjustStock,reserveOrder,cancelOrder};

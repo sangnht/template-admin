@@ -48,13 +48,13 @@ export function teamTools({heading, esc, toast, renderCurrent}) {
       for(const line of lines){
         if(/^reference\s*,\s*amount$/i.test(line.trim())||!line.trim()) continue;
         const match=line.trim().match(/^([^,]+),\s*(-?\d+)$/);
-        if(!match)return toast('Use reference,integer amount for each row');
+        if(!match)return toast('Use reference,integer amount for each row','triangle-alert');
         const reference=match[1].trim(), value=Number(match[2]);
-        if(!Number.isSafeInteger(value)||seen.has(reference))return toast('Check amounts and duplicate references');
+        if(!Number.isSafeInteger(value)||seen.has(reference))return toast('Check amounts and duplicate references','triangle-alert');
         seen.add(reference);
         const entries=candidates.filter(t=>t.id===reference||t.reference===reference);
         if(entries.length!==1){exceptions.push(reference);continue;}
-        if(updates.some(([id])=>id===entries[0].id))return toast('The same transaction appears more than once');
+        if(updates.some(([id])=>id===entries[0].id))return toast('The same transaction appears more than once','triangle-alert');
         updates.push([entries[0].id,{amount:value,date:today(),reference}]);
       }
       Object.assign(db.reconciliation,Object.fromEntries(updates));
@@ -77,9 +77,9 @@ export function teamTools({heading, esc, toast, renderCurrent}) {
     document.querySelector('#media-upload').onsubmit = async event=>{
       event.preventDefault();
       const form=event.currentTarget,data=new FormData(form),file=data.get('file'),alt=data.get('alt').trim();
-      if (!alt||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>350000||!file.size||db.media.length>=6) return toast('Use a supported image under 350 KB with alt text. Limit: six images per workspace.');
+      if (!alt||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>350000||!file.size||db.media.length>=6) return toast('Use a supported image under 350 KB with alt text. Limit: six images per workspace.','triangle-alert');
       const reader=new FileReader();
-      reader.onerror=()=>toast('Image could not be read');
+      reader.onerror=()=>toast('Image could not be read','triangle-alert');
       reader.onload=()=>{
         if (!form.isConnected || db.media.length>=6) return;
         db.media.push({id:uid('IMG'),name:file.name,alt,src:reader.result});
@@ -90,7 +90,7 @@ export function teamTools({heading, esc, toast, renderCurrent}) {
     document.querySelectorAll('[data-media-link]').forEach(form=>form.onsubmit=event=>{
       event.preventDefault();
       const [kind,id]=new FormData(form).get('record').split(':');
-      if (!can(kind==='product'?'catalog.write':'marketing.write')) return toast('Your role cannot open that page');
+      if (!can(kind==='product'?'catalog.write':'marketing.write')) return toast('Your role cannot open that page','triangle-alert');
       const record=(kind==='product'?db.products:db.articles).find(item=>item.id===id);
       if (!record) return;
       record.imageId=form.dataset.mediaLink;saveData();toast('Image assigned');

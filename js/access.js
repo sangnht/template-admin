@@ -81,7 +81,7 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       if (!can('access.write')) return;
       const form=new FormData(event.currentTarget), name=role||form.get('name').trim();
       if (!name || ['__proto__','constructor','prototype'].includes(name.toLowerCase()) ||
-          !role && roles().some(item=>item.toLowerCase()===name.toLowerCase())) return toast('Choose a unique role name');
+          !role && roles().some(item=>item.toLowerCase()===name.toLowerCase())) return toast('Choose a unique role name','triangle-alert');
       const selected = new Set(form.getAll('permission'));
       for (const permission of [...selected]) {
         if (permission.endsWith('.write')) selected.add(permission.replace('.write','.read'));
@@ -106,9 +106,9 @@ export function accessPage({heading,esc,openDrawer,closeDrawer,toast,renderCurre
       if (!can('access.write')) return;
       const update=Object.fromEntries(new FormData(event.currentTarget));
       update.name=update.name.trim();update.email=update.email.trim().toLowerCase();
-      if(!update.name||db.userRoles.some(item=>item.id!==member?.id&&item.email.toLowerCase()===update.email)) return toast('Enter a name and a unique email');
+      if(!update.name||db.userRoles.some(item=>item.id!==member?.id&&item.email.toLowerCase()===update.email)) return toast('Enter a name and a unique email','triangle-alert');
       if(member?.role==='Admin'&&member.status==='Active'&&(update.role!=='Admin'||update.status!=='Active')&&
-        !db.userRoles.some(item=>item.id!==member.id&&item.role==='Admin'&&item.status==='Active')) return toast('Keep at least one active administrator');
+        !db.userRoles.some(item=>item.id!==member.id&&item.role==='Admin'&&item.status==='Active')) return toast('Keep at least one active administrator','triangle-alert');
       const previous=member?`${member.role} / ${member.status}`:'New';
       if(member) Object.assign(member,update);else db.userRoles.push({id:uid('u'),...update,lastActive:'Never'});
       audit('Member updated',`${update.email} · ${previous} → ${update.role} / ${update.status}`);

@@ -4,7 +4,7 @@ const pages={
   dashboard:'grid',reports:'chart',pipeline:'target',orders:'parcel',returns:'return',dispatch:'truck',
   transactions:'card',reconciliation:'money',media:'media',products:'shop','product-types':'tag',
   'product-categories':'stock',suppliers:'building',inventory:'stock',movements:'truck',
-  replenishment:'alert','warehouse-import':'download','warehouse-export':'truck',customers:'people',
+  replenishment:'alert','warehouse-import':'receive','warehouse-export':'issue',customers:'people',
   tickets:'support',tasks:'calendar',campaigns:'horn',segments:'people',email:'mail',carts:'bag',
   coupons:'tag','gift-cards':'gift',automations:'gear',articles:'book','article-categories':'file',
   workspaces:'building',users:'people',integrations:'gear',settings:'gear',profile:'user',ai:'robot',
@@ -45,6 +45,9 @@ function rowModel(cell){
   if(/cancel|fail|reject|urgent|unpaid/.test(status))return 'cancel';
   if(/refund|return/.test(status))return 'return';
   if(status==='paid')return 'money';
+  if(['movements','warehouse-import','warehouse-export'].includes(route())){
+    return {Receipt:'receive',Issue:'issue',Transfer:'truck',Shipment:'truck',Adjustment:'gear','Return receipt':'return'}[row.cells[1]?.textContent.trim()]||pageModel();
+  }
   const stage=row.querySelector('.deal-stage-select')?.value;
   if(stage)return stages[stage]||'target';
   if(/shipped|in transit|dispatch/.test(status))return 'truck';
@@ -65,7 +68,7 @@ function describe(el){
   if(el.matches('.company-logo'))return ['badge','building'];
   if(el.matches('.deal-card'))return ['deal',stages[el.closest('[data-stage]')?.dataset.stage]||'target'];
   if(el.matches('.toast')){
-    const notice={check:'ok',trophy:'money',download:'download','triangle-alert':'alert','circle-alert':'alert',send:'send',sparkles:'robot',mail:'mail'}[icon];
+    const notice={'package-plus':'receive','package-minus':'issue','package-check':'ok','arrow-left-right':'truck',truck:'truck',check:'ok',trophy:'money',download:'download','triangle-alert':'alert','circle-alert':'alert',send:'send',sparkles:'robot',mail:'mail'}[icon];
     return notice?['notice',notice]:null;
   }
   if(el.tagName==='TH')return ['heading',pageModel()];
@@ -80,6 +83,8 @@ function describe(el){
   }
   if(el.matches('.task-check'))return el.classList.contains('checked')?['checked','ok']:['button',null];
   if(el.matches('.search-trigger'))return ['action','search'];
+  if(el.id==='new-movement')return ['action',pageModel()];
+  if(el.closest('#movement-form'))return ['action',{'Receive stock':'receive','Issue stock':'issue','Transfer stock':'truck'}[el.textContent.trim()]||pageModel()];
   const known={kanban:'grid',list:'list','user-round-plus':'people',download:'download','file-down':'download','file-spreadsheet':'file',
     send:'send','shopping-bag':'bag',warehouse:'building',package:'parcel','package-plus':'parcel',
     'credit-card':'card','calendar-plus':'calendar','circle-plus':'plus',plus:'plus',search:'search',

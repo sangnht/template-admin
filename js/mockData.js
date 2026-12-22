@@ -197,10 +197,11 @@ const db = {...structuredClone(seed), ...(saved?.contacts ? saved : {})};
 addDemoScenarios(db,today,activeWorkspace.id);
 function saveData() {
   try {
-    localStorage.setItem(storeKey,JSON.stringify(db));
     localStorage.setItem('sprout-workspace-directory',JSON.stringify(workspaces));
     localStorage.setItem('sprout-original-workspace',JSON.stringify(originalId));
-  } catch {}
+    localStorage.setItem(storeKey,JSON.stringify(db));
+    return true;
+  } catch {return false}
 }
 function selectWorkspace(id) {
   const target = workspaces.find(item => item.id === id && item.active);

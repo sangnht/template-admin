@@ -53,7 +53,7 @@ export function integrationPage({heading, esc, toast, renderCurrent}) {
       event.preventDefault();
       const data=new FormData(event.currentTarget), label=data.get('label').trim(), reference=data.get('reference').trim();
       const gateway=data.get('gateway');
-      if(!label||!reference||accounts.some(a=>a.gateway===gateway&&a.reference.toLowerCase()===reference.toLowerCase())) return toast('Enter a unique merchant reference for this gateway');
+      if(!label||!reference||accounts.some(a=>a.gateway===gateway&&a.reference.toLowerCase()===reference.toLowerCase())) return toast('Enter a unique merchant reference for this gateway','triangle-alert');
       accounts.push({id:uid('PAY'),gateway,label,reference,environment:data.get('environment'),enabled:true});
       saveData();renderCurrent();toast('Payment account saved');
     };
@@ -61,7 +61,7 @@ export function integrationPage({heading, esc, toast, renderCurrent}) {
       const account=accounts.find(a=>a.id===input.dataset.paymentEnabled);
       if(!input.checked&&db.campaigns.some(c=>c.paymentAccountId===account.id)){
         input.checked=true;
-        return toast('Reassign campaigns before disabling this account');
+        return toast('Reassign campaigns before disabling this account','triangle-alert');
       }
       account.enabled=input.checked;saveData();renderCurrent();
     });
@@ -83,10 +83,10 @@ export function integrationPage({heading, esc, toast, renderCurrent}) {
       const order = db.orders.find(o => o.id === data.get('order'));
       const status = data.get('status');
       if (!order || order.status === 'Cancelled') return;
-      if (db.transactions.some(t => t.orderId === order.id && t.status === 'Captured' && t.kind !== 'gift-redemption')) return toast('This order already has a captured payment');
+      if (db.transactions.some(t => t.orderId === order.id && t.status === 'Captured' && t.kind !== 'gift-redemption')) return toast('This order already has a captured payment','triangle-alert');
       const campaign=db.campaigns.find(c=>c.id===order.campaignId);
       const account=accounts.find(a=>a.enabled&&a.id===(campaign?campaign.paymentAccountId:data.get('account')));
-      if(!account)return toast('Choose an enabled account or configure the campaign first');
+      if(!account)return toast('Choose an enabled account or configure the campaign first','triangle-alert');
       db.transactions.unshift({id:uid('TXN'),orderId:order.id,contactId:order.contactId,amount:order.amountDue ?? order.total,
         method:account.gateway,paymentAccountId:account.id,merchantReference:account.reference,status,date:today(),reference:uid('DEMO')});
       if (status === 'Captured' && order.status === 'Pending') { order.status = 'Paid'; delete order.awaitingPayment; }

@@ -129,7 +129,7 @@ export function buildDiorama(route, kit) {
       link(head,blue,[1.56,0,.32],[1.28,-.63,1.1],.12);
       link(head,blue,[1.28,-.63,1.1],[.61,-.63,1.28],.12);
       sphere(head,gold,.59,-.63,1.28,.44,.29,.29);
-      if(route==='tickets')float(check(root,-1.5,2.86,.52,.82));
+
     }
   }
   function lock(){
@@ -137,13 +137,165 @@ export function buildDiorama(route, kit) {
     box(root,blue,0,1.12,0,2.57,1.92,1.13);
     wheel(root,gold,0,1.3,.61,.63,.13,.63);
     box(root,gold,0,.96,.63,.22,.41,.12);
-    if(route==='profile'||route==='signup'||route==='sign-up')float(check(root,1.15,2.21,.69,1.05));
-    else if(route.includes('forgot'))coin(-1.22,2.15,.62,.73);
+    if(route==='profile')float(check(root,1.15,2.21,.69,1.05));
+
   }
   // The plinth anchors the different objects in the same miniature world.
   cyl(root,0x8d91e4,0,-.07,0,4.58,.22,3.32);
   cyl(root,0xe1e8ff,0,.05,0,4.62,.09,3.37);
   switch(route){
+    case 'management-team':{
+      const leader=person(root,0,1.86,0,blue,.74);
+      for(const i of [-1,0,1]){
+        const member=person(root,i*1.3,.08,.36,colors[i+2],.6);
+        link(root,ink,[0,1.78,0],[i*1.3,1.18,.36],.072);
+        const dot=node();
+        sphere(dot,gold,0,0,0,.24,.24,.24);
+        add(t=>{
+          const a=(t*.45+(i+1)/3)%1;
+          dot.position.set(i*1.3*a,1.78-.6*a,.36*a);
+          member.position.y=.08+.14*Math.pow(a,5);
+        });
+      }
+      float(leader,.07);break;
+    }
+    case 'users':case 'signup':case 'sign-up':{
+      const badge=node(0,1.67,0);
+      box(badge,white,0,0,0,3.26,2.14,.2);
+      box(badge,blue,0,.89,.13,3.26,.4,.1);
+      person(badge,-.79,-.68,.19,teal,.61);
+      for(const j of [0,1])box(badge,j?lilac:ink,.62,.3-.36*j,.15,1.25,.13,.05);
+      if(route==='users')float(check(root,1.13,1.01,.43,.98));
+      else{
+        const plus=float(node(1.13,1.01,.43));
+        wheel(plus,teal,0,0,0,1.07,.2,1.07);
+        for(const a of [0,Math.PI/2])box(plus,white,0,0,.15,.17,.68,.07).rotation.z=a;
+      }
+      add(t=>badge.rotation.z=.09*Math.sin(t*2));break;
+    }
+    case 'pipeline':{
+      for(let i=0;i<3;i++){
+        const r=3.15-i*.72;
+        cyl(root,[blue,lilac,teal][i],0,2.5-i*.71,0,r,.54,r);
+      }
+      const lead=node();sphere(lead,gold,0,0,0,.59,.59,.59);
+      add(t=>{const u=t*.35%1;lead.position.set(.52*Math.sin(u*6.28),3.2-u*2.83,1.61-u*.93)});
+      break;
+    }
+    case 'reconciliation':{
+      for(const i of [-1,1]){
+        const ledger=sheet(root,.91*i,1.68,0,i<0?blue:teal);
+        ledger.scale.setScalar(.78);
+        add(t=>ledger.position.y=1.68+i*.38*Math.max(0,Math.sin(t*1.6)));
+      }
+      const matched=check(root,0,1.24,.6);
+      add(t=>matched.scale.setScalar(1.17-.75*Math.max(0,Math.sin(t*1.6))));
+      break;
+    }
+    case 'returns':{
+      parcel(root,0,.12,0,1.76);
+      const arrow=node(0,2.15,0);
+      const arc=new T.Mesh(new T.TorusGeometry(1.05,.115,8,32,Math.PI*1.28),new T.MeshStandardMaterial({color:teal}));
+      arrow.add(arc);arc.rotation.z=-.38;
+      part(arrow,'cone',teal,-.92,-.67,0,.55,.65,.55).rotation.z=-2.72;
+      add(t=>arrow.rotation.z=.35*Math.sin(t*2));
+      coin(1.11,1.1,1,.76);break;
+    }
+    case 'operations-team':{
+      parcel(root,0,.12,0,1.72);
+      for(const x of [-1.42,1.42])box(root,blue,x,1.46,0,.24,2.83,.72);
+      box(root,blue,0,2.92,0,3.08,.29,.73);
+      const laser=node(0,1.45,1);
+      box(laser,teal,0,0,0,2.83,.105,.12);
+      for(let i=0;i<8;i++)box(root,ink,-.51+i*.14,.89,.89,i%2 ? .09 : .04,.46,.03);
+      add(t=>laser.position.y=1.39+1.04*Math.sin(t*2));break;
+    }
+    case 'tickets':{
+      for(const s of [-1,1]){
+        const chat=node(.46*s,1.78-.68*s,-s*.29);
+        box(chat,s===1?blue:teal,0,0,0,2.5,1.04,.33);
+        box(chat,s===1?blue:teal,s*.77,-.44,0,.42,.42,.24).rotation.z=.78;
+        for(let i=0;i<3;i++){
+          const dot=group(chat,(i-1)*.51,0,.23);sphere(dot,white,0,0,0,.26,.26,.26);
+          add(t=>dot.position.y=.14*Math.sin(t*4-i*1.25+s));
+        }
+      }
+      break;
+    }
+    case 'marketing-team':{
+      const calendar=sheet(root,0,1.62,-.22,red);
+      for(const x of [-.65,.65])hoop(calendar,ink,x,1.27,0,.37).rotation.y=Math.PI/2;
+      const mail=envelope(root,0,1.04,.57,.69);
+      add(t=>{const a=t*.34%1;mail.position.set(-.76+1.98*a,.72+1.36*a,.63);mail.rotation.z=.27*a});
+      break;
+    }
+    case 'article-categories':{
+      box(root,blue,0,1.3,-.67,3.32,2.19,.2);
+      for(const i of [-1,0,1]){
+        const doc=sheet(root,.75*i,1.94,-i*.29,colors[i+1]);
+        doc.scale.setScalar(.73);
+        add(t=>doc.rotation.z=-i*.25+.13*Math.sin(t*1.75+i));
+      }
+      box(root,gold,0,.94,.74,3.52,1.62,.28);
+      box(root,cream,-.91,1.79,.74,1.7,.39,.28);
+      break;
+    }
+    case 'integrations':{
+      for(const s of [-1,1]){
+        const plug=node(s*1.11,1.53,0);
+        box(plug,s<0?blue:teal,0,0,0,1.09,1.4,1.15);
+        box(plug,ink,s*.72,0,0,.56,.52,.52);
+        if(s<0)for(const y of [-.31,.31])box(plug,gold,.8,y,0,.64,.18,.27);
+        add(t=>plug.position.x=s*(.56+.69*(.5+.5*Math.sin(t*1.8))));
+      }
+      const connection=check(root,0,2.81,0,.78);
+      add(t=>connection.scale.setScalar(.65-.27*Math.sin(t*1.8)));
+      break;
+    }
+    case 'suppliers':{
+      for(let i=0;i<4;i++)box(root,0xc68a50,0,.24,(i-1.5)*.56,3.11,.25,.46);
+      for(const x of [-.69,.69])parcel(root,x,.39,0,1.31);
+      const delivery=parcel(root,0,1.74,0,1.18);
+      add(t=>delivery.position.y=1.73+.35*Math.pow(Math.cos(t*1.48),4));break;
+    }
+    case 'workspaces':{
+      for(let i=0;i<3;i++){
+        const tab=node();
+        box(tab,colors[i],0,0,0,2.39,1.73,.27);
+        box(tab,white,0,-.17,.16,2.07,1.11,.07);
+        for(const j of [-1,0,1])sphere(tab,cream,j*.22-.65,.64,.18,.11,.11,.11);
+        add(t=>{const a=t*.66+i*2.094;tab.position.set(1.02*Math.cos(a),1.66+.43*Math.sin(a),.93*Math.sin(a))});
+      }
+      break;
+    }
+    case '500':case 'maintenance':{
+      for(let i=0;i<3;i++){
+        box(root,ink,0,.59+i*.8,0,3.06,.72,1.76);
+        for(let j=0;j<4;j++)box(root,lilac,-1.1+j*.33,.59+i*.8,.9,.17,.32,.05);
+        const led=node(1,.59+i*.8,.92);
+        sphere(led,route==='500'?red:teal,0,0,0,.32,.32,.13);
+        add(t=>led.scale.setScalar(.73+.26*Math.sin(t*3+i)));
+      }
+      if(route==='maintenance')gear(root,.48,2.5,1,gold,.78);
+      else {box(root,red,0,2.97,0,1.92,.24,.24);box(root,red,0,2.97,0,.89,.24,.24).rotation.z=1.57}
+      break;
+    }
+    case 'forgot-password':case 'forgotpassword':{
+      const key=float(node(0,1.57,0));
+      hoop(key,gold,-.93,0,0,1.42);
+      box(key,gold,.59,0,0,1.96,.33,.37);
+      for(const x of [.78,1.38])box(key,gold,x,-.28,0,.27,.62,.37);
+      add(t=>key.rotation.z=.52+.18*Math.sin(t*2));break;
+    }
+    case '403':{
+      wheel(root,red,0,1.63,0,3,.55);
+      box(root,white,0,1.63,.32,2.1,.5,.12);break;
+    }
+    case '401':{
+      person(root,-.41,.15,0,blue,1.39);
+      const badge=float(node(.91,1.3,.82));wheel(badge,red,0,0,0,1.37,.18,1.37);
+      box(badge,white,0,0,.12,.93,.2,.07);break;
+    }
     case 'dashboard':case 'reports':case 'analytics-team':{
       if(route==='dashboard'){bars(root,-1.38,.1,0,1.17);coin(-.92,2.58,.3,1.15)}
       else{
@@ -158,11 +310,10 @@ export function buildDiorama(route, kit) {
       }
       break;
     }
-    case 'products':case 'product-categories':case 'product-types':case 'suppliers':case 'companies':case 'workspaces':{
-      if(route==='products'||route==='suppliers'){
+    case 'products':case 'product-categories':case 'product-types':case 'companies':{
+      if(route==='products'){
         storefront();
-        if(route==='products')coin(-.7,3.04,0,.78);
-        else float(parcel(root,.92,2.47,-.29,.76));
+        coin(-.7,3.04,0,.78);
       }else if(route.startsWith('product-')){
         for(let i=0;i<3;i++){
           const x=(i-1)*1.19,h=[1.58,2.34,1.84][i];
@@ -180,12 +331,11 @@ export function buildDiorama(route, kit) {
           box(root,[blue,white,teal][i],x,h/2,0,1.18,h,1.53);
           for(let j=.54;j<h-.19;j+=.55)for(const s of [-1,1])box(root,i===1?blue:cream,x+s*.25,j,.78,.28,.28,.04);
         }
-        if(route==='workspaces')float(check(root,.26,2.12,1,1.22));
-        else coin(1.29,2.95,.45,.7);
+        coin(1.29,2.95,.45,.7);
       }
       break;
     }
-    case 'orders':case 'returns':case 'operations-team':{
+    case 'orders':{
       box(root,ink,0,.67,0,4.18,.42,1.63);
       for(let i=0;i<9;i++)wheel(root,lilac,(i-4)*.44,.65,.83,.31,.09,.31);
       for(const x of [-1.4,1.4])box(root,blue,x,.31,0,.28,.62,1.1);
@@ -193,13 +343,11 @@ export function buildDiorama(route, kit) {
         const cargo=parcel(root,0,.89,0,1.13);
         add(t=>{
           const phase=(t*.17+i/3)%1;
-          cargo.position.x=(phase-.5)*(route==='returns'?-4.8:4.8);
+          cargo.position.x=(phase-.5)*4.8;
           cargo.scale.setScalar(1.13*Math.min(1,phase*8,(1-phase)*8));
         });
       }
-      if(route==='orders')float(check(root,.2,2.77,0,1.12));
-      else if(route==='returns')coin(0,2.82,0,.92);
-      else gear(root,0,2.51,0,teal,.67);
+      float(check(root,.2,2.77,0,1.12));
       break;
     }
     case 'carts':{
@@ -235,23 +383,21 @@ export function buildDiorama(route, kit) {
       }
       break;
     }
-    case 'transactions':case 'reconciliation':{
+    case 'transactions':{
       const card=node(-.18,1.5,-.1);card.rotation.z=.15;
       box(card,blue,0,0,0,3.5,2.23,.27);
       box(card,lilac,0,.58,.15,3.5,.35,.05);
       box(card,gold,-1.06,-.06,.16,.57,.42,.06);
       for(let i=0;i<4;i++)box(card,white,-1.21+i*.65,-.7,.16,.43,.1,.05);
-      if(route==='transactions')coin(1.27,2.4,.67,1.2);
-      else float(check(root,1.2,1.04,.68,1.5));
+      coin(1.27,2.4,.67,1.2);
       break;
     }
-    case 'contacts':case 'customers':case 'segments':case 'users':case 'management-team':{
+    case 'contacts':case 'customers':case 'segments':{
       for(const i of [-1,1,0]){
         const g=person(root,i*1.28,.12,i===0 ? .54 : -.36,[teal,blue,red][i+1],i===0?1.22:.94);
         if(route==='segments')float(g,.17,i*2);
       }
-      if(route==='users')float(check(root,1.24,2.3,.52,.95));
-      if(route==='customers'||route==='management-team'){
+      if(route==='customers'){
         const crown=float(node(0,2.7,.56));
         for(const i of [-1,0,1])part(crown,'cone',gold,i*.33,.15,0,.43,.59,.46);
         box(crown,gold,0,0,0,1.04,.23,.49);
@@ -259,8 +405,8 @@ export function buildDiorama(route, kit) {
       if(route==='contacts')float(envelope(root,1.17,2.4,.4,.52));
       break;
     }
-    case 'ai':case 'tickets':case 'support-team':robot();break;
-    case 'marketing-team':case 'campaigns':{
+    case 'ai':case 'support-team':robot();break;
+    case 'campaigns':{
       const horn=float(node(-.14,1.9,0));
       box(horn,ink,-.58,-.78,0,.48,1.62,.6);
       box(horn,blue,-.83,0,0,1.23,1.03,1.03);
@@ -271,7 +417,6 @@ export function buildDiorama(route, kit) {
       sphere(horn,gold,1.46,0,0,.77,.72,.72);
       horn.rotation.y=-.45;
       add(t=>horn.rotation.z=.24+.1*Math.sin(t*3));
-      if(route==='marketing-team')float(envelope(root,-1.24,2.69,0,.52));
       break;
     }
     case 'email':{
@@ -281,7 +426,7 @@ export function buildDiorama(route, kit) {
       float(check(root,1.42,2.27,.78,.91));
       break;
     }
-    case 'articles':case 'article-categories':case 'media':case 'tasks':{
+    case 'articles':case 'media':case 'tasks':{
       if(route==='media'){
         const camera=node(0,1.33,0);
         box(camera,blue,0,0,0,3.26,1.94,1.28);
@@ -294,7 +439,6 @@ export function buildDiorama(route, kit) {
         box(flash,cream,0,0,0,.56,.34,.18);
         add((t,k)=>flash.scale.setScalar(1+.36*Math.pow(Math.max(0,Math.cos(t*2)),22)+k*.3));
       }else{
-        if(route==='article-categories')for(const s of [-1,1])sheet(root,s*.78,1.48,-.46,s===1?gold:red).rotation.z=-s*.22;
         const page=sheet(root,0,1.5,.12,route==='tasks'?red:blue);
         if(route==='tasks'){
           for(const x of [-.6,.6])hoop(page,ink,x,1.29,0,.39).rotation.y=Math.PI/2;
@@ -309,8 +453,8 @@ export function buildDiorama(route, kit) {
       }
       break;
     }
-    case 'settings':case 'maintenance':case 'automations':case 'integrations':case '500':{
-      if(route==='integrations'||route==='automations'){
+    case 'settings':case 'automations':{
+      if(route==='automations'){
         const pts=[[-1.44,.91,0],[-.3,2.59,.1],[1.45,1.57,.21]];
         for(let i=0;i<2;i++)link(root,ink,pts[i],pts[i+1],.14);
         pts.forEach(([x,y,z],i)=>{
@@ -322,20 +466,19 @@ export function buildDiorama(route, kit) {
         const packet=node();sphere(packet,gold,0,0,0,.36,.36,.36);
         const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
         add(t=>packet.position.copy(path.getPoint((t*.35)%1)));
-        if(route==='automations')gear(root,.1,.83,.91,blue,.64);
+        gear(root,.1,.83,.91,blue,.64);
       }else{
         gear(root,-.63,1.32,0,blue,1.27);
-        gear(root,.96,2.26,0,route==='settings'?teal:red,.84);
+        gear(root,.96,2.26,0,teal,.84);
       }
       break;
     }
-    case 'sales-team':case 'pipeline':{
+    case 'sales-team':{
       for(const i of [-1,0,1]){
         const h=[1.23,1.92,.79][i+1];
         box(root,[teal,blue,lilac][i+1],i*1.17,h/2,0,1.13,h,1.37);
       }
-      if(route==='pipeline')coin(0,2.73,0,1);
-      else{
+      {
         const cup=float(node(0,2.14,0),.08);
         cyl(cup,gold,0,.47,0,.85,.72,.85);
         for(const s of [-1,1])hoop(cup,gold,s*.48,.53,0,.53);

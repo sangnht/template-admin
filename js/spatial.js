@@ -1,3 +1,4 @@
+import {workflows,warehouseScene} from './warehouseScenes.js';
 import {buildDiorama} from './dioramas.js';
 import {db} from './mockData.js';
 
@@ -49,12 +50,15 @@ export function syncSpatialView(host, route) {
 function createHub(route,signal){
   const panel = document.createElement('section');
   panel.className='yard card';
+  const flow=workflows[route];
+  if(flow)panel.style.setProperty('--flow',flow.color);
   panel.setAttribute('aria-label','Warehouse operations');
   panel.innerHTML=`<div class="yard-info">
-    <label class="yard-label" for="yard-location">Fulfillment network</label>
+    <label class="yard-label" for="yard-location">${flow?.label || (route==='inventory'?'Inventory network':'Delivery network')}</label>
     <select id="yard-location"></select>
     <div class="yard-metrics" aria-live="polite"></div>
     <div class="yard-caption"></div>
+    ${flow?`<ol class="yard-steps" aria-label="Illustrated workflow">${flow.steps.map((label,i)=>`<li><b>${i+1}</b>${label}</li>`).join('')}</ol>`:''}
   </div>
   <div class="yard-stage">
     <span class="yard-hint" hidden></span>
@@ -98,10 +102,19 @@ function createHub(route,signal){
     } else if (route==='inventory'||route==='replenishment') {
       const rows=db.inventory.filter(r=>matches(r.warehouseId));
       const total=key=>rows.reduce((n,r)=>n+r[key],0);
-      metrics=[['On hand',total('onHand')],['Reserved',total('reserved')],['Available',total('onHand')-total('reserved')]];
+      const low=rows.filter(r=>r.onHand-r.reserved<=r.reorder);
+      metrics=route==='replenishment'?[['Low stock',low.length],['Out of stock',low.filter(r=>r.onHand===r.reserved).length],
+        ['Suggested',low.reduce((n,r)=>n+Math.max(0,r.reorder*2-r.onHand+r.reserved),0)]]
+        :[['On hand',total('onHand')],['Reserved',total('reserved')],['Available',total('onHand')-total('reserved')]];
     } else {
       const moves=(db.stockMovements||[]).filter(m=>matches(m.to)||matches(m.from));
-      metrics=['Receipt','Issue','Transfer'].map((key,i)=>[['Received','Issued','Transferred'][i],
+      const inbound=route==='warehouse-import';
+      const records=moves.filter(m=>m.type===(inbound?'Receipt':'Issue'));
+      metrics=route.startsWith('warehouse-')?[
+        [inbound?'Receipts':'Issues',records.length],
+        [inbound?'Units in':'Units out',records.reduce((n,m)=>n+m.quantity,0)],
+        ['Products',new Set(records.map(m=>m.productId)).size]
+      ]:['Receipt','Issue','Transfer'].map((key,i)=>[['Received','Issued','Transferred'][i],
         moves.filter(m=>m.type===key).reduce((n,m)=>n+m.quantity,0)]);
     }
     panel.querySelector('.yard-metrics').replaceChildren(...metrics.map(([label,value])=>{
@@ -113,7 +126,7 @@ function createHub(route,signal){
     const warehouse=db.warehouses.find(w=>w.id===select.value);
     panel.querySelector('.yard-caption').textContent=warehouse
       ? warehouse.code+'  ·  '+warehouse.city
-      : 'Select a truck to explore its warehouse';
+      : flow?'All locations · Workflow preview':'Select a truck to explore its warehouse';
   }
   if(filter)select.value=filter.value;
   select.onchange=()=>{
@@ -199,8 +212,10 @@ function draw(T,renderer,stage,yard,page,signal){
     }
   }
   const vehicles=[];
-  let route,building,token,mini,animateModel;
-  if(yard){
+  let route,building,token,mini,animateModel,animateDock,animateDispatch;
+  if(yard && workflows[page]){
+    animateDock=warehouseScene(page,{world,group,box,part,wheel,parcel,batch,stage});
+  }else if(yard){
     // An island with an asphalt loop, an elevated apron and three loading bays.
     const lot=group(world);
     const pin=group(world);
@@ -225,44 +240,89 @@ function draw(T,renderer,stage,yard,page,signal){
       }
     }
     route=new T.CatmullRomCurve3(pathPoints,true);
-    building=group(world,-.65,.12,-.68);
-    box(building,white,0,1.34,0,8.1,2.68,3.55);
-    box(building,0xb5c7eb,0,.21,0,8.17,.42,3.6);
-    box(building,blue,0,2.56,0,8.32,.38,3.75);
-    box(building,0x9badff,0,2.82,0,8.43,.17,3.86);
-    for(let x=-3.8;x<=3.9;x+=.38)box(building,0xcedaff,x,2.92,0,.065,.055,3.8);
-    for(const x of [-2.6,0,2.6]){
-      box(building,navy,x,.98,1.81,2.05,1.96,.14);
-      box(building,slate,x,1.2,1.91,1.75,1.45,.08);
-      for(let y=.65;y<1.96;y+=.19)box(building,0xc3d4ef,x,y,1.96,1.74,.048,.03);
-      box(building,blue,x,2.1,2.04,2.32,.14,.68);
-      for(const side of [-1,1])box(building,gold,x+side*1.05,.29,2.14,.11,.58,.11);
-      box(building,0x50f4c0,x+.83,2.32,1.92,.24,.1,.08);
+    if(page==='dispatch'){
+      // A neighborhood route with drop-off points instead of the stockroom.
+      building=group(world,0,.13,0);
+      box(building,0xb2e6cb,0,0,0,12.32,.08,5.61);
+      box(building,0x8799b2,0,.07,.33,12.32,.06,.77);
+      const stops=[];
+      for(const [i,x] of [-4,0,4].entries()){
+        const color=[coral,blue,teal][i],height=[1.56,2.7,1.95][i];
+        box(building,white,x,height/2,-1.16,2.65,height,2.11);
+        box(building,color,x,height,-1.16,2.86,.26,2.28);
+        box(building,navy,x,.55,-.07,.56,1.11,.13);
+        for(const side of [-1,1]){
+          box(building,glass,x+side*.84,.8,-.06,.54,.68,.12);
+          if(i===1)box(building,glass,x+side*.64,1.89,-.06,.86,.62,.12);
+        }
+        box(building,white,x,.08,1.71,.91,.1,2.16);
+        const stop=group(building,x,0,1.75);
+        const circle=part(stop,'ring',color,0,.16,0,1.27,1.27,1.27);
+        circle.rotation.x=Math.PI/2;
+        const delivery=parcel(stop,0,.19,0,.8);
+        stops.push({circle,delivery});
+        for(const side of [-1,1]){
+          const px=x+side*1.44;
+          box(building,0x97463a,px,.49,1.74,.16,.87,.16);
+          sphere(building,0x21b87a,px,1.12,1.74,.92,1.44,.92);
+        }
+      }
+      animateDispatch=t=>{
+        const front=vehicles.find(v=>v.position.z>3.65);
+        stops.forEach(({circle,delivery},i)=>{
+          const reach=front?Math.max(0,1-Math.abs(front.position.x-(i-1)*4)/2.1):0;
+          circle.scale.setScalar(1.2+reach*.68);
+          delivery.position.y=.19+reach*.47;
+          delivery.rotation.y=.14*Math.sin(t+i)+reach*.72;
+        });
+      };
+    }else{
+      building=group(world,-.65,.12,-.68);
+      box(building,white,0,1.34,0,8.1,2.68,3.55);
+      box(building,0xb5c7eb,0,.21,0,8.17,.42,3.6);
+      box(building,blue,0,2.56,0,8.32,.38,3.75);
+      box(building,0x9badff,0,2.82,0,8.43,.17,3.86);
+      for(let x=-3.8;x<=3.9;x+=.38)box(building,0xcedaff,x,2.92,0,.065,.055,3.8);
+      for(const x of [-2.6,0,2.6]){
+        box(building,navy,x,.98,1.81,2.05,1.96,.14);
+        box(building,slate,x,1.2,1.91,1.75,1.45,.08);
+        for(let y=.65;y<1.96;y+=.19)box(building,0xc3d4ef,x,y,1.96,1.74,.048,.03);
+        box(building,blue,x,2.1,2.04,2.32,.14,.68);
+        for(const side of [-1,1])box(building,gold,x+side*1.05,.29,2.14,.11,.58,.11);
+        box(building,0x50f4c0,x+.83,2.32,1.92,.24,.1,.08);
+      }
+      for(let z=-1.38;z<1.6;z+=.55)box(building,glass,4.06,1.53,z,.04,.91,.46);
+      for(const x of [-2.5,0,2.5]){
+        box(building,navy,x,3.025,-.24,2.1,.17,1.99);
+        for(let i=-1;i<=1;i++)for(const j of [-1,1])box(building,0x425ec3,x+.68*i,3.12,-.24+j*.48,.63,.03,.87);
+      }
+      const sign=group(building,0,2.75,1.98);
+      box(sign,blue,0,0,0,3.05,.8,.13);
+      const label=document.createElement('canvas');label.width=512;label.height=128;
+      const ctx=label.getContext('2d');
+      ctx.fillStyle='white';ctx.font='bold 86px sans-serif';ctx.textAlign='center';ctx.fillText('SPROUT',256,98);
+      const texture=new T.CanvasTexture(label);
+      const plate=new T.Mesh(new T.PlaneGeometry(2.85,.71),new T.MeshBasicMaterial({map:texture,transparent:true}));
+      sign.add(plate);plate.position.z=.08;
+      const apronShadow=group(lot,0,.12,0);
+      shadow(apronShadow,-.28,-.48,10.4,4.42);
+      for(const [x,z,h] of [[5.3,-1.8,2.2],[4.24,-1.9,1.57],[5.43,-.52,1.75],[-5.47,-1.9,1.88],[-5.43,-.74,1.35]]){
+        shadow(apronShadow,x+.12,z,1.3,1);
+        box(lot,0x925b49,x,.52,z,.17,.86,.17);
+        sphere(lot,0x159f85,x,h*.63,z,1,h*.96,1);
+        sphere(lot,0x38cc97,x-.07,h*.92,z,.82,h*.56,.8);
+      }
+      for(const [x,z] of [[4,1.2],[4.9,1.2],[4,2.1],[-5.38,1.25],[-5.38,2.08]])parcel(lot,x,.13,z,.77);
+      parcel(lot,4,.9,1.2,.7);
+      const shelf=group(lot,4.51,.12,-.02);
+      for(const x of [-1,1])box(shelf,navy,x,1.52,0,.11,3,.98);
+      for(let level=0;level<3;level++){
+        box(shelf,gold,0,.18+level,0,2.12,.1,1);
+        for(const x of [-.46,.46])parcel(shelf,x,.25+level,0,.81);
+      }
+      token=group(shelf,0,.5,.59);
+      box(token,0x00ffcd,0,0,0,2.12,.09,.09);
     }
-    for(let z=-1.38;z<1.6;z+=.55)box(building,glass,4.06,1.53,z,.04,.91,.46);
-    for(const x of [-2.5,0,2.5]){
-      box(building,navy,x,3.025,-.24,2.1,.17,1.99);
-      for(let i=-1;i<=1;i++)for(const j of [-1,1])box(building,0x425ec3,x+.68*i,3.12,-.24+j*.48,.63,.03,.87);
-    }
-    const sign=group(building,0,2.75,1.98);
-    box(sign,blue,0,0,0,3.05,.8,.13);
-    const label=document.createElement('canvas');label.width=512;label.height=128;
-    const ctx=label.getContext('2d');
-    ctx.fillStyle='white';ctx.font='bold 86px sans-serif';ctx.textAlign='center';ctx.fillText('SPROUT',256,98);
-    const texture=new T.CanvasTexture(label);
-    const plate=new T.Mesh(new T.PlaneGeometry(2.85,.71),new T.MeshBasicMaterial({map:texture,transparent:true}));
-    sign.add(plate);plate.position.z=.08;
-    const apronShadow=group(lot,0,.12,0);
-    shadow(apronShadow,-.28,-.48,10.4,4.42);
-    for(const [x,z,h] of [[5.3,-1.8,2.2],[4.24,-1.9,1.57],[5.43,-.52,1.75],[-5.47,-1.9,1.88],[-5.43,-.74,1.35]]){
-      shadow(apronShadow,x+.12,z,1.3,1);
-      box(lot,0x925b49,x,.52,z,.17,.86,.17);
-      sphere(lot,0x159f85,x,h*.63,z,1,h*.96,1);
-      sphere(lot,0x38cc97,x-.07,h*.92,z,.82,h*.56,.8);
-    }
-    for(const [x,z] of [[4,1.2],[4.9,1.2],[4,2.1],[-5.38,1.25],[-5.38,2.08]])parcel(lot,x,.13,z,.77);
-    parcel(lot,4,.9,1.2,.7);
-    token=parcel(lot,1.96,.13,2,.62);
     for(let i=0;i<4;i++){
       const truck=group(world),color=palette[i];
       shadow(truck,0,0,2.85,1.46);
@@ -322,10 +382,11 @@ function draw(T,renderer,stage,yard,page,signal){
   function paint(dt){
     if(!stopped)time+=dt;
     angle+=(goal+dx-angle)*(reduce.matches?1:Math.min(1,dt*7));
-    const target=yard ? .44 : 1.59;
+    const target=animateDock ? 1.24 : yard ? .44 : 1.59;
     camera.position.set(25*Math.sin(angle),target+(yard?13.5:10)+dy,25*Math.cos(angle));
     camera.lookAt(0,target,0);
-    if(token)token.position.z=1.88+.55*Math.sin(time*1.4);
+    if(animateDock)animateDock(time);
+    if(token)token.position.y=1.54+1.31*Math.sin(time*1.8);
     if(mini){
       if(!stopped && !drag)rotation+=(turn-rotation)*(1-Math.exp(-dt*5.8));
       mini.rotation.y=rotation+.17*Math.sin(time*1.1);
@@ -350,6 +411,7 @@ function draw(T,renderer,stage,yard,page,signal){
         pin.quaternion.copy(camera.quaternion);
       }
     });
+    animateDispatch?.(time);
     pulse*=Math.exp(-dt*6);
     renderer.render(scene,camera);
   }
@@ -390,6 +452,7 @@ function draw(T,renderer,stage,yard,page,signal){
     const ray=new T.Raycaster();
     listen(canvas,'pointerleave',()=>{hint.hidden=true});
     const pick=e=>{
+      if(animateDock)return -1;
       const r=canvas.getBoundingClientRect();
       const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
       ray.setFromCamera({x:2*x-1,y:1-2*y},camera);

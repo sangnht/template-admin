@@ -108,6 +108,14 @@ export function createControlModels(T) {
           tile([mint,lilac,purple][i],(i-1)*.57,h/2-.77,0,.44,h,.6,details);
         }
         action='rise';break;
+      case 'receive':case 'issue':{
+        parcel(-.18,-.13,0,1.15);
+        const sign=name==='receive'?-1:1;
+        const color=sign===-1?mint:red;
+        tile(color,.49,.21,.68,.18,1.15,.14,details);
+        for(const s of [-1,1])stroke(color,.49,.21+.56*sign,.49+.34*s,.21+.19*sign,.69,.18);
+        action='stock-flow';break;
+      }
       case 'parcel':parcel(0,0,0,1.32);break;
       case 'stock':parcel(-.44,-.37,.1,.77);parcel(.44,-.37,.1,.77);parcel(0,.45,-.03,.73);break;
       case 'shop':case 'building':
@@ -210,6 +218,7 @@ export function createControlModels(T) {
       if(action==='stamp')details.scale.setScalar(1+.22*lift);
       if(action==='sound')root.rotation.z=.18+.2*osc;
       if(action==='blink')details.scale.y=1-.92*Math.pow(lift,12);
+      if(action==='stock-flow')details.position.y=(name==='receive'?-1:1)*.19*osc;
       if(action==='aim')details.position.x=.12*osc;
     }};
     models.set(name,model);
