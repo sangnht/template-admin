@@ -83,7 +83,7 @@ export function initializeInterface(){
   document.addEventListener('pointerdown',e=>{
     if(e.button!==0||e.pointerType==='touch'&&e.target.closest('.table-scroll')&&!e.target.closest('button,a'))return;
     const el=e.target.closest(surface);
-    if(!el||el.matches('canvas,.deal-card')||e.target.closest('canvas,.yard-stage,.template-scene'))return;
+    if(!el||el.matches('canvas,.deal-card')||e.target.closest('canvas,.yard-stage,.template-scene,.theme-stage'))return;
     const direction=e.clientX>el.getBoundingClientRect().left+el.offsetWidth/2?1:-1;
     respond(el,[{rotate:'y 0deg'},{rotate:'y '+direction*(el.offsetWidth>400?1:5)+'deg',scale:el.offsetWidth>400?'.995':'.97',offset:.24},{rotate:'y 0deg',scale:'1'}]);
   },true);
@@ -99,7 +99,7 @@ export function initializeInterface(){
   },true);
   document.addEventListener('change',e=>{
     const el=e.target;
-    if(el.matches('input[type=checkbox],select')){
+    if(el.matches('input[type=checkbox]:not(#dark-toggle),select')){
       respond(el.closest('.floating,.switch,.permission-option')||el,[{rotate:'x -12deg',scale:'.98'},{rotate:'x 5deg',scale:'1.01'},{rotate:'x 0deg',scale:'1'}]);
     }
   });
@@ -108,7 +108,7 @@ export function initializeInterface(){
 export function appearance(dark){
   return `<section class="card panel enter-item" id="appearance-settings">
     <div class="panel-title">Appearance</div>
-    <div class="panel-subtitle">Switch between light and dark mode.</div>
+    <div class="panel-subtitle" id="appearance-status" role="status">Switch between light and dark mode.</div>
     <label class="theme-stage">
       <input id="dark-toggle" type="checkbox" role="switch" aria-label="Dark mode" ${dark?'checked':''}>
       <span class="theme-state"><span class="day-copy">Light mode</span><span class="night-copy">Dark mode</span><span class="mode-track"></span></span>

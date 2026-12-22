@@ -328,10 +328,21 @@ function bindSettings(){
       $$('.settings-nav a').forEach(item => item.classList.toggle('selected', item === link));
     };
   });
-  $('#dark-toggle').addEventListener('change',e=>{const next=e.target.checked;db.settings.dark=next;
-    if(!saveData()){e.target.checked=!next;db.settings.dark=!next;return toast('Unable to save appearance. Please check browser storage.','triangle-alert')}
-    document.body.classList.toggle('dark',next);
-    toast(`${next?'Dark':'Light'} mode enabled`,next?'moon':'sun')});$('[data-add-stage]').addEventListener('click',()=>openStageForm())}
+  const toggle=$('#dark-toggle');
+  const status=$('#appearance-status');
+  toggle.addEventListener('change',()=>{
+    const previous=db.settings.dark;
+    db.settings.dark=toggle.checked;
+    if(!saveData()){
+      db.settings.dark=previous;
+      toggle.checked=previous;
+      status.textContent='Unable to save. Check browser storage.';
+      return;
+    }
+    document.body.classList.toggle('dark',toggle.checked);
+    status.textContent=toggle.checked?'Dark mode enabled.':'Light mode enabled.';
+  });
+  $('[data-add-stage]').addEventListener('click',()=>openStageForm())}
 
 const {movements, dispatch, returns, bindMovements, bindDispatch, bindReturns, adjustStock, reserveOrder, cancelOrder} = logisticsPages({heading, esc, openDrawer, closeDrawer, toast, renderCurrent});
 const {integrations,bindIntegrations} = integrationPage({heading,esc,toast,renderCurrent});
