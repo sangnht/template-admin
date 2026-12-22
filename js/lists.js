@@ -1,111 +1,127 @@
-// Keep each table's existing actions and controls intact while paging its rows.
-export function enhanceLists(root) {
-  const states = new WeakMap();
-  function labelFilters() {
-    for (const control of root.querySelectorAll('.table-toolbar input, .table-toolbar select')) {
-      if (control.closest('label')) continue;
-      const host = control.closest('.input-wrap') || control;
-      const label = document.createElement('label');
-      label.className = 'toolbar-field';
-      const title = document.createElement('span');
-      title.textContent = control.getAttribute('aria-label') || (control.tagName === 'INPUT' ? 'Search' :
-        control.options[0]?.textContent.trim().replace(/^All\s+/i,'') || 'Filter');
-      host.before(label);
-      label.append(title,host);
+// Tables and card grids share the same range, page size and keyboard controls.
+const pageSizes=new Map();
+function createPager(container, grid, items, matches) {
+  const nav=document.createElement('nav');
+  nav.className='list-controls pager '+(grid?'grid-pages':'shared-pagination');
+  nav.setAttribute('aria-label',grid?'Card pages':'Table pages');
+  const sizes=grid?[6,12,24,48]:[5,10,20,50];
+  nav.innerHTML=`<label class="page-size">Per page<select>${sizes.map((n,i)=>`<option ${i===1?'selected':''}>${n}</option>`).join('')}</select></label>
+    <output aria-live="polite"></output>
+    <div class="page-steps"><button type="button" data-step="-1" aria-label="Previous page">Previous</button>
+    <span class="page-numbers"></span><button type="button" data-step="1" aria-label="Next page">Next</button></div>`;
+  container.after(nav);
+  const limit=nav.querySelector('select'),numbers=nav.querySelector('.page-numbers');
+  const [previous,next]=nav.querySelectorAll('button');
+  const key=location.hash.split('?')[0]+'|'+(grid?container.className:container.querySelector('thead')?.textContent);
+  if(pageSizes.has(key))limit.value=pageSizes.get(key);
+  let page=1;
+  function draw(to=1){
+    const list=items.filter(matches),size=Number(limit.value),pages=Math.max(1,Math.ceil(list.length/size));
+    page=Math.min(pages,Math.max(1,to));
+    const first=(page-1)*size,visible=new Set(list.slice(first,first+size));
+    items.forEach(item=>{item.hidden=!visible.has(item)});
+    previous.disabled=page===1;
+    next.disabled=page===pages;
+    nav.querySelector('output').textContent=list.length?`${first+1}–${first+visible.size} of ${list.length}`:'0 results';
+    const start=Math.max(1,Math.min(page-1,pages-2));
+    const choices=Array.from({length:Math.min(3,pages)},(_,i)=>start+i);
+    const focused=numbers.contains(document.activeElement);
+    if(numbers.childElementCount!==choices.length){
+      numbers.innerHTML=choices.map(()=>'<button type="button"></button>').join('');
     }
+    choices.forEach((n,i)=>{
+      const button=numbers.children[i];
+      if(button.dataset.page!==String(n)){
+        button.dataset.page=n;
+        button.textContent=n;
+      }
+      button.setAttribute('aria-label','Page '+n+' of '+pages);
+      button.classList.toggle('active',page===n);
+      if(page===n)button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
+    if(focused)numbers.querySelector('.active')?.focus({preventScroll:true});
+    if(nav.dataset.page && nav.dataset.page!==String(page) && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const direction=page>Number(nav.dataset.page)?1:-1;
+      [...visible].slice(0,6).forEach((item,i)=>item.animate([
+        {opacity:.55,transform:'perspective(720px) rotateX('+direction*7+'deg) translateY('+direction*6+'px)'},
+        {opacity:1,transform:'none'}
+      ],{duration:260,delay:i*24,easing:'ease-out'}));
+    }
+    nav.dataset.page=page;
   }
-  const enhance = () => {
-    labelFilters();
-    for (const grid of root.querySelectorAll('[data-page-grid]')) {
-      if(states.has(grid)) continue;
-      const cards = [...grid.children];
-      if(!cards.length) continue;
-      const controls = document.createElement('div');
-      controls.className='list-controls grid-pages';
-      controls.innerHTML='<label>Search <input type="search"></label><label>Cards per page <select><option>6</option><option selected>12</option><option>24</option></select></label><button type="button">Previous</button><output aria-live="polite"></output><button type="button">Next</button>';
-      let page=1;
-      const [previous,next]=controls.querySelectorAll('button');
-      const search=controls.querySelector('input');
-      if(grid.previousElementSibling?.querySelector('.input-wrap input')) search.closest('label').hidden=true;
-      function draw(){
-        const size=Number(controls.querySelector('select').value);
-        const matches=cards.filter(card=>card.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
-        const pages=Math.max(1,Math.ceil(matches.length/size));
-        page=Math.min(page,pages);
-        const visible=new Set(matches.slice((page-1)*size,page*size));
-        cards.forEach(card=>card.hidden=!visible.has(card));
-        previous.disabled=page===1;next.disabled=page===pages;
-        controls.querySelector('output').textContent=`${matches.length} results · ${page}/${pages}`;
-      }
-      controls.oninput=()=>{page=1;draw();};
-      previous.onclick=()=>{page--;draw();};
-      next.onclick=()=>{page++;draw();};
-      states.set(grid,controls);
-      grid.after(controls);
-      draw();
-    }
-    for (const body of root.querySelectorAll('table tbody')) {
-      const table = body.closest('table');
-      const wrapper = table.closest('.table-scroll');
-      if(wrapper&&!wrapper.hasAttribute('tabindex'))wrapper.tabIndex=0;
-      if (!wrapper || states.has(table) || wrapper.closest('.table-card')?.querySelector('.pagination:not(.shared-pagination)')) continue;
-      const rows = [...body.rows].filter(row => !row.querySelector('[colspan]'));
+  nav.onclick=e=>{
+    const target=e.target.closest('button');
+    if(!target||target.disabled)return;
+    draw(target.dataset.page?Number(target.dataset.page):page+Number(target.dataset.step));
+    if(target.disabled)numbers.querySelector('.active')?.focus({preventScroll:true});
+  };
+  limit.onchange=()=>{pageSizes.set(key,limit.value);draw()};
+  draw();
+  return ()=>draw();
+}
 
-      const controls = document.createElement('div');
-      controls.className = 'list-controls';
-      const columns = [...(table.tHead?.rows[0]?.cells || [])];
-      controls.innerHTML = '<label>Search rows <input type="search"></label><label>Filter column <select></select></label><label>Filter value <select></select></label><label>Rows <select><option>5</option><option selected>10</option><option>20</option><option>50</option></select></label><button type="button">Previous</button><output aria-live="polite"></output><button type="button">Next</button>';
-      const [column, value, size] = controls.querySelectorAll('select');
-      column.add(new Option('All columns', ''));
-      columns.forEach((heading, index) => {
-        if (heading.textContent.trim()) column.add(new Option(heading.textContent.trim(), index));
-      });
-      const search = controls.querySelector('input');
-      const query = new URLSearchParams(location.hash.split('?')[1]).get('q');
-      if(query) search.value=query;
-      const toolbar = wrapper.closest('.table-card')?.querySelector('.table-toolbar');
-      if (!query && toolbar?.querySelector('.input-wrap input')) search.closest('label').hidden = true;
-      const [previous, next] = controls.querySelectorAll('button');
-      const cellValue = cell => !cell ? '' : cell.querySelector('select, input')?.value ?? cell.textContent.trim();
-      let page = 1;
-      function draw() {
-        const query = search.value.trim().toLowerCase();
-        const matches = rows.filter(row => {
-          const cells = [...row.cells].map(cellValue);
-          return cells.join(' ').toLowerCase().includes(query) &&
-            (!value.value || cells[Number(column.value)] === value.value);
-        });
-        const limit = Number(size.value);
-        const pages = Math.max(1, Math.ceil(matches.length / limit));
-        page = Math.min(page, pages);
-        const visible = new Set(matches.slice((page - 1) * limit, page * limit));
-        rows.forEach(row => row.hidden = !visible.has(row));
-        previous.disabled = page === 1;
-        next.disabled = page === pages;
-        pagination.querySelector('output').textContent = `${matches.length} results · ${page}/${pages}`;
+export function enhanceLists(root){
+  const seen=new WeakSet();
+  function enhance(){
+    for(const grid of root.querySelectorAll('[data-page-grid]')){
+      if(seen.has(grid))continue;
+      const cards=[...grid.children];
+      if(!cards.length)continue;
+      seen.add(grid);
+      const search=document.createElement('input');
+      search.type='search';
+      if(!grid.previousElementSibling?.querySelector('.input-wrap input')){
+        const controls=document.createElement('div');
+        controls.className='list-controls grid-search';
+        const label=document.createElement('label');
+        label.append('Search cards',search);
+        controls.append(label);grid.before(controls);
       }
-      column.onchange = () => {
-        value.replaceChildren(new Option('All values', ''));
-        value.disabled = !column.value;
-        if (column.value) {
-          const options = new Set(rows.map(row => cellValue(row.cells[Number(column.value)])));
-          [...options].sort().forEach(option => { if (option) value.add(new Option(option, option)); });
-        }
-        page = 1;
-        draw();
-      };
-      controls.oninput = () => { page = 1; draw(); };
-      previous.onclick = () => { page--; draw(); };
-      next.onclick = () => { page++; draw(); };
-      states.set(table, controls);
+      search.oninput=createPager(grid,true,cards,card=>card.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));
+    }
+    for(const body of root.querySelectorAll('table tbody')){
+      const table=body.closest('table'),wrapper=table.closest('.table-scroll');
+      if(!wrapper||seen.has(table))continue;
+      seen.add(table);
+      if(!wrapper.hasAttribute('tabindex'))wrapper.tabIndex=0;
+      const rows=[...body.rows].filter(row=>!row.querySelector('[colspan]'));
+      const controls=document.createElement('div');
+      controls.className='list-controls list-filters';
+      controls.innerHTML='<label>Search rows<input type="search"></label><label>Filter column<select></select></label><label>Filter value<select></select></label>';
+      const [column,value]=controls.querySelectorAll('select');
+      column.add(new Option('All columns',''));
+      [...(table.tHead?.rows[0]?.cells||[])].forEach((heading,index)=>{
+        if(heading.textContent.trim())column.add(new Option(heading.textContent.trim(),index));
+      });
+      const search=controls.querySelector('input');
+      const query=new URLSearchParams(location.hash.split('?')[1]).get('q');
+      if(query)search.value=query;
+      if(!query&&wrapper.closest('.table-card')?.querySelector('.table-toolbar .input-wrap input'))search.closest('label').hidden=true;
+      const cellValue=cell=>cell?.querySelector('select, input')?.value??cell?.textContent.trim()??'';
       wrapper.before(controls);
-      const pagination = document.createElement('div');
-      pagination.className = 'list-controls shared-pagination';
-      pagination.append(previous,controls.querySelector('output'),next);
-      wrapper.after(pagination);
+      const reset=createPager(wrapper,false,rows,row=>{
+        const cells=[...row.cells].map(cellValue);
+        return cells.join(' ').toLowerCase().includes(search.value.trim().toLowerCase())&&
+          (!value.value||cells[Number(column.value)]===value.value);
+      });
+      column.onchange=()=>{
+        value.replaceChildren(new Option('All values',''));
+        value.disabled=!column.value;
+        if(column.value){
+          const options=new Set(rows.map(row=>cellValue(row.cells[Number(column.value)])));
+          [...options].sort().forEach(option=>{if(option)value.add(new Option(option,option))});
+        }
+        reset();
+      };
+      search.oninput=reset;
+      value.onchange=reset;
       column.onchange();
     }
-  };
-  new MutationObserver(enhance).observe(root, {childList: true, subtree: true});
+  }
+  new MutationObserver(records=>{
+    if(records.some(record=>[...record.addedNodes].some(n=>n.nodeType===1&&
+      (n.matches('table,tbody,[data-page-grid]')||n.querySelector('table,[data-page-grid]')))))enhance();
+  }).observe(root,{childList:true,subtree:true});
   enhance();
 }

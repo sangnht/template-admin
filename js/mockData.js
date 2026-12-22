@@ -1,69 +1,69 @@
 import {addDemoScenarios} from './demoData.js';
 const seed={
  contacts:[
-  {id:'c1',name:'Minh Anh Tran',email:'minhanh@bright.vn',phone:'+84 908 221 440',companyId:'co1',role:'Marketing Director',status:'Hot Lead',source:'Referral',owner:'Linh Nguyen',created:'2026-11-28',notes:['Interested in Q1 campaign package.','Prefers email in the afternoon.']},
+  {id:'c1',name:'Minh Anh Tran',email:'minhanh@bright.vn',phone:'+84 908 221 440',companyId:'co1',role:'Marketing Director',status:'Hot Lead',source:'Referral',owner:'Sang Nguyen',created:'2026-11-28',notes:['Interested in Q1 campaign package.','Prefers email in the afternoon.']},
   {id:'c2',name:'Quang Huy Pham',email:'huy@vinasoy.com.vn',phone:'+84 903 445 188',companyId:'co2',role:'Head of Growth',status:'Customer',source:'Website',owner:'Bao Tran',created:'2026-10-12',notes:['Renewal conversation in January.']},
-  {id:'c3',name:'Thao Nguyen',email:'thao@anphat.com.vn',phone:'+84 917 032 610',companyId:'co3',role:'Procurement Lead',status:'Warm',source:'LinkedIn',owner:'Linh Nguyen',created:'2026-11-21',notes:[]},
+  {id:'c3',name:'Thao Nguyen',email:'thao@anphat.com.vn',phone:'+84 917 032 610',companyId:'co3',role:'Procurement Lead',status:'Warm',source:'LinkedIn',owner:'Sang Nguyen',created:'2026-11-21',notes:[]},
   {id:'c4',name:'Duc Minh Le',email:'minh.le@fpt.com',phone:'+84 909 481 327',companyId:'co4',role:'Digital Strategy',status:'Hot Lead',source:'Event',owner:'Khoa Le',created:'2026-12-02',notes:['Met at Vietnam Martech Summit.']},
   {id:'c5',name:'Bao Chau Vo',email:'chau@coolmate.me',phone:'+84 936 700 220',companyId:'co5',role:'E-commerce Manager',status:'Warm',source:'Social',owner:'Bao Tran',created:'2026-11-11',notes:[]},
-  {id:'c6',name:'Hoang Nam Bui',email:'nam@techcombank.com.vn',phone:'+84 988 556 091',companyId:'co6',role:'Product Owner',status:'Cold',source:'Ads',owner:'Linh Nguyen',created:'2026-09-06',notes:[]},
+  {id:'c6',name:'Hoang Nam Bui',email:'nam@techcombank.com.vn',phone:'+84 988 556 091',companyId:'co6',role:'Product Owner',status:'Cold',source:'Ads',owner:'Sang Nguyen',created:'2026-09-06',notes:[]},
   {id:'c7',name:'My Linh Dang',email:'linh@shopee.vn',phone:'+84 905 610 887',companyId:'co7',role:'Partnership Manager',status:'Customer',source:'Referral',owner:'Khoa Le',created:'2026-08-16',notes:['Happy with current service.']},
   {id:'c8',name:'Tien Dat Nguyen',email:'dat@vinamilk.com.vn',phone:'+84 916 244 007',companyId:'co8',role:'Brand Manager',status:'Hot Lead',source:'Website',owner:'Bao Tran',created:'2026-12-01',notes:[]},
-  {id:'c9',name:'Khanh Vy Phan',email:'vy@thecoffeehouse.vn',phone:'+84 933 421 750',companyId:'co9',role:'Customer Experience',status:'Warm',source:'Event',owner:'Linh Nguyen',created:'2026-11-02',notes:[]},
+  {id:'c9',name:'Khanh Vy Phan',email:'vy@thecoffeehouse.vn',phone:'+84 933 421 750',companyId:'co9',role:'Customer Experience',status:'Warm',source:'Event',owner:'Sang Nguyen',created:'2026-11-02',notes:[]},
   {id:'c10',name:'Thanh Tung Do',email:'tung@viettel.com.vn',phone:'+84 982 315 492',companyId:'co10',role:'Solutions Architect',status:'Cold',source:'LinkedIn',owner:'Khoa Le',created:'2026-10-24',notes:[]},
   {id:'c11',name:'Ngoc Ha Ho',email:'ha@vnexpress.net',phone:'+84 904 775 221',companyId:'co11',role:'Commercial Lead',status:'Warm',source:'Referral',owner:'Bao Tran',created:'2026-11-08',notes:[]},
-  {id:'c12',name:'Gia Bao Truong',email:'bao@tiki.vn',phone:'+84 939 166 943',companyId:'co12',role:'Seller Experience',status:'Hot Lead',source:'Ads',owner:'Linh Nguyen',created:'2026-12-03',notes:[]},
+  {id:'c12',name:'Gia Bao Truong',email:'bao@tiki.vn',phone:'+84 939 166 943',companyId:'co12',role:'Seller Experience',status:'Hot Lead',source:'Ads',owner:'Sang Nguyen',created:'2026-12-03',notes:[]},
   {id:'c13',name:'Kim Ngan Pham',email:'ngan@masan.com',phone:'+84 913 885 106',companyId:'co13',role:'Commercial Director',status:'Customer',source:'Website',owner:'Khoa Le',created:'2026-07-29',notes:[]},
   {id:'c14',name:'Trung Kien Vu',email:'kien@vnpt.vn',phone:'+84 978 552 612',companyId:'co14',role:'IT Manager',status:'Cold',source:'Social',owner:'Bao Tran',created:'2026-10-04',notes:[]},
-  {id:'c15',name:'Phuong Thao Ly',email:'thao.ly@grab.com',phone:'+84 912 403 288',companyId:'co15',role:'Regional Marketing',status:'Warm',source:'Referral',owner:'Linh Nguyen',created:'2026-11-18',notes:[]},
+  {id:'c15',name:'Phuong Thao Ly',email:'thao.ly@grab.com',phone:'+84 912 403 288',companyId:'co15',role:'Regional Marketing',status:'Warm',source:'Referral',owner:'Sang Nguyen',created:'2026-11-18',notes:[]},
   {id:'c16',name:'Hoai Thu Le',email:'thu@baemin.vn',phone:'+84 938 521 008',companyId:'co16',role:'Partnerships',status:'Hot Lead',source:'Event',owner:'Bao Tran',created:'2026-12-06',notes:[]},
   {id:'c17',name:'Anh Khoa Nguyen',email:'khoa@vng.com.vn',phone:'+84 903 184 501',companyId:'co17',role:'Business Development',status:'Warm',source:'LinkedIn',owner:'Khoa Le',created:'2026-11-29',notes:[]},
-  {id:'c18',name:'Nhu Quynh Mai',email:'quynh@lotte.vn',phone:'+84 918 221 795',companyId:'co18',role:'Loyalty Manager',status:'Cold',source:'Ads',owner:'Linh Nguyen',created:'2026-10-15',notes:[]}
+  {id:'c18',name:'Nhu Quynh Mai',email:'quynh@lotte.vn',phone:'+84 918 221 795',companyId:'co18',role:'Loyalty Manager',status:'Cold',source:'Ads',owner:'Sang Nguyen',created:'2026-10-15',notes:[]}
  ],
  companies:[
   ['co1','Bright Media','Digital marketing',86,'#f3b69f','#80422b'],['co2','Vinasoy','Food & beverage',1250,'#bad7a7','#31593c'],['co3','An Phat Holdings','Manufacturing',4300,'#c6c4f4','#4f4a8b'],['co4','FPT Corporation','Technology',42000,'#f5d887','#715821'],['co5','Coolmate','E-commerce',210,'#a9dbd5','#28635d'],['co6','Techcombank','Banking',11000,'#f0b2bc','#873a4a'],['co7','Shopee Vietnam','E-commerce',3500,'#f7bf9d','#8b4a27'],['co8','Vinamilk','Food & beverage',10500,'#b5cfef','#315984'],['co9','The Coffee House','Hospitality',1200,'#e8c3a1','#714b2e'],['co10','Viettel Group','Telecom',50000,'#e8a3a3','#823839'],['co11','VnExpress','Media',850,'#c5d9f3','#3b5b86'],['co12','Tiki','E-commerce',1700,'#b8dba5','#416037'],['co13','Masan Group','Retail',32000,'#ead2a3','#70562b'],['co14','VNPT','Telecom',24000,'#b6d4e7','#345b76'],['co15','Grab Vietnam','Technology',1400,'#b6dfa9','#3d7137'],['co16','BAEMIN Vietnam','Food delivery',620,'#f1b3c1','#854158'],['co17','VNG Corporation','Technology',3200,'#a8cedc','#3b6575'],['co18','Lotte Vietnam','Retail',7400,'#e3c3d7','#724c68']
  ].map(([id,name,industry,employees,color,text])=>({id,name,industry,employees,color,text})),
  deals:[
-  {id:'d1',name:'Q1 Brand Refresh',companyId:'co1',contactId:'c1',value:42000,stage:'Lead In',probability:15,owner:'Linh Nguyen',closeDate:'2027-01-25'},
+  {id:'d1',name:'Q1 Brand Refresh',companyId:'co1',contactId:'c1',value:42000,stage:'Lead In',probability:15,owner:'Sang Nguyen',closeDate:'2027-01-25'},
   {id:'d2',name:'Growth Analytics Suite',companyId:'co2',contactId:'c2',value:68000,stage:'Contact Made',probability:30,owner:'Bao Tran',closeDate:'2027-02-08'},
-  {id:'d3',name:'Supply Chain Portal',companyId:'co3',contactId:'c3',value:95000,stage:'Proposal Sent',probability:55,owner:'Linh Nguyen',closeDate:'2027-02-14'},
+  {id:'d3',name:'Supply Chain Portal',companyId:'co3',contactId:'c3',value:95000,stage:'Proposal Sent',probability:55,owner:'Sang Nguyen',closeDate:'2027-02-14'},
   {id:'d4',name:'Customer Data Platform',companyId:'co4',contactId:'c4',value:125000,stage:'Negotiation',probability:78,owner:'Khoa Le',closeDate:'2027-01-30'},
   {id:'d5',name:'Commerce Experience',companyId:'co5',contactId:'c5',value:38500,stage:'Lead In',probability:20,owner:'Bao Tran',closeDate:'2027-03-02'},
-  {id:'d6',name:'Digital Banking CRM',companyId:'co6',contactId:'c6',value:112000,stage:'Contact Made',probability:32,owner:'Linh Nguyen',closeDate:'2027-03-12'},
+  {id:'d6',name:'Digital Banking CRM',companyId:'co6',contactId:'c6',value:112000,stage:'Contact Made',probability:32,owner:'Sang Nguyen',closeDate:'2027-03-12'},
   {id:'d7',name:'Partner Rewards Hub',companyId:'co7',contactId:'c7',value:74000,stage:'Closed Won',probability:100,owner:'Khoa Le',closeDate:'2026-12-04'},
   {id:'d8',name:'Retail Loyalty Pilot',companyId:'co8',contactId:'c8',value:51000,stage:'Proposal Sent',probability:60,owner:'Bao Tran',closeDate:'2027-02-18'},
-  {id:'d9',name:'Guest Feedback Program',companyId:'co9',contactId:'c9',value:28500,stage:'Lead In',probability:18,owner:'Linh Nguyen',closeDate:'2027-02-28'},
+  {id:'d9',name:'Guest Feedback Program',companyId:'co9',contactId:'c9',value:28500,stage:'Lead In',probability:18,owner:'Sang Nguyen',closeDate:'2027-02-28'},
   {id:'d10',name:'5G Customer Insights',companyId:'co10',contactId:'c10',value:178000,stage:'Negotiation',probability:82,owner:'Khoa Le',closeDate:'2027-01-19'},
   {id:'d11',name:'Publisher Revenue Suite',companyId:'co11',contactId:'c11',value:46000,stage:'Contact Made',probability:35,owner:'Bao Tran',closeDate:'2027-02-11'},
-  {id:'d12',name:'Seller Success Platform',companyId:'co12',contactId:'c12',value:83000,stage:'Proposal Sent',probability:57,owner:'Linh Nguyen',closeDate:'2027-02-21'},
+  {id:'d12',name:'Seller Success Platform',companyId:'co12',contactId:'c12',value:83000,stage:'Proposal Sent',probability:57,owner:'Sang Nguyen',closeDate:'2027-02-21'},
   {id:'d13',name:'Consumer Insight Cloud',companyId:'co13',contactId:'c13',value:134000,stage:'Closed Won',probability:100,owner:'Khoa Le',closeDate:'2026-11-26'},
   {id:'d14',name:'Network Service Desk',companyId:'co14',contactId:'c14',value:59000,stage:'Lead In',probability:12,owner:'Bao Tran',closeDate:'2027-03-22'},
-  {id:'d15',name:'Regional Brand Studio',companyId:'co15',contactId:'c15',value:72000,stage:'Negotiation',probability:76,owner:'Linh Nguyen',closeDate:'2027-01-22'},
+  {id:'d15',name:'Regional Brand Studio',companyId:'co15',contactId:'c15',value:72000,stage:'Negotiation',probability:76,owner:'Sang Nguyen',closeDate:'2027-01-22'},
   {id:'d16',name:'Merchant Partner Portal',companyId:'co16',contactId:'c16',value:44500,stage:'Contact Made',probability:30,owner:'Bao Tran',closeDate:'2027-02-26'},
   {id:'d17',name:'Digital Product Launch',companyId:'co17',contactId:'c17',value:96000,stage:'Proposal Sent',probability:53,owner:'Khoa Le',closeDate:'2027-02-05'},
-  {id:'d18',name:'Customer Club Refresh',companyId:'co18',contactId:'c18',value:61000,stage:'Lead In',probability:17,owner:'Linh Nguyen',closeDate:'2027-03-14'}
+  {id:'d18',name:'Customer Club Refresh',companyId:'co18',contactId:'c18',value:61000,stage:'Lead In',probability:17,owner:'Sang Nguyen',closeDate:'2027-03-14'}
  ],
  tasks:[
-  {id:'t1',title:'Send revised proposal to FPT',type:'Email',contactId:'c4',due:today(),time:'09:30',done:false,owner:'Linh Nguyen'},
-  {id:'t2',title:'Discovery call with Bright Media',type:'Call',contactId:'c1',due:today(),time:'11:00',done:false,owner:'Linh Nguyen'},
+  {id:'t1',title:'Send revised proposal to FPT',type:'Email',contactId:'c4',due:today(),time:'09:30',done:false,owner:'Sang Nguyen'},
+  {id:'t2',title:'Discovery call with Bright Media',type:'Call',contactId:'c1',due:today(),time:'11:00',done:false,owner:'Sang Nguyen'},
   {id:'t3',title:'Review Vinasoy renewal scope',type:'Meeting',contactId:'c2',due:today(),time:'14:00',done:false,owner:'Bao Tran'},
   {id:'t4',title:'Share onboarding checklist',type:'Email',contactId:'c5',due:today(),time:'16:30',done:true,owner:'Bao Tran'},
   {id:'t5',title:'Follow up Techcombank proposal',type:'Call',contactId:'c6',due:'2026-12-14',time:'15:00',done:false,owner:'Khoa Le'},
   {id:'t6',title:'Prepare Vinamilk loyalty demo',type:'Meeting',contactId:'c8',due:'2026-12-17',time:'10:30',done:false,owner:'Bao Tran'},
-  {id:'t7',title:'Send Coffee House case study',type:'Email',contactId:'c9',due:'2026-12-17',time:'13:00',done:false,owner:'Linh Nguyen'},
+  {id:'t7',title:'Send Coffee House case study',type:'Email',contactId:'c9',due:'2026-12-17',time:'13:00',done:false,owner:'Sang Nguyen'},
   {id:'t8',title:'Update Viettel opportunity notes',type:'Call',contactId:'c10',due:'2026-12-18',time:'09:00',done:false,owner:'Khoa Le'},
   {id:'t9',title:'Confirm Masan workshop agenda',type:'Meeting',contactId:'c13',due:'2026-12-11',time:'10:00',done:true,owner:'Khoa Le'},
-  {id:'t10',title:'Share Tiki pricing options',type:'Email',contactId:'c12',due:'2026-12-15',time:'16:00',done:false,owner:'Linh Nguyen'},
-  {id:'t11',title:'Call Grab regional marketing',type:'Call',contactId:'c15',due:'2026-12-19',time:'11:30',done:false,owner:'Linh Nguyen'},
+  {id:'t10',title:'Share Tiki pricing options',type:'Email',contactId:'c12',due:'2026-12-15',time:'16:00',done:false,owner:'Sang Nguyen'},
+  {id:'t11',title:'Call Grab regional marketing',type:'Call',contactId:'c15',due:'2026-12-19',time:'11:30',done:false,owner:'Sang Nguyen'},
   {id:'t12',title:'Send BAEMIN partnership deck',type:'Email',contactId:'c16',due:'2026-12-16',time:'15:30',done:false,owner:'Bao Tran'}
  ],
  tickets:[
   {id:'s1',subject:'Unable to export monthly report',contactId:'c2',priority:'High',status:'Open',created:'2026-12-15',assignee:'Bao Tran'},
-  {id:'s2',subject:'Invite link expired for new teammate',contactId:'c5',priority:'Medium',status:'In Progress',created:'2026-12-14',assignee:'Linh Nguyen'},
+  {id:'s2',subject:'Invite link expired for new teammate',contactId:'c5',priority:'Medium',status:'In Progress',created:'2026-12-14',assignee:'Sang Nguyen'},
   {id:'s3',subject:'Dashboard takes a long time to load',contactId:'c7',priority:'Urgent',status:'Open',created:'2026-12-15',assignee:'Khoa Le'},
   {id:'s4',subject:'Need help updating billing details',contactId:'c13',priority:'Low',status:'Resolved',created:'2026-12-12',assignee:'Bao Tran'},
   {id:'s5',subject:'Contact import shows duplicate rows',contactId:'c8',priority:'High',status:'In Progress',created:'2026-12-13',assignee:'Khoa Le'},
-  {id:'s6',subject:'Request for custom pipeline field',contactId:'c11',priority:'Medium',status:'Open',created:'2026-12-11',assignee:'Linh Nguyen'}
+  {id:'s6',subject:'Request for custom pipeline field',contactId:'c11',priority:'Medium',status:'Open',created:'2026-12-11',assignee:'Sang Nguyen'}
  ],
  products:[
   {id:'p1',name:'Everyday Tee',sku:'CM-TEE-001',category:'Apparel',price:329000,stock:248,status:'Active',color:'#e9c9b5'},
@@ -113,10 +113,10 @@ const seed={
  ],
  articles:[
   {id:'bl1',title:'A little ritual for better mornings',author:'Mai Phuong',category:'Lifestyle',status:'Published',views:2840,updated:'2026-12-14',excerpt:'Small rituals, thoughtfully made. A softer start to the day begins here.'},
-  {id:'bl2',title:'Meet the makers: Saigon ceramic studio',author:'Linh Nguyen',category:'Behind the brand',status:'Published',views:1964,updated:'2026-12-11',excerpt:'The hands, stories and small details behind our favorite handmade collection.'},
+  {id:'bl2',title:'Meet the makers: Saigon ceramic studio',author:'Sang Nguyen',category:'Behind the brand',status:'Published',views:1964,updated:'2026-12-11',excerpt:'The hands, stories and small details behind our favorite handmade collection.'},
   {id:'bl3',title:'The thoughtful gift guide',author:'Mai Phuong',category:'Gift guides',status:'Scheduled',views:0,updated:'2026-12-20',excerpt:'A guide to choosing gifts that feel personal, useful and made to last.'},
   {id:'bl4',title:'How to care for your linen essentials',author:'An Tran',category:'Care guide',status:'Draft',views:0,updated:'2026-12-09',excerpt:'Simple care notes to help your favorite pieces stay with you longer.'},
-  {id:'bl5',title:'New season, familiar comforts',author:'Linh Nguyen',category:'Product stories',status:'Published',views:1230,updated:'2026-12-04',excerpt:'Meet the textures and small-batch makers in the latest seasonal edit.'}
+  {id:'bl5',title:'New season, familiar comforts',author:'Sang Nguyen',category:'Product stories',status:'Published',views:1230,updated:'2026-12-04',excerpt:'Meet the textures and small-batch makers in the latest seasonal edit.'}
  ],
  transactions:[
   {id:'TXN-7815',orderId:'ORD-2418',contactId:'c5',amount:1548000,method:'MoMo',status:'Captured',date:'2026-12-16',reference:'MOMO-8B43D2'},
@@ -130,7 +130,7 @@ const seed={
  ],
  warehouses:[
   {id:'wh1',name:'Nova Fulfillment · HCMC',code:'HCM-01',city:'Ho Chi Minh City',manager:'Bao Tran',capacity:5000},
-  {id:'wh2',name:'Nova North Hub · Hanoi',code:'HAN-01',city:'Hanoi',manager:'Linh Nguyen',capacity:3200},
+  {id:'wh2',name:'Nova North Hub · Hanoi',code:'HAN-01',city:'Hanoi',manager:'Sang Nguyen',capacity:3200},
   {id:'wh3',name:'Central Dispatch · Da Nang',code:'DAD-01',city:'Da Nang',manager:'Khoa Le',capacity:1800}
  ],
  inventory:[
@@ -152,7 +152,7 @@ const seed={
   {id:'em4',name:'December gifting guide',subject:'Find something they will love',type:'Campaign',status:'Draft',sent:0,openRate:0,clickRate:0}
  ],
  userRoles:[
-  {id:'u1',name:'Linh Nguyen',email:'linh@novastudio.vn',role:'Admin',team:'Leadership',status:'Active',lastActive:'Now'},
+  {id:'u1',name:'Sang Nguyen',email:'sang@novastudio.vn',role:'Admin',team:'Leadership',status:'Active',lastActive:'Now'},
   {id:'u2',name:'Bao Tran',email:'bao@novastudio.vn',role:'Store manager',team:'Operations',status:'Active',lastActive:'12 min ago'},
   {id:'u3',name:'Khoa Le',email:'khoa@novastudio.vn',role:'Sales manager',team:'Sales',status:'Active',lastActive:'1 hour ago'},
   {id:'u4',name:'Mai Phuong',email:'phuong@novastudio.vn',role:'Marketing',team:'Marketing',status:'Active',lastActive:'Yesterday'},
@@ -195,6 +195,21 @@ const storeKey = activeWorkspace.id === originalId ? legacyKey : `sprout-crm-wor
 const saved = readStorage(storeKey);
 const db = {...structuredClone(seed), ...(saved?.contacts ? saved : {})};
 addDemoScenarios(db,today,activeWorkspace.id);
+// Migrate seeded identity references on first load of each saved workspace.
+if(saved && !db.sangIdentityMigrated){
+  const oldName='Linh Nguyen';
+  for(const entry of [db.profile,db.userRoles?.find(member=>member.id==='u1')]){
+    if(entry?.name!==oldName)continue;
+    entry.name='Sang Nguyen';
+    if(entry.email==='linh@novastudio.vn')entry.email='sang@novastudio.vn';
+  }
+  for(const rows of [db.contacts,db.deals,db.tasks,db.tickets,db.articles,db.warehouses]){
+    for(const row of rows||[])for(const key of ['owner','author','assignee','manager']){
+      if(row[key]===oldName)row[key]='Sang Nguyen';
+    }
+  }
+}
+db.sangIdentityMigrated=true;
 function saveData() {
   try {
     localStorage.setItem('sprout-workspace-directory',JSON.stringify(workspaces));

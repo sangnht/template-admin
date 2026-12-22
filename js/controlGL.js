@@ -251,8 +251,8 @@ function mount(painter){
     if(control)show(control,e.type==='click');
     if(e.type==='click' && control?.matches(pager) && !control.disabled && !reduced.matches){
       const table=control.closest('.table-card');
-      const current=table?.querySelector('.pagination-buttons .active');
-      const back=bound.get(control)?.name==='prev'||Number(control.dataset.page)<Number(current?.dataset.page);
+      const current=control.closest('.pager')?.querySelector('[aria-current=page]');
+      const back=control.dataset.step==='-1'||Number(control.dataset.page)<Number(current?.dataset.page);
       const list=control.closest('.shared-pagination')?.previousElementSibling;
       const grid=control.closest('.grid-pages')?.previousElementSibling;
       requestAnimationFrame(()=>{

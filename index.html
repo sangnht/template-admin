@@ -13,6 +13,7 @@
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['DM Sans','sans-serif'],display:['Manrope','sans-serif']},colors:{ink:'#18251f',mint:'#dff6e9',leaf:'#28784e',cream:'#f7f7f2'}}}};</script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/templates.css">
+  <link rel="stylesheet" href="css/interface.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
@@ -33,19 +34,19 @@
       <div class="sidebar-scroll">
 <nav class="primary-nav"><a href="#/dashboard" data-route="dashboard"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
 <a href="#/reports" data-route="reports"><i data-lucide="chart-no-axes-combined"></i><span>Reports</span></a>
-</nav><details class="sidebar-group"><summary><i data-lucide="layout-grid"></i><span>Teams</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/sales-team" data-route="sales-team"><i data-lucide="circle"></i><span>Sales</span></a>
+</nav><details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="layout-grid"></i><span>Teams</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/sales-team" data-route="sales-team"><i data-lucide="circle"></i><span>Sales</span></a>
 <a href="#/support-team" data-route="support-team"><i data-lucide="circle"></i><span>Support</span></a>
 <a href="#/analytics-team" data-route="analytics-team"><i data-lucide="circle"></i><span>Analytics</span></a>
 <a href="#/management-team" data-route="management-team"><i data-lucide="circle"></i><span>Management</span></a>
 <a href="#/operations-team" data-route="operations-team"><i data-lucide="circle"></i><span>Operations</span></a>
 <a href="#/marketing-team" data-route="marketing-team"><i data-lucide="circle"></i><span>Marketing</span></a>
-</nav></details><details class="sidebar-group"><summary><i data-lucide="shopping-bag"></i><span>Orders & payments</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/orders" data-route="orders"><i data-lucide="package-check"></i><span>Orders</span><span class="nav-count" id="order-count">0</span></a>
+</nav></details><details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="shopping-bag"></i><span>Orders & payments</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/orders" data-route="orders"><i data-lucide="package-check"></i><span>Orders</span><span class="nav-count" id="order-count">0</span></a>
 <a href="#/dispatch" data-route="dispatch"><i data-lucide="truck"></i><span>Order dispatch</span></a>
 <a href="#/returns" data-route="returns"><i data-lucide="package-open"></i><span>Returns</span></a>
 <a href="#/reconciliation" data-route="reconciliation"><i data-lucide="scale"></i><span>Reconciliation</span></a>
 <a href="#/transactions" data-route="transactions"><i data-lucide="credit-card"></i><span>Transactions</span></a>
 </nav></details>
-<details class="sidebar-group"><summary><i data-lucide="boxes"></i><span>Catalog & inventory</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/media" data-route="media"><i data-lucide="image"></i><span>Media library</span></a>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="boxes"></i><span>Catalog & inventory</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/media" data-route="media"><i data-lucide="image"></i><span>Media library</span></a>
 <a href="#/products" data-route="products"><i data-lucide="package"></i><span>Products</span></a>
 <a href="#/product-categories" data-route="product-categories"><i data-lucide="folders"></i><span>Product categories</span></a>
 <a href="#/product-types" data-route="product-types"><i data-lucide="tag"></i><span>Product types</span></a>
@@ -56,11 +57,11 @@
 <a href="#/warehouse-import" data-route="warehouse-import"><i data-lucide="package-plus"></i><span>Warehouse import</span></a>
 <a href="#/warehouse-export" data-route="warehouse-export"><i data-lucide="package-minus"></i><span>Warehouse export</span></a>
 </nav></details>
-<details class="sidebar-group"><summary><i data-lucide="users-round"></i><span>Customers & support</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/customers" data-route="customers"><i data-lucide="users-round"></i><span>Customers</span></a>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="users-round"></i><span>Customers & support</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/customers" data-route="customers"><i data-lucide="users-round"></i><span>Customers</span></a>
 <a href="#/tickets" data-route="tickets"><i data-lucide="life-buoy"></i><span>Support</span><span class="nav-count muted" id="ticket-count">4</span></a>
 <a href="#/tasks" data-route="tasks"><i data-lucide="list-checks"></i><span>Tasks</span><span class="nav-dot"></span></a>
 </nav></details>
-<details class="sidebar-group"><summary><i data-lucide="megaphone"></i><span>Marketing</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/campaigns" data-route="campaigns"><i data-lucide="send"></i><span>Campaigns</span></a>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="megaphone"></i><span>Marketing</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/campaigns" data-route="campaigns"><i data-lucide="send"></i><span>Campaigns</span></a>
 <a href="#/segments" data-route="segments"><i data-lucide="users"></i><span>Segments</span></a>
 <a href="#/email" data-route="email"><i data-lucide="mail"></i><span>Email & contacts</span></a>
 <a href="#/carts" data-route="carts"><i data-lucide="shopping-cart"></i><span>Abandoned carts</span><span class="nav-dot"></span></a>
@@ -70,7 +71,7 @@
 <a href="#/articles" data-route="articles"><i data-lucide="notebook-pen"></i><span>Articles & blog</span></a>
 <a href="#/article-categories" data-route="article-categories"><i data-lucide="notebook-pen"></i><span>Article categories</span></a>
 </nav></details>
-<details class="sidebar-group"><summary><i data-lucide="settings-2"></i><span>Administration</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/workspaces" data-route="workspaces"><i data-lucide="building-2"></i><span>Workspaces</span></a>
+<details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="settings-2"></i><span>Administration</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav"><a href="#/workspaces" data-route="workspaces"><i data-lucide="building-2"></i><span>Workspaces</span></a>
 <a href="#/users" data-route="users"><i data-lucide="users-round"></i><span>Users & permissions</span></a>
 <a href="#/integrations" data-route="integrations"><i data-lucide="plug"></i><span>Integrations</span></a>
 <a href="#/settings" data-route="settings"><i data-lucide="settings-2"></i><span>Settings</span></a>
@@ -78,9 +79,9 @@
 <a href="#/ai" data-route="ai"><i data-lucide="sparkles"></i><span>AI studio</span><span class="nav-count ai-count">AI</span></a>
 </nav></details>
       </div>
-      <div class="sidebar-bottom"><div class="mascot-card"><div class="mascot-copy"><b>Hey, Linh! <span>✦</span></b><small>Your team is on a roll.</small></div><div class="mascot" id="mascot"><svg viewBox="0 0 90 94" aria-label="Sprout mascot"><path d="M45 77c-1-15 1-27 0-37" stroke="#28784e" stroke-width="5" stroke-linecap="round"/><path d="M44 55C18 60 13 43 18 31c16 1 27 8 27 24M46 43c0-19 12-29 27-28 3 17-8 29-27 32" fill="#9fe2ae" stroke="#28784e" stroke-width="3" stroke-linejoin="round"/><rect x="21" y="51" width="49" height="38" rx="15" fill="#ffcf70" stroke="#202e26" stroke-width="3"/><circle cx="36" cy="67" r="3.5" class="mascot-eye"/><circle cx="55" cy="67" r="3.5" class="mascot-eye"/><path d="M39 77q7 7 14 0" fill="none" stroke="#202e26" stroke-width="2.5" stroke-linecap="round"/></svg></div></div><div class="profile-row"><div class="avatar avatar-dark">LN</div><div class="profile-copy"><b>Linh Nguyen</b><small>Admin</small></div><button class="icon-button small" id="logout-btn" title="Log out"><i data-lucide="log-out"></i></button></div></div>
+      <div class="sidebar-bottom"><div class="mascot-card"><div class="mascot-copy"><b>Hey, <span id="greeting-name">Sang</span>! <span>✦</span></b><small>Your team is on a roll.</small></div><div class="mascot" id="mascot"><svg viewBox="0 0 90 94" aria-label="Sprout mascot"><path d="M45 77c-1-15 1-27 0-37" stroke="#28784e" stroke-width="5" stroke-linecap="round"/><path d="M44 55C18 60 13 43 18 31c16 1 27 8 27 24M46 43c0-19 12-29 27-28 3 17-8 29-27 32" fill="#9fe2ae" stroke="#28784e" stroke-width="3" stroke-linejoin="round"/><rect x="21" y="51" width="49" height="38" rx="15" fill="#ffcf70" stroke="#202e26" stroke-width="3"/><circle cx="36" cy="67" r="3.5" class="mascot-eye"/><circle cx="55" cy="67" r="3.5" class="mascot-eye"/><path d="M39 77q7 7 14 0" fill="none" stroke="#202e26" stroke-width="2.5" stroke-linecap="round"/></svg></div></div><div class="profile-row"><div class="avatar avatar-dark">SN</div><div class="profile-copy"><b>Sang Nguyen</b><small>Admin</small></div><button class="icon-button small" id="logout-btn" title="Log out"><i data-lucide="log-out"></i></button></div></div>
     </aside>
-    <main class="main-area"><header class="topbar"><button id="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" class="icon-button mobile-only"><i data-lucide="menu"></i></button><div class="breadcrumb"><span>Workspace</span><i data-lucide="chevron-right"></i><b id="breadcrumb-current">Overview</b></div><div class="top-actions"><button class="search-trigger" id="search-open"><i data-lucide="search"></i><span>Search anything...</span><kbd>⌘ K</kbd></button><button class="icon-button notification-button" id="notifications"><i data-lucide="bell"></i><em></em></button><div class="top-avatar avatar avatar-lime">LN</div></div></header><section id="app-content" class="app-content"></section></main>
+    <main class="main-area"><header class="topbar"><button id="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" class="icon-button mobile-only"><i data-lucide="menu"></i></button><div class="breadcrumb"><span>Workspace</span><i data-lucide="chevron-right"></i><b id="breadcrumb-current">Overview</b></div><div class="top-actions"><button class="search-trigger" id="search-open"><i data-lucide="search"></i><span>Search anything...</span><kbd>⌘ K</kbd></button><button class="icon-button notification-button" id="notifications"><i data-lucide="bell"></i><em></em></button><div class="top-avatar avatar avatar-lime">SN</div></div></header><section id="app-content" class="app-content"></section></main>
   </div>
   <div id="search-modal" class="modal-backdrop hidden"><div class="search-modal"><div class="search-input-row"><i data-lucide="search"></i><input id="global-search" placeholder="Search contacts, deals, companies..." autocomplete="off"><kbd>ESC</kbd></div><div class="search-hint">QUICK LINKS</div><div id="search-results"></div></div></div>
   <div id="drawer-backdrop" class="drawer-backdrop"></div><aside id="drawer" class="drawer" role="dialog" aria-modal="true" inert><div id="drawer-content"></div></aside>
