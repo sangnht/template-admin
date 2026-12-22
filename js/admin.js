@@ -1,0 +1,93 @@
+import {db, saveData, uid, workspaces, activeWorkspace} from './mockData.js';
+
+export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent, toast}) {
+  const definitions = {
+    suppliers: ['Suppliers', [['name','Supplier'],['email','Email','email'],['phone','Phone','tel'],['leadTime','Lead time (days)','number']], [['Saigon Craft Supply','orders@example.com','0900000101',4],['Hanoi Packaging','sales@example.com','0900000102',7]]],
+    coupons: ['Coupons', [['name','Code'],['value','Discount (%)','number'],['expires','Expires','date']], [['WELCOME10',10,'2027-12-31']]],
+    'gift-cards': ['Gift cards', [['name','Code'],['value','Balance (VND)','number'],['expires','Expires','date']], [['DEMO-GIFT-500',500000,'2027-12-31']]],
+    'article-categories': ['Article categories', [['name','Category']], []],
+    'product-categories': ['Product categories', [['name','Category']], []],
+    'product-types': ['Product types', [['name','Type']], [['Physical product'],['Digital product'],['Bundle']]],
+    workspaces: ['Workspaces', [['name','Workspace'],['slug','Tenant identifier']], [['Nova Studio','nova-studio']]]
+  };
+  db.catalogAdmin ??= {};
+  for (const [key,[,fields,seed]] of Object.entries(definitions)) {
+    const examples = key === 'article-categories' ? [...new Set(db.articles.map(a => a.category))].map(name => [name])
+      : key === 'product-categories' ? [...new Set(db.products.map(p => p.category))].map(name => [name]) : seed;
+    db.catalogAdmin[key] ??= examples.map(values => ({id:uid(key),active:true,
+      ...Object.fromEntries(fields.map(([id],i) => [id,values[i]]))}));
+  }
+  db.catalogAdmin.workspaces = workspaces;
+  db.profile ??= {name:'Linh Nguyen',email:'linh@novastudio.vn',twoFactor:false};
+  function choices(key,current) {
+    const names = db.catalogAdmin[key].filter(item => item.active).map(item => item.name);
+    if (current && !names.includes(current)) names.push(current);
+    return names.map(name => `<option ${name === current ? 'selected' : ''}>${esc(name)}</option>`).join('');
+  }
+  function render(key) {
+    const [title,fields] = definitions[key];
+    return heading('MANAGEMENT',title,key === 'workspaces' ? 'Workspace metadata preview. Each workspace has its own local demo data.' : '',
+      '<button class="btn btn-primary" id="new-admin-record">Add record</button>') +
+      `<div class="card table-card"><div class="table-scroll"><table><thead><tr>
+      ${fields.map(([,label]) => `<th>${esc(label)}</th>`).join('')}<th>Status</th><th></th></tr></thead><tbody>
+      ${db.catalogAdmin[key].map(row => `<tr>${fields.map(([field]) => `<td>${esc(row[field])}</td>`).join('')}
+      <td>${row.active ? 'Active' : 'Archived'}</td><td><button class="btn btn-soft" data-admin-edit="${esc(row.id)}">Edit</button></td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
+  function bind(key) {
+    const rows = db.catalogAdmin[key];
+    document.querySelector('#new-admin-record').onclick = () => edit(key);
+    document.querySelectorAll('[data-admin-edit]').forEach(button => {
+      button.onclick = () => edit(key,rows.find(row => row.id === button.dataset.adminEdit));
+    });
+  }
+  function edit(key,row) {
+    const [title,fields] = definitions[key];
+    openDrawer(`<div class="drawer-head"><h2>${esc(title)}</h2><button class="btn btn-soft" id="drawer-close">Close</button></div>
+      <form id="admin-record" class="drawer-body">${fields.map(([id,label,type='text']) => `
+      <label class="field">${esc(label)}<input name="${id}" type="${type}" value="${esc(row?.[id] ?? '')}" required
+      ${type === 'number' ? 'min="0" step="1"' : ''} ${key === 'coupons' && id === 'value' ? 'max="100"' : ''}></label>`).join('')}
+      <label class="field">Status<select name="active"><option>Active</option><option ${row?.active === false ? 'selected' : ''}>Archived</option></select></label>
+      <button class="btn btn-primary">Save</button></form>`);
+    document.querySelector('#admin-record').onsubmit = event => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const values = Object.fromEntries(fields.map(([id,,type]) => [id,type === 'number' ? Number(data.get(id)) : data.get(id).trim()]));
+      if (!values.name || db.catalogAdmin[key].some(item => item.id !== row?.id &&
+        item.name.toLowerCase() === values.name.toLowerCase())) return toast('Enter a unique name or code');
+      if (key === 'workspaces' && (!/^[a-z0-9-]+$/.test(values.slug) ||
+        db.catalogAdmin[key].some(item => item.id !== row?.id && item.slug === values.slug))) return toast('Enter a unique tenant identifier using lowercase letters, digits or hyphens');
+      if (key.endsWith('-categories') || key === 'product-types') {
+        const records = key === 'article-categories' ? db.articles : db.products;
+        const field = key === 'product-types' ? 'type' : 'category';
+        if (row && row.name !== values.name) records.filter(record => record[field] === row.name)
+          .forEach(record => {record[field] = values.name;});
+      }
+      const update = {...values,active:data.get('active') === 'Active'};
+      if (key === 'workspaces' && row?.id === activeWorkspace.id && !update.active) return toast('Switch workspace before archiving this one');
+      if (row) Object.assign(row,update);
+      else db.catalogAdmin[key].push({id:uid(key),...update});
+      saveData();closeDrawer();renderCurrent();toast('Record saved');
+    };
+  }
+  function profile() {
+    return heading('ACCOUNT','Profile & security','Personal preferences and two-step verification preview.') +
+      `<form id="account-profile" class="card panel">
+      <label class="field">Full name<input name="name" required value="${esc(db.profile.name)}"></label>
+      <label class="field">Email<input name="email" type="email" required value="${esc(db.profile.email)}"></label>
+      <label><input name="twoFactor" type="checkbox" ${db.profile.twoFactor?'checked':''}> Enable demo two-step sign-in</label>
+      <p class="panel-subtitle">The demo uses code 123456. Production verification requires an identity service.</p>
+      <button class="btn btn-primary">Save profile</button></form>`;
+  }
+  function bindProfile() {
+    document.querySelector('#account-profile').onsubmit = event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      Object.assign(db.profile,{name:form.get('name').trim(),email:form.get('email').trim(),twoFactor:form.has('twoFactor')});
+      saveData();renderCurrent();toast('Profile saved');
+    };
+  }
+  const routes = Object.fromEntries(Object.keys(definitions).map(key => [key,() => render(key)]));
+  const binders = Object.fromEntries(Object.keys(definitions).map(key => [key,() => bind(key)]));
+  return {routes:{...routes,profile},binders:{...binders,profile:bindProfile},choices};
+}
