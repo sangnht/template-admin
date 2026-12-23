@@ -1,5 +1,6 @@
 import {signAs} from './access.js';
 import {syncAuthArt} from './authArt.js';
+import {track} from './telemetry.js';
 import {authStyle} from './authScenes3d.js';
 import {db,saveData,uid} from './mockData.js';
 
@@ -100,7 +101,7 @@ export function publicPages({esc,toast}) {
         event.currentTarget.elements.code.focus();
         return;
       }
-      chapter('story-scan');signAs(member);location.hash='#/dashboard';
+      chapter('story-scan');track('signed_in',{two_step:true});signAs(member);location.hash='#/dashboard';
     };
   }
   async function verifier(password,salt){
@@ -116,7 +117,7 @@ export function publicPages({esc,toast}) {
   function enter(member){
     if(member.status!=='Active')return toast('Inactive account','triangle-alert');
     if(member.id==='u1'?db.profile.twoFactor:member.twoFactor)return verify(member);
-    chapter('story-scan');signAs(member);location.hash='#/dashboard';
+    chapter('story-scan');track('signed_in',{two_step:false});signAs(member);location.hash='#/dashboard';
   }
   function auth(page){
     const signup=page==='signup',forgot=page==='forgot-password',magic=page==='magic-link',signin=page==='signin';
@@ -157,11 +158,12 @@ export function publicPages({esc,toast}) {
         if(member||!data.get('name').trim())return error('Use a unique email and enter your name.');
         const account={id:uid('u'),name:data.get('name').trim(),email:address,role:'Store manager',status:'Active',lastActive:'Never'};
         await changePassword(account,data.get('password'));
-        db.userRoles.push(account);saveData();sessionStorage.setItem('sprout-last-email',address);chapter('story-print');location.hash='#/signin';return;
+        db.userRoles.push(account);saveData();sessionStorage.setItem('sprout-last-email',address);track('signed_up');chapter('story-print');location.hash='#/signin';return;
       }
       if(!member||member.status!=='Active')return error('Choose an active workspace account.');
       if(forgot||magic){
         const expires=Date.now()+600000;
+        track(magic?'magic_link_requested':'password_reset_requested');
         chapter(magic?'story-magic':'story-reissue');
         const preview=frame(`<h1 tabindex="-1">Demo inbox</h1><p>To ${esc(address)} · Valid for 10 minutes</p>
           <button class="btn btn-primary public-submit" id="use-link">${magic?'Open sign-in link':'Set a new password'}</button><a class="public-link" href="#/signin">Back to sign in</a>`,magic?'magic-verify':'account');
@@ -179,6 +181,7 @@ export function publicPages({esc,toast}) {
         return;
       }
       const valid=member.verifier?member.verifier===await verifier(data.get('password'),member.salt):data.get('password')==='Abcd@1234';
+      if(!valid)track('sign_in_failed');
       if(!valid)return error('Incorrect demo password.');
       if(form.isConnected)enter(member);
     }

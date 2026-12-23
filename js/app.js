@@ -1,3 +1,4 @@
+import {startTelemetry} from './telemetry.js';
 import {authStyles,authStyle,setAuthStyle} from './authScenes3d.js';
 import {advanceDashboard,bindAdvance} from './dashboardV3.js';
 import {orderDetails,orderHead,section,amountRow,stockFor} from './orderPanels.js';
@@ -749,6 +750,7 @@ function openSearch(){if(!$('#login-screen').classList.contains('hidden'))return
 const publicUI=publicPages({esc,toast});
 initializeThemes();
 window.SproutLoader.setDark(db.settings.dark);
+startTelemetry();
 $('#copyright-year').textContent=new Date().getFullYear();
 $('#template-picker').addEventListener('change',()=>{
   if(location.hash.split('?')[0]==='#/dashboard')setRoute();
