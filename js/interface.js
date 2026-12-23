@@ -8,7 +8,7 @@ const labels={
 };
 let fieldId=0;
 function floatLabel(control){
-  if(control.closest('.floating,td,.sidebar,.yard-info,.page-size')||
+  if(control.closest('.floating,td,.sidebar,.yard-info,.page-size,.features-tools')||
     control.matches('[type=checkbox],[type=radio],[type=hidden],[type=range],[type=submit],[type=button],[type=color]'))return;
   let host=control.parentElement.closest('.field,.toolbar-field,label');
   const active=document.activeElement===control;

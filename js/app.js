@@ -1,4 +1,5 @@
 import {startTelemetry} from './telemetry.js';
+import {featuresPage,syncMobileNav} from './mobileNav.js';
 import {authStyles,authStyle,setAuthStyle} from './authScenes3d.js';
 import {advanceDashboard,bindAdvance} from './dashboardV3.js';
 import {orderDetails,orderHead,section,amountRow,stockFor} from './orderPanels.js';
@@ -26,6 +27,7 @@ import{countUp,enterCascade,fillBars,mascotMood,celebrate,transitionGrid}from'./
 const $=(s,root=document)=>root.querySelector(s),$$=(s,root=document)=>[...root.querySelectorAll(s)];
 let contactQuery='',contactFilter='All',contactSort='new',chartRefs=[];
 const pageNames=Object.fromEntries($$('.primary-nav a').map(a=>[a.dataset.route,a.querySelector('span').textContent]));
+pageNames.menu='All features';
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const choiceHTML=(key,current)=>availableOptions(key).map(r=>`<option value="${esc(r.id)}" ${r.id===current?'selected':''}>${esc(r.name)}</option>`).join('');
 function dateLabel(date){const d=new Date(`${date}T12:00:00`);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}
@@ -118,10 +120,14 @@ function setRoute(){
   prepareHeading($('#app-content'));access.bindPreview();document.body.classList.toggle('dark',!!db.settings.dark);
   if(allowed){binders[next]?.();admin.binders[next]?.();workspace.binders[next]?.()}
   prepareLists();
+  syncMobileNav({route:next,canOpenRoute,pending:can('orders.read')?db.orders.filter(o=>o.status==='Pending').length:0});
+  // Alternating the animation name replays the screen transition on each navigation.
+  if(next!==shownRoute){$('#app-content').classList.toggle('screen-again');shownRoute=next}
   lucide.createIcons({root:$('#app-content')});
   enterCascade('.enter-item');
   updateCounts();
 }
+let shownRoute='';
 function destroyCharts(){chartRefs.forEach(c=>c.destroy());chartRefs=[]}
 function heading(kicker,title,description,actions=''){return`<div class="page-heading enter-item"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${description}</p></div><div class="heading-actions">${actions}</div></div>`}
 function actionButton(text,icon,action,kind='primary'){return`<button class="btn btn-${kind}" data-action="${action}"><i data-lucide="${icon}"></i>${text}</button>`}
@@ -658,12 +664,16 @@ const library=mediaTools({heading,esc,toast,openDrawer,closeDrawer,renderCurrent
 const workspace=workspacePages({heading,esc,openDrawer,closeDrawer,toast,renderCurrent,exportRows});
 const audit=auditPage({db,esc,heading,openDrawer,exportRows,can});
 startAudit(db,()=>signedAccount()?.name||'Guest',pageNames);
-const renderers={'audit-log':audit.render,...admin.routes,...workspace.routes,dashboard,settings,distribution:workspace.routes.distribution,
+const features=featuresPage({esc,canOpenRoute,initials,account:()=>{
+  const actor=signedAccount(),own=actor.id==='u1'?db.profile:actor;
+  return {name:own.name,email:own.email,role:actor.role};
+}});
+const renderers={menu:features.render,'audit-log':audit.render,...admin.routes,...workspace.routes,dashboard,settings,distribution:workspace.routes.distribution,
   roles:access.roles,accounts:access.accounts,permissions:access.permissions,media:library.media,
   articles,products,campaigns,orders,customers,transactions,payments,'payment-providers':paymentProviders,
   refunds:returns,fulfillment,warehouses:()=>inventory(true),inventory:()=>inventory(false),
   'warehouse-import':()=>movements('Receipt'),'warehouse-export':()=>movements('Issue')};
-const binders={'audit-log':audit.bind,dashboard:initDashboard,settings:bindSettings,accounts:access.bindUsers,roles:access.bindUsers,permissions:access.bindUsers,
+const binders={menu:features.bind,'audit-log':audit.bind,dashboard:initDashboard,settings:bindSettings,accounts:access.bindUsers,roles:access.bindUsers,permissions:access.bindUsers,
   media:library.bindMedia,articles:bindArticles,products:bindProducts,campaigns:bindCampaigns,orders:bindOrders,customers:bindCustomers,
   transactions:bindTransactions,payments:bindPayments,'payment-providers':bindProviders,refunds:bindReturns,fulfillment:bindDispatch,
   inventory:bindInventory,'warehouse-import':()=>bindMovements('Receipt'),'warehouse-export':()=>bindMovements('Issue')};
