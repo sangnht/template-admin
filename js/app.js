@@ -584,7 +584,7 @@ function loaderPicker(){
   const loader=window.SproutLoader,current=loader.current();
   return `<section class="card panel"><h2 class="panel-title">Loading screen</h2><p class="panel-subtitle">Shown while the workspace opens or switches. Saved in this browser.</p>
     <div class="loader-options" role="radiogroup" aria-label="Loading screen">${loader.variants.map(({id,name,note})=>
-    `<button type="button" class="loader-option" role="radio" aria-checked="${id===current}" data-loader-choice="${id}"><span class="loader-art" data-loader="${id}">${loader.picture(id)||'<i data-lucide="rocket"></i>'}</span><b>${name}</b><small>${note}</small></button>`).join('')}</div>
+    `<button type="button" class="loader-option" role="radio" aria-checked="${id===current}" data-loader-choice="${id}"><span class="loader-art" data-loader="${id}">${loader.picture(id)}</span><b>${name}</b><small>${note}</small></button>`).join('')}</div>
     <button type="button" class="btn btn-soft" data-loader-preview><i data-lucide="play"></i>Preview full screen</button>
     <p class="panel-subtitle" id="loader-status" role="status"></p></section>`;
 }

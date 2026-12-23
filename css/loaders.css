@@ -1,66 +1,126 @@
 /* Global loading overlay (js/loader.js). Self-contained: no font or runtime dependency. */
-.gload,.loader-art{--gl-accent:#2f9e63;--gl-ink:#1f3a2e;--gl-far:#cfe9da;--gl-line:#9fc9b1;--gl-bg:#f1faf5;--gl-text:#1f3a2e}
-[data-loader=delivery]{--gl-accent:#2f6fe4;--gl-ink:#1e2d4d;--gl-far:#cbdcf8;--gl-line:#9bb6e4;--gl-bg:#f0f6ff;--gl-text:#1e2d4d}
-[data-loader=funnel]{--gl-accent:#6b50da;--gl-ink:#2d2357;--gl-far:#ddd5f8;--gl-line:#b6a8e8;--gl-bg:#f6f3ff;--gl-text:#2d2357}
-.gload.gl-dark,body.dark .loader-art{--gl-ink:#cbd8ee;--gl-far:#2b3a55;--gl-line:#53668a;--gl-bg:#111a2b;--gl-text:#eef3ff}
+.gload,.loader-art{
+  --gl-bg:radial-gradient(circle at 50% 38%,#fff 0,#eefaf3 45%,#d9f0e3 100%);--gl-text:#173428;--gl-ink:#1f3a2e;--gl-accent:#27a567;
+  --gl-blob:#dcf3e6;--gl-far:#c3e4d2;--gl-line:#93c4a9;--gl-card:#fff;--gl-wall:#ffe9c7;--gl-window:#9fdcff;--gl-shadow:#1f3a2e22;
+  --gl-spark:#ffb627;--gl-cloud:#fff;--gl-asphalt:#64748b;--gl-tyre:#27344d;--gl-hub:#e6ecf7;--gl-cab:#fff;
+}
+[data-loader=delivery]{--gl-bg:linear-gradient(#a9dcff 0,#e8f6ff 55%,#f7fbff 100%);--gl-text:#16284b;--gl-ink:#1e2d4d;--gl-accent:#2f6fe4;--gl-blob:#d5e9ff;--gl-far:#b7d2f5;--gl-line:#7f9cce}
+[data-loader=funnel]{--gl-bg:radial-gradient(circle at 50% 38%,#fff 0,#f4f0ff 45%,#e4dbfc 100%);--gl-text:#2a1f57;--gl-ink:#2d2357;--gl-accent:#6b50da;--gl-blob:#ebe4ff;--gl-far:#d9cff8;--gl-line:#ac9ce6}
+[data-loader=rocket]{--gl-bg:radial-gradient(circle at 50% 38%,#fff 0,#eef0ff 45%,#d8dcfb 100%);--gl-text:#232354;--gl-accent:#5b55d6;--gl-blob:#e2e5ff;--gl-line:#a5a9ea}
+
+/* Dark mode: the overlay follows the saved setting, the Settings previews follow the page. */
+.gload.gl-dark,body.dark .loader-art{
+  --gl-bg:radial-gradient(circle at 50% 38%,#1d3a33 0,#10221f 50%,#0a1312 100%);--gl-text:#eafff4;--gl-ink:#d5eee2;--gl-accent:#34d399;
+  --gl-blob:#17322b;--gl-far:#24463b;--gl-line:#4d7d69;--gl-card:#1a2b2c;--gl-wall:#33463f;--gl-window:#ffd978;--gl-shadow:#0008;
+  --gl-spark:#ffe27a;--gl-cloud:#8ea4c955;--gl-asphalt:#1b2436;--gl-tyre:#070b14;--gl-hub:#8fa0c0;--gl-cab:#c9d6ee;
+}
+.gload.gl-dark[data-loader=delivery],body.dark .loader-art[data-loader=delivery]{--gl-bg:linear-gradient(#070d24 0,#152450 60%,#1d2c58 100%);--gl-text:#eef4ff;--gl-ink:#c4d4f4;--gl-accent:#4f8bff;--gl-blob:#1b2b55;--gl-far:#26386a;--gl-line:#6178b0;--gl-wall:#3a4670;--gl-asphalt:#0d1328}
+.gload.gl-dark[data-loader=funnel],body.dark .loader-art[data-loader=funnel]{--gl-bg:radial-gradient(circle at 50% 38%,#33265f 0,#1a1436 50%,#0d0a1f 100%);--gl-text:#f2edff;--gl-ink:#e4dcff;--gl-accent:#a58cff;--gl-blob:#291f50;--gl-far:#3b2f6b;--gl-line:#6f5fae;--gl-card:#231b45}
+body.dark .loader-art[data-loader=rocket]{--gl-bg:radial-gradient(ellipse at 50% 45%,#493fa4,#0d102e);--gl-accent:#8d86ff;--gl-blob:#ffffff14;--gl-line:#8a84d8}
+.gl-night{display:none}
+:is(.gl-dark,body.dark .loader-art) .gl-night{display:inline}
+:is(.gl-dark,body.dark .loader-art) .gl-day{display:none}
 
 .gload{
   position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:var(--gl-bg);color:var(--gl-text);font:500 14px/1.4 'DM Sans',system-ui,sans-serif;text-align:center;
+  background:var(--gl-bg);color:var(--gl-text);font:600 14px/1.4 'DM Sans',system-ui,sans-serif;text-align:center;
 }
-.gload.departing{pointer-events:none;opacity:0;transition:opacity .45s ease}
-.gload .gl-art{width:min(82vw,360px,60vh);height:auto;overflow:hidden}
-.gload strong{font:800 30px/1.3 Manrope,system-ui,sans-serif;letter-spacing:-.05em;margin-top:18px}
+.gload.departing{pointer-events:none;opacity:0;scale:1.04;transition:opacity .45s ease,scale .45s ease}
+.gload .gl-art{width:min(90vw,520px,82vh);height:auto;overflow:hidden}
+.gload[data-loader=delivery] .gl-art{-webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000)}
+.gload strong{font:800 32px/1.3 Manrope,system-ui,sans-serif;letter-spacing:-.05em;margin-top:14px}
 .gload strong span{color:var(--gl-accent)}
 .gload button{margin-top:15px;padding:9px 15px;border:1px solid var(--gl-line);border-radius:12px;background:transparent;color:inherit;cursor:pointer}
-.gl-rail{width:min(200px,60vw);height:5px;margin:16px 0 12px;border-radius:6px;overflow:hidden;background:var(--gl-far)}
-.gl-rail i{display:block;width:45%;height:100%;border-radius:inherit;background:var(--gl-accent);animation:gl-rail 1.3s ease-in-out infinite}
+.gl-rail{width:min(220px,62vw);height:7px;margin:16px 0 12px;border-radius:7px;overflow:hidden;background:var(--gl-far)}
+.gl-rail i{display:block;width:45%;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--gl-accent),#ffc83d);animation:gl-rail 1.2s ease-in-out infinite}
 
-.gl-art :is(.gl-wheel,.gl-sun,.gl-bar,.gl-pin,.gl-arrow){transform-box:fill-box;transform-origin:center}
-.gl-wheel{animation:gl-spin .8s linear infinite}
-.gl-road{animation:gl-road .7s linear infinite}
+.gl-art :is(.gl-wheel,.gl-spark,.gl-item,.gl-badge,.gl-heart,.gl-puffs,.gl-smoke circle,.gl-rays,.gl-bar,.gl-ping,.gl-dots circle,.gl-cart,.gl-parcel,.gl-flame){transform-box:fill-box;transform-origin:center}
+.gl-wheel{animation:gl-spin .7s linear infinite}
+.gl-road{animation:gl-road .55s linear infinite}
+.gl-spark{animation:gl-twinkle 1.3s ease-in-out infinite}
+.gl-float{animation:gl-float 1.3s ease-in-out infinite alternate}
+.gl-badge{animation:gl-pop 1s ease-in-out infinite}
 /* Shopping cart */
-.gl-cart{animation:gl-bob .6s ease-in-out infinite alternate}
-.gl-item{animation:gl-fill 2.4s cubic-bezier(.3,.7,.4,1.2) infinite both;animation-delay:calc(var(--i)*.35s)}
+.gl-cart{animation:gl-tilt .5s ease-in-out infinite alternate}
+.gl-item{animation:gl-fill 2s cubic-bezier(.35,.6,.4,1) infinite both}
+.gl-count{animation:gl-count 2s steps(1) infinite both}
+.gl-heart{animation:gl-pop .8s ease-in-out infinite}
+.gl-puffs{animation:gl-puff .6s ease-out infinite}
+.gl-awning{animation:gl-float 1.6s ease-in-out infinite alternate}
 /* Delivery */
-.gl-city{animation:gl-city 6s linear infinite}
-.gl-truck{animation:gl-bob .28s ease-in-out infinite alternate}
-.gl-speed path{animation:gl-speed .7s linear infinite}
-.gl-speed path:nth-child(2){animation-delay:-.25s}
-.gl-speed path:nth-child(3){animation-delay:-.45s}
-.gl-sun{animation:gl-pulse 1.6s ease-in-out infinite alternate}
-.gl-pin{animation:gl-hop .7s ease-in-out infinite alternate}
+.gl-clouds{animation:gl-scroll 14s linear infinite}
+.gl-far-move>g{animation:gl-scroll 9s linear infinite}
+.gl-near-move>g{animation:gl-scroll 3.2s linear infinite}
+/* Keep each copy's offset while it scrolls. */
+.gl-art g[transform="translate(320 0)"]:is(.gl-clouds),.gl-far-move>g+g,.gl-near-move>g+g{animation-name:gl-scroll-next}
+.gl-truck{animation:gl-bob .25s ease-in-out infinite alternate}
+.gl-parcel{animation:gl-hop .5s cubic-bezier(.3,.6,.6,1) infinite alternate}
+.gl-speed path{animation:gl-speed .6s linear infinite}
+.gl-speed path:nth-child(2){animation-delay:-.2s}
+.gl-speed path:nth-child(3){animation-delay:-.4s}
+.gl-smoke circle{animation:gl-smoke .9s ease-out infinite}
+.gl-rays{animation:gl-spin 8s linear infinite}
+.gl-glow{animation:gl-glow .9s ease-in-out infinite alternate}
+.gl-pin{animation:gl-hop .45s ease-in-out infinite alternate}
 /* Sales funnel */
-.gl-lead{animation:gl-lead 1.8s ease-in infinite both;animation-delay:calc(var(--i)*.6s)}
-.gl-drop{animation:gl-coin .6s ease-in infinite}
-.gl-bar{transform-origin:bottom!important;animation:gl-grow 2.4s ease-out infinite both;animation-delay:calc(var(--i)*.16s)}
-.gl-trend{stroke-dasharray:100;animation:gl-draw 2.4s ease-in-out infinite both}
-.gl-arrow{animation:gl-point 2.4s ease-out infinite both}
+.gl-lead{animation:gl-lead 2.4s ease-in infinite both}
+.gl-dots circle{animation:gl-twinkle .9s ease-in-out infinite}
+.gl-drop{animation:gl-coin .9s ease-in infinite both}
+.gl-bar{transform-origin:bottom!important;animation:gl-grow 2.8s cubic-bezier(.3,.8,.4,1.2) infinite both}
+.gl-trend{stroke-dasharray:100;animation:gl-draw 2.8s ease-in-out -1.2s infinite both}
+.gl-ping{animation:gl-ping 1s ease-out infinite}
+/* 3D courier */
+.gl-hover{animation:gl-float 1s ease-in-out infinite alternate}
+.gl-flame{transform-origin:right!important;animation:gl-flame .14s ease-in-out infinite alternate}
+
+/* After the animation shorthands, which would otherwise reset the delay. */
+.gl-art [style*="--d"]{animation-delay:var(--d)!important}
+
+/* 3D courier in light mode, and its Settings preview. */
+#launch-screen.gl-light{color:#232354;background:radial-gradient(ellipse at 50% 45%,#fff 0,#e9ebff 45%,#c9cef8 100%)}
+#launch-screen.gl-light::before,#launch-screen.gl-light::after{background:radial-gradient(circle,#6f6ad8 1px,transparent 1.6px) 0 0/117px 149px,radial-gradient(circle,#ffb627 1.6px,transparent 2.2px) 40px 15px/207px 173px}
+#launch-screen.gl-light strong span{color:#5b55d6}
+#launch-screen.gl-light #launch-message{color:#3d3d70}
+#launch-screen.gl-light button{color:#232354;border-color:#5b55d655}
+#launch-screen.gl-light .launch-rail{background:#5b55d626}
+#launch-screen.gl-light .launch-rail::before{background:linear-gradient(90deg,#7c6cff,#1fc7a5,#ffb627)}
+#launch-screen.gl-light #gleam,body:not(.dark) .loader-art #gleam{fill:#ffa81f}
+.loader-art .courier{animation:cruise 2.3s ease-in-out infinite alternate}
+.loader-art .cargo{animation:cruise 1.8s ease-in-out infinite alternate-reverse}
+.loader-art .satellite{transform-origin:200px 120px;animation:orbit-parcel 5s linear infinite}
+.loader-art .twinkles{animation:twinkle 1s ease-in-out infinite alternate}
 
 @keyframes gl-rail{from{transform:translateX(-110%)}to{transform:translateX(240%)}}
 @keyframes gl-spin{to{transform:rotate(360deg)}}
 @keyframes gl-road{to{stroke-dashoffset:34}}
-@keyframes gl-bob{to{transform:translateY(-3px)}}
-@keyframes gl-fill{0%{opacity:0;transform:translateY(-62px)}22%,82%{opacity:1;transform:none}95%,100%{opacity:0;transform:none}}
-@keyframes gl-city{to{transform:translateX(-240px)}}
-@keyframes gl-speed{from{opacity:0;transform:translateX(16px)}40%{opacity:1}to{opacity:0;transform:translateX(-14px)}}
-@keyframes gl-pulse{to{transform:scale(1.18)}}
+@keyframes gl-twinkle{0%,100%{opacity:.2;transform:scale(.55) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(45deg)}}
+@keyframes gl-float{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+@keyframes gl-pop{0%,100%{transform:scale(1)}35%{transform:scale(1.18)}}
+@keyframes gl-tilt{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg) translateY(-3px)}}
+@keyframes gl-fill{0%{opacity:0;transform:translate(-34px,-96px) rotate(-55deg)}8%{opacity:1}30%{transform:translateY(5px) rotate(0) scale(1.08,.9)}38%,80%{opacity:1;transform:none}92%,100%{opacity:0;transform:translateY(8px)}}
+@keyframes gl-count{0%{opacity:1}25%,100%{opacity:0}}
+@keyframes gl-puff{from{opacity:.9;transform:scale(.5)}to{opacity:0;transform:translateX(-22px) scale(1.4)}}
+@keyframes gl-scroll{from{transform:translateX(0)}to{transform:translateX(-320px)}}
+@keyframes gl-scroll-next{from{transform:translateX(320px)}to{transform:translateX(0)}}
+@keyframes gl-bob{to{transform:translateY(-2.5px)}}
 @keyframes gl-hop{to{transform:translateY(-9px)}}
-@keyframes gl-lead{0%{opacity:0;transform:translateY(-14px)}20%,50%{opacity:1;transform:none}75%,100%{opacity:0;transform:translateY(30px) scale(1)}}
-@keyframes gl-coin{from{opacity:0;transform:translateY(-10px)}30%{opacity:1}to{transform:translateY(14px)}}
-@keyframes gl-grow{0%{transform:scaleY(.08)}45%,88%{transform:none}100%{transform:scaleY(.08)}}
-@keyframes gl-draw{0%{stroke-dashoffset:100}55%,88%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
-@keyframes gl-point{0%,45%{opacity:0;transform:scale(.3)}60%,88%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes gl-speed{from{opacity:0;transform:translateX(18px)}40%{opacity:1}to{opacity:0;transform:translateX(-18px)}}
+@keyframes gl-smoke{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:translate(-44px,-20px) scale(1.7)}}
+@keyframes gl-glow{to{opacity:.14}}
+@keyframes gl-lead{0%{opacity:0;transform:translate(-62px,-52px) scale(.7)}18%,42%{opacity:1;transform:translate(0,-30px)}68%{opacity:1;transform:translateY(2px) scale(.6)}78%,100%{opacity:0;transform:translateY(16px) scale(.3)}}
+@keyframes gl-coin{0%{opacity:0;transform:translateY(-18px)}25%{opacity:1}100%{opacity:1;transform:translateY(16px)}}
+@keyframes gl-grow{0%{transform:scaleY(.1)}35%,90%{transform:none}100%{transform:scaleY(.1)}}
+@keyframes gl-draw{0%{stroke-dashoffset:100}45%,90%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes gl-ping{0%{opacity:1;transform:scale(.7)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes gl-flame{from{transform:scaleX(.72)}to{transform:scaleX(1.12) scaleY(.9)}}
 
 /* Picker on the Settings page */
 .loader-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}
 .app-content .loader-option{display:grid;align-content:start;gap:6px;min-width:0;padding:10px;text-align:left;cursor:pointer;border:2px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:16px;background:transparent;color:inherit}
 .app-content .loader-option[aria-checked=true]{border-color:var(--focus,#2f6fe4);background:color-mix(in srgb,var(--focus,#2f6fe4) 9%,transparent)}
 .loader-option b{font-size:13px}.loader-option small{font-size:12px;opacity:.75}
-.loader-art{display:grid;place-items:center;height:128px;border-radius:11px;overflow:hidden;background:var(--gl-bg)}
+.loader-art{display:grid;place-items:center;height:136px;border-radius:11px;overflow:hidden;background:var(--gl-bg)}
 .loader-art svg{display:block;width:100%;height:100%}
-.loader-art[data-loader=rocket]{background:radial-gradient(ellipse at 50% 45%,#493fa4,#0d102e);color:#7cffe2}
-.loader-art[data-loader=rocket] svg{width:48px;height:48px}
 
 @media(prefers-reduced-motion:reduce){
   .gload,.gload *,.loader-art *{animation:none!important;transition:none!important}
