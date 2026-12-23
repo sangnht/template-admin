@@ -1,10 +1,10 @@
 import {initializeControlGL} from "./controlGL.js";
 import {syncSpatialView} from './spatial.js';
 import {initializeChartThemes} from "./chartThemes.js";
-const themeNames = new Map([
-  ['classic', 'Sprout Classic'],
-  ['depth', '3D Advance V3'],
-  ['motion', 'Motion Studio']
+const themes = new Map([
+  ['classic', {name:'Sprout Classic', note:'Calm and light'}],
+  ['depth', {name:'3D Advance V3', note:'Live 3D scenes'}],
+  ['motion', {name:'Motion Studio', note:'Playful characters'}]
 ]);
 const storageKey = 'sprout-template-theme';
 
@@ -13,23 +13,53 @@ export function initializeThemes() {
   let saved;
   try { saved = localStorage.getItem(storageKey); } catch {}
   const requested = url.searchParams.get('theme');
-  const current = themeNames.has(requested) ? requested : themeNames.has(saved) ? saved : 'classic';
+  let current = themes.has(requested) ? requested : themes.has(saved) ? saved : 'classic';
+  const picker = document.querySelector('#template-picker');
+  const trigger = picker.querySelector('.template-trigger');
+  const menu = picker.querySelector('.template-menu');
+  menu.innerHTML = [...themes].map(([id, {name, note}]) =>
+    `<button type="button" role="menuitemradio" data-theme="${id}"><i class="template-swatch" data-swatch="${id}" aria-hidden="true"></i><span><b>${name}</b><small>${note}</small></span></button>`).join('');
+  const items = [...menu.children];
   function applyTheme(id) {
+    current = id;
+    const {name} = themes.get(id);
     document.documentElement.dataset.template = id;
-    document.title = themeNames.get(id) + ' · Sprout CRM';
+    document.title = name + ' · Sprout CRM';
+    trigger.querySelector('.template-swatch').dataset.swatch = id;
+    trigger.querySelector('span').textContent = name;
+    trigger.setAttribute('aria-label', 'Choose template, current: ' + name);
+    for (const item of items) item.setAttribute('aria-checked', String(item.dataset.theme === id));
   }
   applyTheme(current);
-  const picker = document.querySelector('#template-picker');
-  picker.replaceChildren(...[...themeNames].map(([id, name]) => new Option(name, id, false, id === current)));
-  picker.onchange = () => {
-    if (!themeNames.has(picker.value)) return;
-    applyTheme(picker.value);
-    try { localStorage.setItem(storageKey, picker.value); } catch {}
+  menu.addEventListener('toggle', event => {
+    const open = event.newState === 'open';
+    trigger.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const box = trigger.getBoundingClientRect();
+    menu.style.top = box.bottom + 8 + 'px';
+    menu.style.left = Math.max(8, Math.min(box.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+    items.find(item => item.dataset.theme === current).focus();
+  });
+  menu.addEventListener('keydown', event => {
+    const step = {ArrowDown:1, ArrowUp:-1}[event.key];
+    if (!step) return;
+    event.preventDefault();
+    items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+  });
+  addEventListener('resize', () => menu.hidePopover());
+  menu.addEventListener('click', event => {
+    const id = event.target.closest('[data-theme]')?.dataset.theme;
+    if (!id) return;
+    menu.hidePopover();
+    trigger.focus();
+    if (id === current) return;
+    applyTheme(id);
+    try { localStorage.setItem(storageKey, id); } catch {}
     const next = new URL(location.href);
-    next.searchParams.set('theme', picker.value);
+    next.searchParams.set('theme', id);
     history.replaceState(history.state, '', next);
-
-  };
+    picker.dispatchEvent(new Event('change', {bubbles:true}));
+  });
 }
 
 // Scenes are decorative and share the existing page structure and data.

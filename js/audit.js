@@ -1,3 +1,4 @@
+import {money} from './mockData.js';
 // One snapshot per successful save. Only safe field values are written to history.
 let previous, actor, labels;
 const readable = new Set('status stage enabled active role stock onHand reserved reorder quantity total price amount value payment channel type state discount currency allocation dark twoFactor environment gateway'.split(' '));
@@ -65,6 +66,10 @@ export function prepareAudit(db,event){
   return {commit(){previous=next},rollback(){db.auditLog=old}};
 }
 
+// History keeps the stored VND figures; show the monetary ones in USD like everywhere else.
+const shown=(event,change,value)=>value==null?'—':
+  typeof value==='number'&&(['Price','Total','Amount'].includes(change.field)||change.field==='Value'&&/gift/i.test(event.area))?money(value):value;
+
 export function auditPage({db,esc,heading,openDrawer,exportRows,can}){
   const events=()=>[...db.auditLog,...db.accessAudit.map(a=>({...a,area:'Access',target:a.detail}))];
   const stamp=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)?value.split('-').reverse().join('/'):
@@ -88,7 +93,7 @@ export function auditPage({db,esc,heading,openDrawer,exportRows,can}){
       const r=list[button.dataset.audit];
       openDrawer(`<div class="drawer-head"><h2>Event details</h2><button class="btn btn-soft" id="drawer-close">Close</button></div>
       <div class="drawer-body audit-detail">${[...columns,'Event ID','Record ID'].map((name,i)=>`<div class="detail-field"><small>${name}</small><b>${esc([...values(r),r.id,r.recordId||'—'][i])}</b></div>`).join('')}
-      ${r.changes?.length?'<h3>Changed fields</h3>'+r.changes.map(c=>`<div class="detail-field"><b>${esc(c.field)}</b>${'from' in c||'to' in c?`<p>${esc(c.from??'—')} → ${esc(c.to??'—')}</p>`:''}</div>`).join(''):''}</div>`);
+      ${r.changes?.length?'<h3>Changed fields</h3>'+r.changes.map(c=>`<div class="detail-field"><b>${esc(c.field)}</b>${'from' in c||'to' in c?`<p>${esc(shown(r,c,c.from))} → ${esc(shown(r,c,c.to))}</p>`:''}</div>`).join(''):''}</div>`);
     });
     document.querySelector('#audit-export')?.addEventListener('click',()=>{
       const rows=[...document.querySelectorAll('#audit-table tr:not([data-filtered]) [data-audit]')];

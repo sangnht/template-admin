@@ -138,7 +138,7 @@ function seedMarketing({db,date,id,add,images,offset,contacts}){
   db.savedSegments??=[];
   const segments=[
     ['Returning shoppers','Order count is greater than 1',0],
-    ['Premium baskets','Lifetime spend is greater than ₫1M',2500000],
+    ['Premium baskets','Lifetime spend is greater than $39.22',2500000],
     ['Recent purchasers','Last order is within 30 days',0],
     ['Checkout reminders','Has an abandoned cart',0],
     ['Loyalty win-back','Has not ordered in 90 days',500000]
@@ -159,7 +159,7 @@ function seedMarketing({db,date,id,add,images,offset,contacts}){
       body:['Welcome to our community. Explore the pieces selected for your first order.','Discover the latest collection and see how our local partners make each piece.','Your selection is waiting. Return to checkout to review delivery options.','Thank you for your purchase. We would love to hear how it arrived.'][i%4]});
   });
   db.campaigns.push(...campaigns);
-  const triggers=['When a customer subscribes','Cart idle for 2 hours','Order placed','Order delivered','No order for 90 days','Customer lifetime spend reaches ₫5M'];
+  const triggers=['When a customer subscribes','Cart idle for 2 hours','Order placed','Order delivered','No order for 90 days','Customer lifetime spend reaches $196.08'];
   ['First order guide','Checkout reminder','Send an order summary','Ask for a review','Seasonal win-back','Member anniversary','Welcome voucher','Last chance reminder','Notify packing team','Care instructions'].forEach((name,i)=>{
     const enrolled=115+i*57,conversions=Math.floor(enrolled*(.06+i*.012));
     db.automations.push({id:id('AUTO',i),name,trigger:pick(triggers,i),channel:pick(['Email','SMS','Email + SMS'],i),status:i%4?'Active':'Paused',enrolled,conversions,revenue:conversions*385000});

@@ -432,14 +432,15 @@ function draw(T,renderer,stage,yard,page,signal){
   // the user's play/pause setting or accumulating a jump in simulation time.
   let scrollEnd;
   document.addEventListener('scroll',()=>{
-    if(!compact.matches||!visible||stopped)return;
+    if(!visible||stopped)return;
     clearTimeout(scrollEnd);
     scrollEnd=setTimeout(()=>{scrollEnd=0;last=performance.now();wake()},140);
   },{passive:true,signal});
   function tick(now){
     frame=0;
     if(!visible||document.hidden||signal.aborted||stopped||covered||scrollEnd)return;
-    const fps=compact.matches&&!drag&&Math.abs(turn-rotation)<.01&&pulse<.01?30:60;
+    // Ambient drift is slow enough for 30 fps; full rate only while the user is moving the model.
+    const fps=!drag&&Math.abs(turn-rotation)<.01&&pulse<.01?30:60;
     if(now-last>=1000/fps-1){
       paint(Math.min(.075,(now-last)/1000));last=now;
     }

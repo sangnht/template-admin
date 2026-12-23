@@ -1,6 +1,6 @@
-import {db,today} from './mockData.js';
+import {db,today,money,fromUsd} from './mockData.js';
 const giftKey='gift-cards';
-const amount=(key,value)=>key===giftKey?'₫'+Number(value||0).toLocaleString('en-US'):Number(value||0)+'% off';
+const amount=(key,value)=>key===giftKey?money(Number(value||0)):Number(value||0)+'% off';
 const expiry=date=>date?new Date(date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'Choose a date';
 function state(row){
   return !row.active?'Archived':row.expires&&row.expires<today()?'Expired':!row.value?'Empty':'Valid until';
@@ -46,7 +46,7 @@ export function previewReward(form,key,row,esc){
       window.lucide?.createIcons({root:preview});
     }
     preview.querySelector('b').textContent=data.name.trim()||'YOUR-CODE';
-    preview.querySelector('strong').textContent=amount(key,data.value);
+    preview.querySelector('strong').textContent=amount(key,key===giftKey?fromUsd(data.value,row?.value):data.value);
     preview.querySelector('small').textContent=state({...data,active:data.active==='Active',value:Number(data.value)})+' · '+expiry(data.expires);
   }
   form.addEventListener('input',update);

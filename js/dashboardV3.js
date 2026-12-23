@@ -1,3 +1,4 @@
+import {money,toUsd,formatUsd} from './mockData.js';
 // All dashboard series use the same non-cancelled order population.
 export function advanceDashboard({orders,months,channels,esc,formatMoney,canOpenRoute,contactFor,orderLabel,topProducts,kpi,stock,pending,db,create}) {
   const byMonth=new Map(months.map(d=>[d.toISOString().slice(0,7),{sales:0,count:0}]));
@@ -17,7 +18,7 @@ export function advanceDashboard({orders,months,channels,esc,formatMoney,canOpen
   return `<section class="page-heading v3-hero enter-item"><div>
     <div class="eyebrow">3D Advance Dashboard V3</div>
     <p>${esc(db.brand.name)} · Sales in ${month}</p>
-    <h1 title="${current.sales.toLocaleString('vi-VN')} ₫">${formatMoney(current.sales,true)}</h1>
+    <h1 title="${money(current.sales)}">${formatMoney(current.sales,true)}</h1>
     <div class="v3-change">${compare}</div></div>
     <div class="heading-actions">${create}${link('reports','View reports')}</div></section>
     <div class="grid kpi-grid v3-metrics">
@@ -38,17 +39,17 @@ export function advanceDashboard({orders,months,channels,esc,formatMoney,canOpen
     <section class="card panel enter-item v3-top"><div class="v3-head"><h2 class="panel-title">Top products</h2>${link('products','Catalog')}</div>${topProducts(true)||'No product sales yet'}</section></div>`;
 }
 
-export function bindAdvance({months,chartRefs,openOrder,formatMoney}){
+export function bindAdvance({months,chartRefs,openOrder}){
   const line=document.querySelector('#v3-line'),range=document.querySelector('#v3-range');
   const buttons=[...document.querySelectorAll('.v3-switch button')];
   const series=JSON.parse(line.dataset.series);
   document.querySelectorAll('[data-recent]').forEach(btn=>btn.onclick=()=>openOrder(btn.dataset.recent));
   const options=()=>({responsive:true,maintainAspectRatio:false,animation:{duration:360},plugins:{legend:{display:false},tooltip:{displayColors:false,padding:10}}});
   let chart,metric=0;
-  const label=v=>metric?v.toLocaleString('en-US'):formatMoney(v,true);
+  const label=v=>metric?v.toLocaleString('en-US'):formatUsd(v,true);
   function update(){
     const start=-Number(range.value);
-    const data=series.slice(start).map(x=>metric?x.count:x.sales);
+    const data=series.slice(start).map(x=>metric?x.count:toUsd(x.sales));
     const labels=months.slice(start).map(d=>d.toLocaleString('en-US',{month:'short',timeZone:'UTC'}));
     document.querySelector('#v3-summary').textContent=label(data.reduce((sum,n)=>sum+n,0))+(metric?' orders':' revenue');
     const empty=!series.slice(start).some(item=>item.count);

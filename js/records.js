@@ -9,7 +9,7 @@ export function segmentMembers(segment) {
     if(spend<(segment.minSpend||0))return false;
     switch(segment.condition){
       case 'Order count is greater than 1':return orders.length>1;
-      case 'Lifetime spend is greater than ₫1M':return spend>1000000;
+      case 'Lifetime spend is greater than $39.22':return spend>1000000;
       case 'Last order is within 30 days':return orders.some(o=>age(o.date)<=30);
       case 'Has an abandoned cart':return db.carts.some(o=>o.contactId===c.id&&o.recovery!=='Recovered');
       case 'Has not ordered in 90 days':return !orders.some(o=>age(o.date)<=90);

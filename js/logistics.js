@@ -2,7 +2,7 @@ import {journey} from './orderJourney.js';
 import {confirmDelete} from './confirmDelete.js';
 import {warehouseOpen} from './workspace.js';
 import {deleteButton} from './records.js';
-import {db, saveData, today, uid, contactFor, money} from './mockData.js';
+import {db, saveData, today, uid, contactFor, money, toUsd, fromUsd} from './mockData.js';
 
 export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, renderCurrent}) {
   db.stockMovements ??= [];
@@ -435,12 +435,12 @@ export function logisticsPages({heading, esc, openDrawer, closeDrawer, toast, re
         <p>${esc(db.products.find(p=>p.id===request.product)?.name||request.product)} × ${request.quantity}</p>
         <p>Already refunded ${money(previous)} · Available <b>${money(limit)}</b></p>
       </div>
-        <label class="field">Refund amount (VND)<input name="amount" type="number" min="1" max="${limit}" required></label>
+        <label class="field">Refund amount (USD)<input name="amount" type="number" min="0.01" step="0.01" max="${toUsd(limit)}" required></label>
         <label class="field">Reason<textarea name="reason" required></textarea></label>
         <button class="btn btn-primary">Record demo refund</button></form>`);
     document.querySelector('#refund-form').onsubmit = event => {
       event.preventDefault();
-      const data = new FormData(event.currentTarget), amount = Number(data.get('amount'));
+      const data = new FormData(event.currentTarget), amount = fromUsd(data.get('amount'), limit);
       const reason = data.get('reason').trim();
       if (!Number.isSafeInteger(amount) || amount < 1 || amount > limit || !reason) return toast('Check amount and reason','triangle-alert');
       const gift = order.giftCardPayment;

@@ -170,6 +170,9 @@ html[data-template=depth] body.dark .trend.down{color:#ffab98}
 html[data-template=depth] body.dark .primary-nav a.active{color:white;background:linear-gradient(110deg,#675de2,#4843b1)}
 html[data-template=depth] body.dark .page-heading .btn-soft .gl-symbol{filter:brightness(1.75)}
 
+/* Live filters are re-rasterised while scrolling; the 3D icons and models are already shaded. */
+html[data-template=depth] :is(svg.lucide,.gl-symbol,.yard-stage canvas){filter:none!important}
+
 /* Advance dashboard */
 html[data-template=depth] .app-content .page-heading.v3-hero:has(>.scene-depth):not(.has-yard){
   grid-template-columns:minmax(0,1fr) 47%;padding:24px clamp(24px,3vw,54px);

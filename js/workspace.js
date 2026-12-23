@@ -1,5 +1,5 @@
 import {confirmDelete} from './confirmDelete.js';
-import {db,activeWorkspace,saveData,uid,today,contactFor,formatMoney} from './mockData.js';
+import {db,activeWorkspace,saveData,uid,today,contactFor,formatMoney,money,toUsd,fromUsd} from './mockData.js';
 
 const data=db.workspaceData??={};
 const values=(list,label='name')=>list.map(row=>[row.id,row[label]]);
@@ -26,7 +26,7 @@ const seeds={
 for(const [key,list] of Object.entries(seeds)){
   data[key]??=list.map((r,i)=>({...r,id:key+'-'+i,enabled:true}));
 }
-db.brand??={name:activeWorkspace.name,email:db.profile?.email||'sang@novastudio.vn',phone:'+84 28 7300 2026',logo:'',currency:'VND'};
+db.brand??={name:activeWorkspace.name,email:db.profile?.email||'sang@novastudio.vn',phone:'+84 28 7300 2026',logo:'',currency:'USD'};
 for(const w of db.warehouses)w.statusId??=data['warehouse-statuses'][0]?.id;
 for(const a of db.articles)a.typeId??=data['article-types'][0]?.id;
 if(!data.variants){
@@ -51,13 +51,13 @@ const fields={
   'warehouse-statuses':[['name','Status label'],['allocation','New allocations',()=>pairs(['Allowed','Blocked'])]],
   'shipping-addresses':[['customer','Customer',()=>values(db.contacts)],['name','Recipient'],['phone','Phone','tel'],['address','Delivery address']],
   'custom-fields':[['name','Field name'],['options','Values separated by commas']],
-  variants:[['product','Parent product',()=>values(db.products.filter(p=>!p.variantOf))],['field','Custom field',()=>values(enabled('custom-fields'))],['option','Value',r=>pairs((byId(data['custom-fields'],r.field)||enabled('custom-fields')[0])?.options.split(',').map(s=>s.trim())||[])],['name','Variant SKU'],['price','Price (VND)','number',1]],
+  variants:[['product','Parent product',()=>values(db.products.filter(p=>!p.variantOf))],['field','Custom field',()=>values(enabled('custom-fields'))],['option','Value',r=>pairs((byId(data['custom-fields'],r.field)||enabled('custom-fields')[0])?.options.split(',').map(s=>s.trim())||[])],['name','Variant SKU'],['price','Price (USD)','money',0.01]],
   currencies:[['name','Currency code'],['rate','VND per unit','number',0.0001]],
-  offers:[['name','Offer'],['discount','Discount (%)','number',1,100],['minimum','Minimum spend (VND)','number',0],['expires','Expiration date','date']],
+  offers:[['name','Offer'],['discount','Discount (%)','number',1,100],['minimum','Minimum spend (USD)','money',0],['expires','Expiration date','date']],
   tracking:[['name','Tracking point'],campaign,['event','Event key'],['visits','Event count','number',0]],
   'split-tests':[['name','Experiment'],campaign,['visitsA','Visitors A','number',1],['winsA','Conversions A','number',0],['visitsB','Visitors B','number',1],['winsB','Conversions B','number',0]],
   reports:[['name','Report name'],measure,period],
-  analytics:[['name','KPI name'],measure,period,['target','Target','number',1]]
+  analytics:[['name','KPI name'],measure,period,['target','Target (revenue in USD)','number',0.01]]
 };
 const descriptions={
   distribution:'Choose a primary warehouse for each sales channel. Other active locations cover shortages.',
@@ -66,7 +66,7 @@ const descriptions={
   'order-statuses':'Create labels for each order stage. Shipment and payment events control the stage.',
   'custom-fields':'Define attribute values for individual product variants.',
   variants:'Each variant is a separately stocked SKU available at checkout.',
-  currencies:'Set manual exchange rates for order previews. The ledger uses VND.',
+  currencies:'Set manual exchange rates for order previews. Amounts are shown in USD; the ledger stores VND.',
   'shipping-addresses':'Save delivery details for returning customers.',
   offers:'Offer percentage discounts at checkout when the basket reaches a minimum spend.',
   tracking:'Compare recorded campaign events using locally editable demo counts.',
@@ -80,6 +80,7 @@ function result(r){
   const value=r.measure==='Orders'?rows.length:rows.reduce((n,row)=>n+(row.amount??row.total),0);
   return {value,rows,text:r.measure==='Orders'?String(value):formatMoney(value,true)};
 }
+const isMoney=(k,type,r)=>type==='money'||k==='target'&&r.measure!=='Orders';
 function linked(key,row){
   const id=row.id;
   return ({
@@ -121,7 +122,7 @@ export function workspacePages({heading,esc,openDrawer,closeDrawer,toast,renderC
     return heading('WORKSPACE',title(key),descriptions[key],(link?`<a class="btn btn-soft" href="#/${link[0]}">${link[1]}</a>`:'')+`<button class="btn btn-primary" data-create-record><i data-lucide="plus"></i>Add ${names[key]}</button>`)+insights+
     `<section class="card table-card"><div class="table-scroll"><table><thead><tr>${spec.map(([,label])=>`<th>${label}</th>`).join('')}${extra?'<th>Result</th>':''}<th>Status</th><th>Actions</th></tr></thead><tbody>
     ${list.map(r=>`<tr>${spec.map(([k,,type])=>{
-      const text=esc(typeof type==='function'?type(r).find(([id])=>id===r[k])?.[1]??'—':r[k]);
+      const text=esc(typeof type==='function'?type(r).find(([id])=>id===r[k])?.[1]??'—':isMoney(k,type,r)?money(r[k]):r[k]);
       return `<td>${text}</td>`;
     }).join('')}${extra?`<td><b>${metric(key,r)}</b></td>`:''}<td><span class="status-pill ${r.enabled?'status-active':''}">${r.enabled?'Active':'Archived'}</span></td>
     <td>${key==='reports'?`<button class="btn btn-soft" data-download="${r.id}">CSV</button> `:''}<button class="btn btn-soft" data-update-record="${r.id}">Edit</button> <button class="btn danger-action" data-remove-record="${r.id}">Delete</button></td></tr>`).join('')||'<tr><td colspan="12">No records yet. Add the first one above.</td></tr>'}</tbody></table></div></section>`;
@@ -136,7 +137,7 @@ export function workspacePages({heading,esc,openDrawer,closeDrawer,toast,renderC
     document.querySelector('[data-create-record]').onclick=()=>edit();
     document.querySelectorAll('[data-download]').forEach(b=>b.onclick=()=>{
       const r=byId(list,b.dataset.download);
-      exportRows(r.name+'.csv',[['Reference','Date','Status','Amount (VND)'],...result(r).rows.map(o=>[o.id,o.date,o.status,o.amount??o.total])]);
+      exportRows(r.name+'.csv',[['Reference','Date','Status','Amount (USD)'],...result(r).rows.map(o=>[o.id,o.date,o.status,toUsd(o.amount??o.total)])]);
     });
     document.querySelectorAll('[data-update-record]').forEach(b=>b.onclick=()=>edit(byId(list,b.dataset.updateRecord)));
     document.querySelectorAll('[data-remove-record]').forEach(b=>b.onclick=async ()=>{
@@ -152,7 +153,7 @@ export function workspacePages({heading,esc,openDrawer,closeDrawer,toast,renderC
     function edit(row){
       const record=row||{};
       openDrawer(`<div class="drawer-head"><h2>${row?'Edit':'Add'} · ${title(key)}</h2><button id="drawer-close" class="btn btn-soft">Close</button></div>
-        <form id="workspace-editor" class="drawer-body">${spec.map(([k,label,type,min,max])=>`<label class="field">${label}${typeof type==='function'?`<select required name="${k}">${select(type(record),record[k])}</select>`:`<input name="${k}" type="${type||'text'}" value="${esc(record[k]??'')}" maxlength="180" required ${min!=null?'min="'+min+'"':''} ${max?'max="'+max+'"':''} step="${k==='rate'?'any':'1'}">`}</label>`).join('')}
+        <form id="workspace-editor" class="drawer-body">${spec.map(([k,label,type,min,max])=>`<label class="field">${label}${typeof type==='function'?`<select required name="${k}">${select(type(record),record[k])}</select>`:`<input name="${k}" type="${type==='money'?'number':type||'text'}" value="${esc((row&&isMoney(k,type,row)?toUsd(record[k]):record[k])??'')}" maxlength="180" required ${min!=null?'min="'+min+'"':''} ${max?'max="'+max+'"':''} step="${k==='rate'?'any':type==='money'||k==='target'?'0.01':'1'}">`}</label>`).join('')}
         <label class="field">Status<select name="enabled"><option value="yes">Active</option><option value="no" ${row&&!row.enabled?'selected':''}>Archived</option></select></label>
         <button class="btn btn-primary">Save changes</button></form>`);
       const form=document.querySelector('#workspace-editor');
@@ -160,7 +161,8 @@ export function workspacePages({heading,esc,openDrawer,closeDrawer,toast,renderC
       form.onsubmit=e=>{
         e.preventDefault();const f=new FormData(form);
         const r={id:row?.id||uid('row'),enabled:f.get('enabled')==='yes'};
-        for(const [k,,type] of spec)r[k]=type==='number'?Number(f.get(k)):f.get(k).trim();
+        for(const [k,,type] of spec)r[k]=type==='number'||type==='money'?Number(f.get(k)):f.get(k).trim();
+        for(const [k,,type] of spec)if(isMoney(k,type,r))r[k]=fromUsd(r[k],row&&isMoney(k,type,row)?row[k]:null);
         if(!r.name||key!=='shipping-addresses'&&list.some(x=>x!==row&&x.name.toLowerCase()===r.name.toLowerCase()))return warn('Use a unique, non-empty name.');
         if(key==='currencies'){
           r.name=r.name.toUpperCase();

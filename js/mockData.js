@@ -267,9 +267,23 @@ function uid(prefix='id'){return `${prefix}_${Date.now().toString(36)}${Math.ran
 function companyFor(contact){return db.companies.find(c=>c.id===contact?.companyId)}
 function contactFor(id){return db.contacts.find(c=>c.id===id)}
 function dealCompany(deal){return companyFor(contactFor(deal.contactId))||db.companies.find(c=>c.id===deal.companyId)}
-const vnd=new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'});
-export const money=value=>vnd.format(value);
-function formatMoney(value,compact=false){if(compact&&value>=1e9)return `₫${(value/1e9).toFixed(1)}B`;if(compact&&value>=1e6)return `₫${(value/1e6).toFixed(1)}M`;if(value>=1000)return `₫${Math.round(value/1000)}K`;return `₫${value}`}
+// Records are stored in VND (the ledger); everything on screen and in forms is USD.
+const VND_PER_USD=25500;
+const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+export const toUsd=value=>Math.round(value/VND_PER_USD*100)/100;
+// Keep the stored amount when the field still shows it, so editing never drifts by rounding.
+export const fromUsd=(input,previous)=>previous!=null&&Number(input)===toUsd(previous)?previous:Math.round(Number(input)*VND_PER_USD);
+export function formatUsd(value,compact=false){if(compact&&value>=1e9)return `$${(value/1e9).toFixed(1)}B`;if(compact&&value>=1e6)return `$${(value/1e6).toFixed(1)}M`;if(compact&&value>=1e3)return `$${(value/1e3).toFixed(1)}K`;return usd.format(value)}
+export const money=value=>usd.format(value/VND_PER_USD);
+function formatMoney(value,compact=false){return formatUsd(value/VND_PER_USD,compact)}
 function initials(name='?'){return name.split(/\s+/).slice(-2).map(part=>part[0]).join('').toUpperCase()}
+// Seeded and previously saved copy may still quote amounts such as "₫5M".
+(function relabel(node){
+  if(!node||typeof node!=='object')return;
+  for(const [key,value] of Object.entries(node)){
+    if(typeof value==='string')node[key]=value.replace(/₫(\d+(?:\.\d+)?)M\b/g,(_,n)=>money(n*1e6));
+    else relabel(value);
+  }
+})(db);
 saveData();
 export {workspaces,activeWorkspace,selectWorkspace,db,saveData,uid,companyFor,contactFor,dealCompany,formatMoney,initials,today};
