@@ -1,3 +1,4 @@
+import {authStyles,authStyle,setAuthStyle} from './authScenes3d.js';
 import {advanceDashboard,bindAdvance} from './dashboardV3.js';
 import {orderDetails,orderHead,section,amountRow,stockFor} from './orderPanels.js';
 import {portrait,imageFields} from './catalogVisuals.js';
@@ -597,10 +598,28 @@ function bindLoaderPicker(){
   });
   $('[data-loader-preview]').addEventListener('click',()=>loader.show({duration:3600}));
 }
+function authScenePicker(){
+  const current=authStyle();
+  return `<section class="card panel"><h2 class="panel-title">Sign-in scene</h2><p class="panel-subtitle">The 3D animation on the sign-in, sign-up and forgot-password pages. Used by the 3D Advance theme and saved in this browser.</p>
+    <div class="loader-options" role="radiogroup" aria-label="Sign-in scene">${authStyles.map(({id,name,note})=>
+    `<button type="button" class="loader-option" role="radio" aria-checked="${id===current}" data-scene-choice="${id}"><img class="scene-thumb" src="assets/auth-scenes/${id}.jpg" alt="" loading="lazy" width="360" height="270"><b>${name}</b><small>${note}</small></button>`).join('')}</div>
+    <a class="btn btn-soft" href="#/signin"><i data-lucide="eye"></i>Open the sign-in page</a>
+    <p class="panel-subtitle" id="scene-status" role="status"></p></section>`;
+}
+function bindAuthScenePicker(){
+  const choices=$$('[data-scene-choice]');
+  for(const button of choices)button.addEventListener('click',()=>{
+    if(!setAuthStyle(button.dataset.sceneChoice)){$('#scene-status').textContent='Unable to save. Check browser storage.';return;}
+    for(const item of choices)item.setAttribute('aria-checked',String(item===button));
+    $('#scene-status').textContent=button.querySelector('b').textContent+' selected.'+
+      (document.documentElement.dataset.template==='depth'?'':' Switch to the 3D Advance theme to see it.');
+  });
+}
 function settings(){
   return heading('PERSONAL','Settings','Select your preferred workspace appearance.')+
     `<div class="settings-content">${appearance(db.settings.dark)}
     ${loaderPicker()}
+    ${authScenePicker()}
     <section class="card panel"><h2 class="panel-title">Account & workspace</h2><div class="ops-links">
     <a class="btn btn-soft" href="#/profile">Profile & security</a>
     ${can('settings.read')?'<a class="btn btn-soft" href="#/workspace-settings">Workspace settings</a>':''}
@@ -609,6 +628,7 @@ function settings(){
 let themeTimer;
 function bindSettings(){
   bindLoaderPicker();
+  bindAuthScenePicker();
   const toggle=$('#dark-toggle');
   const status=$('#appearance-status');
   toggle.addEventListener('change',()=>{
@@ -729,6 +749,7 @@ function openSearch(){if(!$('#login-screen').classList.contains('hidden'))return
 const publicUI=publicPages({esc,toast});
 initializeThemes();
 window.SproutLoader.setDark(db.settings.dark);
+$('#copyright-year').textContent=new Date().getFullYear();
 $('#template-picker').addEventListener('change',()=>{
   if(location.hash.split('?')[0]==='#/dashboard')setRoute();
 });

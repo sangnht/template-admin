@@ -131,7 +131,7 @@
       screen.className = 'gload' + (dark ? ' gl-dark' : '');
       screen.dataset.loader = item.id;
       screen.setAttribute('role', 'status');
-      screen.innerHTML = `${picture(item.id)}<strong>sprout<span>crm</span></strong><div class="gl-rail"><i></i></div><span class="gl-message"></span>`;
+      screen.innerHTML = `${picture(item.id)}<strong>caitunho<span>Crm</span></strong><div class="gl-rail"><i></i></div><span class="gl-message"></span>`;
     }
     const label = screen.querySelector('.gl-message, #launch-message');
     label.textContent = message || item.messages[0];

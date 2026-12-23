@@ -331,7 +331,7 @@ function draw(T,renderer,stage,yard,page,signal){
       box(sign,blue,0,0,0,3.05,.8,.13);
       const label=document.createElement('canvas');label.width=512;label.height=128;
       const ctx=label.getContext('2d');
-      ctx.fillStyle='white';ctx.font='bold 86px sans-serif';ctx.textAlign='center';ctx.fillText('SPROUT',256,98);
+      ctx.fillStyle='white';ctx.font='bold 74px sans-serif';ctx.textAlign='center';ctx.fillText('CAITUNHO',256,98);
       const texture=new T.CanvasTexture(label);
       const plate=new T.Mesh(new T.PlaneGeometry(2.85,.71),new T.MeshBasicMaterial({map:texture,transparent:true}));
       sign.add(plate);plate.position.z=.08;

@@ -1,0 +1,23 @@
+/* Copyright footer and the 3D sign-in stages. */
+.main-area{display:flex;flex-direction:column;min-height:100dvh}
+.main-area>.app-content{width:100%;flex:1 0 auto}
+.site-footer{flex:none;text-align:center;font-size:12px;line-height:1.6;color:var(--muted);padding:14px 16px max(16px,env(safe-area-inset-bottom))}
+.login-screen:not(.hidden){align-content:safe center}
+.login-screen>.site-footer{padding:14px 8px 0}
+.sidebar .brand-name,.public-brand .brand-name{white-space:nowrap}
+
+.auth-world .auth-stage[data-style]{transition:translate .82s cubic-bezier(.65,0,.19,1),background-color .4s}
+.auth-stage[data-style]::before{content:none}
+.auth-world .auth-stage[data-style=island]{background:linear-gradient(#63bdf5,#b7e4ff 52%,#ffe3cf)}
+.auth-world .auth-stage[data-style=network]{background:radial-gradient(ellipse at 50% 48%,#4a3fb8,#201a63 52%,#0a0b2a)}
+.auth-world .auth-stage[data-style=vault]{background:radial-gradient(ellipse at 50% 42%,#6b5cf0,#342b9c 46%,#140f45)}
+body.dark .auth-world .auth-stage[data-style=island]{background:linear-gradient(#0b1236,#243a78 58%,#6a4a8c)}
+.auth-stage[data-style=island]::after{content:none}
+.auth-world p.auth-caption{position:absolute;z-index:1;top:24px;left:28px;right:28px;margin:0;display:grid;gap:5px;color:white;pointer-events:none;text-shadow:0 2px 12px #0006}
+.auth-caption b{font:800 clamp(20px,2vw,27px)/1.2 Manrope,system-ui,sans-serif;letter-spacing:-.03em}
+.auth-caption span{font-size:13px;max-width:270px;line-height:1.5}
+.auth-stage[data-style=island] .auth-caption{color:#10234f;text-shadow:none}
+body.dark .auth-stage[data-style=island] .auth-caption{color:white}
+@media(max-width:760px){.auth-world p.auth-caption{display:none}}
+
+.scene-thumb{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:11px;background:#2b2673}

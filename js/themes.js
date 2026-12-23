@@ -2,7 +2,7 @@ import {initializeControlGL} from "./controlGL.js";
 import {syncSpatialView} from './spatial.js';
 import {initializeChartThemes} from "./chartThemes.js";
 const themes = new Map([
-  ['classic', {name:'Sprout Classic', note:'Calm and light'}],
+  ['classic', {name:'caitunho Classic', note:'Calm and light'}],
   ['depth', {name:'3D Advance V3', note:'Live 3D scenes'}],
   ['motion', {name:'Motion Studio', note:'Playful characters'}]
 ]);
@@ -24,7 +24,7 @@ export function initializeThemes() {
     current = id;
     const {name} = themes.get(id);
     document.documentElement.dataset.template = id;
-    document.title = name + ' · Sprout CRM';
+    document.title = name + ' · caitunhoCrm';
     trigger.querySelector('.template-swatch').dataset.swatch = id;
     trigger.querySelector('span').textContent = name;
     trigger.setAttribute('aria-label', 'Choose template, current: ' + name);
@@ -91,6 +91,7 @@ export function initializeThemeScenes() {
     if(template==='depth'&&host.matches('.auth-world')){
       syncSpatialView(host,'auth');return;
     }
+    if(host.matches('.auth-world'))return;
     const existing = host.querySelector('.template-scene');
     const key = `${template}:${route}`;
     if (existing?.dataset.sceneKey === key) return;

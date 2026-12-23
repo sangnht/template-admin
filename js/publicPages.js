@@ -1,4 +1,5 @@
 import {signAs} from './access.js';
+import {syncAuthArt} from './authArt.js';
 import {db,saveData,uid} from './mockData.js';
 
 const aliases = new Map([
@@ -12,7 +13,8 @@ const statuses = {
   '500':['Something went wrong','Go back to your workspace and try again.','triangle-alert','Go to overview','dashboard'],
   maintenance:['Under maintenance','The workspace is temporarily unavailable. Try again in a moment.','wrench','Try again','dashboard']
 };
-const brand = '<a class="brand public-brand" href="#/dashboard"><span class="brand-mark"><i data-lucide="sprout"></i></span><span class="brand-name">sprout<span>crm</span></span></a>';
+const footer = () => `<footer class="site-footer">© ${new Date().getFullYear()} caitunhoCrm. All rights reserved.</footer>`;
+const brand = '<a class="brand public-brand" href="#/dashboard"><span class="brand-mark"><i data-lucide="sprout"></i></span><span class="brand-name">caitunho<span>Crm</span></span></a>';
 const email = '<label class="field">Email address<input name="email" type="email" autocomplete="email" required></label>';
 const password = mode => `<label class="field">Password<input name="password" type="password" autocomplete="${mode}" required ${mode==='new-password'?'minlength="8"':''}></label>`;
 
@@ -22,28 +24,30 @@ export function publicPages({esc,toast}) {
     document.querySelector('#shell').classList.add('hidden');
     document.body.classList.toggle('dark',Boolean(db.settings.dark));
     screen.classList.remove('hidden');
-    if(document.documentElement.dataset.template==='depth'&&page!=='status'){
+    if(page!=='status'){
+      const depth=document.documentElement.dataset.template==='depth';
       let host=screen.querySelector('.auth-world');
-      if(!host){
+      if(!host||host.querySelector('.scene-depth')!==null!==depth){
         screen.innerHTML=`<main class="public-card card auth-world">
-          <section class="auth-stage scene-depth" aria-label="Sprout assistant">
-            <div class="auth-fallback"><i data-lucide="sprout"></i></div>
+          <section class="auth-stage ${depth?'scene-depth':'scene-art'}" aria-label="caitunhoCrm assistant">
+            ${depth?`<div class="auth-fallback"><i data-lucide="sprout"></i></div>
             <button type="button" class="auth-boost" hidden><i data-lucide="rocket"></i> Boost</button>
-            <button type="button" class="auth-pause" hidden></button>
+            <button type="button" class="auth-pause" hidden></button>`:'<button type="button" class="auth-pause" aria-label="Pause animation">Ⅱ</button>'}
           </section>
           <section class="auth-pane">${brand}<div class="auth-form"></div></section>
-        </main>`;
+        </main>${footer()}`;
         host=screen.querySelector('.auth-world');
       }
       const pane=host.querySelector('.auth-form'),previous=host.dataset.auth;
       host.dataset.auth=page;
       pane.innerHTML=card;
+      if(!depth)syncAuthArt(host);
       if(previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         pane.getAnimations().forEach(a=>a.cancel());
         pane.animate([{opacity:0,transform:'perspective(900px) translateY(12px) rotateX(-8deg)'},{opacity:1,transform:'none'}],
           {duration:430,delay:previous==='signup'||page==='signup'?150:0,fill:'backwards',easing:'ease-out'});
       }
-    }else screen.innerHTML=`<main class="public-card card">${brand}${card}</main>`;
+    }else screen.innerHTML=`<main class="public-card card">${brand}${card}</main>${footer()}`;
     window.lucide?.createIcons({root:screen});
     screen.scrollTop=0;
     screen.querySelector('h1')?.focus({preventScroll:true});
@@ -90,7 +94,7 @@ export function publicPages({esc,toast}) {
   function auth(page){
     const signup=page==='signup',forgot=page==='forgot-password',magic=page==='magic-link',signin=page==='signin';
     const title=signup?'Create an account':forgot?'Reset password':magic?'Sign in with a magic link':'Sign in';
-    const description=signup?'Create a local demo account. Use a test password.':magic||forgot?'Preview the email in this browser. No email will be sent.':'Use the selected demo account with password Sprout123! or your local account.';
+    const description=signup?'Create a local demo account. Use a test password.':magic||forgot?'Preview the email in this browser. No email will be sent.':'Use the selected demo account with password Caitunho123! or your local account.';
     const screen=frame(`<h1 tabindex="-1">${title}</h1><p>${description}</p>
       <form id="public-auth">
       ${signup?'<label class="field">Full name<input name="name" autocomplete="name" maxlength="100" required></label>':''}
@@ -99,7 +103,7 @@ export function publicPages({esc,toast}) {
       <output class="public-error" role="alert"></output>
       <button class="btn btn-primary public-submit">${forgot?'Preview recovery email':magic?'Preview magic link':title}</button></form>
       ${signin?'<a class="btn btn-soft public-submit" href="#/magic-link">Sign in with magic link</a>':''}
-      <p class="public-footer">${signin?'New to Sprout? <a href="#/signup">Create an account</a>':'<a href="#/signin">Back to sign in</a>'}</p>`,page);
+      <p class="public-footer">${signin?'New to caitunhoCrm? <a href="#/signup">Create an account</a>':'<a href="#/signin">Back to sign in</a>'}</p>`,page);
     const form=screen.querySelector('form');
     if(!signup)form.elements.email.value=sessionStorage.getItem('sprout-last-email')||db.userRoles.find(m=>m.role==='Admin'&&m.status==='Active')?.email||db.profile.email;
     form.onsubmit=async event=>{
@@ -146,7 +150,7 @@ export function publicPages({esc,toast}) {
         };
         return;
       }
-      const valid=member.verifier?member.verifier===await verifier(data.get('password'),member.salt):data.get('password')==='Sprout123!';
+      const valid=member.verifier?member.verifier===await verifier(data.get('password'),member.salt):data.get('password')==='Caitunho123!';
       if(!valid)return error('Incorrect demo password.');
       if(form.isConnected)enter(member);
     }

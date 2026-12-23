@@ -156,7 +156,7 @@ const seed={
   {id:'em4',name:'December gifting guide',subject:'Find something they will love',type:'Campaign',status:'Draft',sent:0,openRate:0,clickRate:0}
  ],
  userRoles:[
-  {id:'u1',name:'Sang Nguyen',email:'sang@novastudio.vn',role:'Admin',team:'Leadership',status:'Active',lastActive:'Now'},
+  {id:'u1',name:'Sang Nguyen',email:'sangnht3005@yahoo.com',role:'Admin',team:'Leadership',status:'Active',lastActive:'Now'},
   {id:'u2',name:'Bao Tran',email:'bao@novastudio.vn',role:'Store manager',team:'Operations',status:'Active',lastActive:'12 min ago'},
   {id:'u3',name:'Khoa Le',email:'khoa@novastudio.vn',role:'Sales manager',team:'Sales',status:'Active',lastActive:'1 hour ago'},
   {id:'u4',name:'Mai Phuong',email:'phuong@novastudio.vn',role:'Marketing',team:'Marketing',status:'Active',lastActive:'Yesterday'},
@@ -233,13 +233,17 @@ if(!db.rewardSamples){
   }
   db.rewardSamples=true;
 }
+// Move the owner's demo address in data saved before it changed.
+for(const entry of [db.profile,db.brand,db.settings,...db.userRoles,...db.contacts]){
+  if(entry?.email?.toLowerCase()==='sang@novastudio.vn')entry.email='sangnht3005@yahoo.com';
+}
 // Repair older workspace snapshots even if they already ran the original rename.
 if(db.identityVersion!==2){
   const legacyName=value=>typeof value==='string'&&/^linh\s+nguy[eễ]n$/i.test(value.trim());
   for(const entry of [db.profile,...db.userRoles,...db.contacts]){
     if(!entry)continue;
     if(legacyName(entry.name))entry.name='Sang Nguyen';
-    if(entry.email?.toLowerCase()==='linh@novastudio.vn')entry.email='sang@novastudio.vn';
+    if(entry.email?.toLowerCase()==='linh@novastudio.vn')entry.email='sangnht3005@yahoo.com';
   }
   for(const rows of [db.contacts,db.deals,db.tasks,db.tickets,db.articles,db.warehouses,db.activities,db.accessAudit]){
     for(const row of rows||[])for(const key of ['owner','author','assignee','manager','actor']){

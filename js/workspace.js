@@ -26,7 +26,7 @@ const seeds={
 for(const [key,list] of Object.entries(seeds)){
   data[key]??=list.map((r,i)=>({...r,id:key+'-'+i,enabled:true}));
 }
-db.brand??={name:activeWorkspace.name,email:db.profile?.email||'sang@novastudio.vn',phone:'+84 28 7300 2026',logo:'',currency:'USD'};
+db.brand??={name:activeWorkspace.name,email:db.profile?.email||'sangnht3005@yahoo.com',phone:'+84 28 7300 2026',logo:'',currency:'USD'};
 for(const w of db.warehouses)w.statusId??=data['warehouse-statuses'][0]?.id;
 for(const a of db.articles)a.typeId??=data['article-types'][0]?.id;
 if(!data.variants){

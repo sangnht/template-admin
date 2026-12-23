@@ -22,7 +22,7 @@ export function adminPages({heading, esc, openDrawer, closeDrawer, renderCurrent
       ...Object.fromEntries(fields.map(([id],i) => [id,values[i]]))}));
   }
   db.catalogAdmin.workspaces = workspaces;
-  db.profile ??= {name:'Sang Nguyen',email:'sang@novastudio.vn',twoFactor:false};
+  db.profile ??= {name:'Sang Nguyen',email:'sangnht3005@yahoo.com',twoFactor:false};
   function choices(key,current) {
     const names = db.catalogAdmin[key].filter(item => item.active).map(item => item.name);
     if (current && !names.includes(current)) names.push(current);

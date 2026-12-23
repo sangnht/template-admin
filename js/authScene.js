@@ -1,5 +1,8 @@
+import {authStyle,drawAuthStage} from './authScenes3d.js';
 // The authentication routes share the same canvas, camera and character rig.
 export function drawAuth(T,renderer,stage,signal){
+  const style=authStyle();
+  if(style!=='courier')return drawAuthStage(style,T,renderer,stage,signal);
   const canvas=renderer.domElement,scene=new T.Scene();
   const camera=new T.OrthographicCamera(-4,4,4,-4,.1,100);
   camera.position.set(0,1.4,15);camera.lookAt(0,0,0);
@@ -117,6 +120,16 @@ export function drawAuth(T,renderer,stage,signal){
     }else ball(s,c,0,0,0,i%3?.047:.11);
     return s;
   });
+  // Sign-up adds balloons; password recovery adds a key and a flying envelope.
+  const balloons=group(world),recovery=group(world),key3d=group(recovery),mail=group(recovery);
+  const balloonSet=[0xff6f91,0xffd45c,0x56f8bb,0x6ab8ff].map((c,i)=>{
+    const g=group(balloons);ball(g,c,0,0,0,.36,.45,.36);mesh(g,box,white,0,-.78,0).scale.set(.018,.66,.018);return g;
+  });
+  mesh(key3d,new T.TorusGeometry(.3,.11,12,32),gold,-.42,0,0);
+  rounded(key3d,gold,.24,0,0,.95,.17,.2,.07);rounded(key3d,gold,.46,-.2,0,.14,.3,.2,.05);rounded(key3d,gold,.68,-.17,0,.14,.24,.2,.05);
+  rounded(mail,white,0,0,0,1.12,.74,.16,.09);
+  for(const sign of [-1,1])mesh(mail,box,blue,sign*.25,.11,.11,true).scale.set(.62,.055,.03),mail.children.at(-1).rotation.z=sign*.5;
+  let joining=0,recovering=0;
   const screen=stage.closest('#login-screen'),host=stage.parentElement;
   const compact=matchMedia('(pointer:coarse), (max-width:760px)');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -133,6 +146,8 @@ export function drawAuth(T,renderer,stage,signal){
     if(!still)time+=dt;
     if(motion.matches){time=0;x=y=0}
     mode+=((host.dataset.auth==='signup'?1:0)-mode)*blend;
+    joining+=((host.dataset.auth==='signup'?1:0)-joining)*blend;
+    recovering+=((['forgot-password','magic-link','account'].includes(host.dataset.auth)?1:0)-recovering)*blend;
     cover+=((screen.querySelector('input[type=password]:focus')?1:0)-cover)*blend;
     burst=still?0:Math.max(0,burst-dt*.68);
     const jump=Math.sin(Math.PI*burst),wave=Math.sin(time*2.1);
@@ -177,6 +192,15 @@ export function drawAuth(T,renderer,stage,signal){
       s.position.set(r*Math.cos(a),.91*r*Math.sin(a),Math.sin(a*3)*.8-.7);
       s.rotation.z=a+time*.4;s.scale.setScalar(.8+.24*Math.sin(i+time*2)+jump*.6);
     });
+    balloons.visible=joining>.01;recovery.visible=recovering>.01;
+    balloonSet.forEach((g,i)=>{
+      const u=(i*.27+time*.085)%1;
+      g.position.set([-2.5,-1.6,1.7,2.6][i]+.18*Math.sin(time*1.4+i),-4.4+9*u,i%2?1:-1.5);
+      g.rotation.z=.12*Math.sin(time*1.7+i);g.scale.setScalar(joining);
+    });
+    key3d.position.set(-1.9,2.05+.18*wave,.8);key3d.rotation.set(.1,time*1.5,.45);key3d.scale.setScalar(recovering*1.15);
+    mail.position.set(2.05*Math.cos(time*.7),-1.9+.5*Math.sin(time*1.4),1.6);mail.rotation.set(.1,.35*Math.sin(time),.16*Math.cos(time*.7));
+    mail.scale.setScalar(recovering);
     renderer.render(scene,camera);
     if(!still)wake();
   }
