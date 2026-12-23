@@ -185,7 +185,10 @@ function seedMarketing({db,date,id,add,images,offset,contacts}){
   stories.forEach(([title,category,excerpt],i)=>{
     add('article-categories',category);
     db.articles.push({id:id('POST',i),title,author:pick(['Mai Phuong','An Tran','Sang Nguyen'],i),category,status:i<10?'Published':i<13?'Scheduled':'Draft',
-      updated:date(i<10?-i*4:i<13?i-8:12-i),excerpt,body:excerpt,imageId:images[i].id,views:i<10?325+(i*937)%4800:0});
+      updated:date(i<10?-i*4:i<13?i-8:12-i),excerpt,body:excerpt+'\n\n'+pick([
+      'We asked the team who packs these orders every day what customers ask about most, then tested each tip ourselves before writing it down.',
+      'Our partners work in small batches, so colour and texture can differ a little from one delivery to the next. That variation is part of the piece.',
+      'Start with what you already own. One well made item used often is worth more than a shelf of things saved for a special day.'],i)+'\n\nQuestions about an order or a product? Reply to your confirmation email and someone from the studio will help.',imageId:images[i].id,views:i<10?325+(i*937)%4800:0});
   });
   for(const [i,code] of ['HELLO','MEMBER','WEEKEND','HOME','COFFEE','SUMMER','EARLY','TET','LOYAL','TEA','FRESH','FAMILY'].entries()){
     const value=pick([10,15,20,25,5],i);
@@ -221,7 +224,7 @@ function seedCommerce({db,now,date,id,add,offset,contacts,goods,locations,levels
   for(let m=0;m<12;m++){
     const start=Date.UTC(year,month-1-m,1);
     const days=m===0?Number(now.slice(-2)):new Date(Date.UTC(year,month-m,0)).getUTCDate();
-    const count=[28,18,15,16,13,11,14,9,11,8,7,6][m];
+    const count=[20,18,16,15,14,13,13,11,11,9,9,7][m];
     for(let i=0;i<count;i++){
       const d=Math.max(0,days-1-Math.floor(i*days/count));
       dates.push(m===0&&i<7?now:new Date(start+d*dayMs).toISOString().slice(0,10));
@@ -265,12 +268,12 @@ function seedCommerce({db,now,date,id,add,offset,contacts,goods,locations,levels
       }
     }
     const order={id:orderId,contactId:contact.id,date:placed,status,channel,payment,items,unitPrices,subtotal,discount,total,shipments,
-      address:pick(['42 Nguyễn Huệ, TP.HCM','18 Tràng Tiền, Hà Nội','76 Bạch Đằng, Đà Nẵng','25 Trần Phú, Cần Thơ','12 Lê Lợi, Huế'],i),
+      address:pick(['42 Nguyễn Huệ, Quận 1, TP.HCM','18 Tràng Tiền, Hoàn Kiếm, Hà Nội','76 Bạch Đằng, Hải Châu, Đà Nẵng','25 Trần Phú, Ninh Kiều, Cần Thơ','12 Lê Lợi, Vĩnh Ninh, Huế','214 Võ Văn Tần, Quận 3, TP.HCM','9 Phan Đình Phùng, Ba Đình, Hà Nội','103 Nguyễn Văn Linh, Thanh Khê, Đà Nẵng','58 Lạch Tray, Ngô Quyền, Hải Phòng','31 Yersin, Phường 10, Đà Lạt','147 Trần Phú, Lộc Thọ, Nha Trang'],i),
       instructions:pick(['Call before delivery','Leave at reception','Deliver during business hours'],i)};
     if(campaign)order.campaignId=campaign.id;
     if(coupon)order.coupon=coupon.name;
     if(pending)Object.assign(order,{awaitingPayment:true,amountDue:total});
-    if(cancelled)Object.assign(order,{cancelledAt:placed,cancelReason:'Customer requested a different delivery date'});
+    if(cancelled)Object.assign(order,{cancelledAt:placed,cancelReason:pick(['Customer requested a different delivery date','Ordered the wrong size','Duplicate checkout','Payment window expired'],i)});
     else order.dispatch={state:reserved?'allocated':status.toLowerCase()};
     orders.push(order);
     const tx={id:id('TX',i),orderId,contactId:contact.id,amount:total,method:payment,date:placed,

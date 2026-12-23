@@ -1,3 +1,4 @@
+import {applyPhotos} from './photos.js';
 import {seedGallery} from './sampleArt.js';
 import {prepareAudit} from './audit.js';
 import {expandWorkspace} from './sampleWorkspace.js';
@@ -167,11 +168,11 @@ const seed={
   {id:'ai3',title:'Product description · Everyday Polo',type:'Product content',time:'Dec 13',preview:'Meet the easy layer you will reach for on repeat.'}
  ],
  activities:[
-  {id:'a1',type:'call',contactId:'c4',text:'had a discovery call about customer data platform',time:'18 min ago',color:'#e8f5e9'},
-  {id:'a2',type:'deal',contactId:'c13',text:'closed Consumer Insight Cloud · ₫134M',time:'1 hour ago',color:'#fff4dd'},
-  {id:'a3',type:'email',contactId:'c1',text:'sent the Q1 campaign brief for review',time:'2 hours ago',color:'#f1edff'},
-  {id:'a4',type:'meeting',contactId:'c2',text:'booked a renewal planning session',time:'4 hours ago',color:'#eaf3fc'},
-  {id:'a5',type:'note',contactId:'c8',text:'added Vinamilk loyalty requirements',time:'Yesterday',color:'#fff0e8'}
+  {id:'a1',type:'call',contactId:'c4',text:'asked about wholesale pricing for the autumn tea sets',time:'18 min ago',color:'#e8f5e9'},
+  {id:'a2',type:'deal',contactId:'c13',text:'paid for 120 corporate gift boxes',time:'1 hour ago',color:'#fff4dd'},
+  {id:'a3',type:'email',contactId:'c1',text:'approved the packaging sample for Tết hampers',time:'2 hours ago',color:'#f1edff'},
+  {id:'a4',type:'meeting',contactId:'c2',text:'scheduled a restock visit to the HCMC warehouse',time:'4 hours ago',color:'#eaf3fc'},
+  {id:'a5',type:'note',contactId:'c8',text:'requested recyclable wrapping for store orders',time:'Yesterday',color:'#fff0e8'}
  ],
  revenue:[24,31,28,43,39,52,48,63,57,75,69,88],
  settings:{dark:false,stages:['Lead In','Contact Made','Proposal Sent','Negotiation','Closed Won']}
@@ -215,6 +216,7 @@ if(!db.visualSamples){
   db.visualSamples=true;
 }
 seedGallery(db);
+applyPhotos(db);
 // Seed the rewards collection only once so edits, redemptions and removals survive reloads.
 if(!db.rewardSamples){
   const packs={

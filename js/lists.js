@@ -7,7 +7,7 @@ function createPager(container, grid, items, matches, windowed=null) {
   nav.className='list-controls pager '+(grid?'grid-pages':'shared-pagination');
   nav.setAttribute('aria-label',grid?'Card pages':'Table pages');
   const sizes=grid?[6,12,24,48]:[5,10,20,50];
-  nav.innerHTML=`<label class="page-size">Per page<select>${sizes.map((n,i)=>`<option ${i===1?'selected':''}>${n}</option>`).join('')}</select></label>
+  nav.innerHTML=`<label class="page-size"><select aria-label="Items per page">${sizes.map((n,i)=>`<option value="${n}" ${i===1?'selected':''}>${n} / page</option>`).join('')}</select></label>
     <output aria-live="polite"></output>
     <div class="page-steps"><button type="button" data-step="-1" aria-label="Previous page">Previous</button>
     <span class="page-numbers"></span><button type="button" data-step="1" aria-label="Next page">Next</button></div>`;

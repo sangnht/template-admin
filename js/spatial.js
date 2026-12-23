@@ -1,5 +1,6 @@
 import {drawAuth} from './authScene.js';
 import {workflows,warehouseScene} from './warehouseScenes.js';
+import {pageFlows,pageScene} from './pageScenes.js';
 import {buildDiorama} from './dioramas.js';
 import {db} from './mockData.js';
 
@@ -14,9 +15,9 @@ export function syncSpatialView(host, route) {
   current?.stop();
   current = null;
   if (!host) return;
-  const yard = logistics.test(route) && host.parentElement.querySelector('.table-card');
+  const yard = !!pageFlows[route] || logistics.test(route) && !!host.parentElement.querySelector('.table-card');
   const controller = new AbortController();
-  const panel = yard ? createHub(route, controller.signal) : host.querySelector('.scene-depth');
+  const panel = yard ? (pageFlows[route] ? createStory(route) : createHub(route, controller.signal)) : host.querySelector('.scene-depth');
   if (!panel) return;
   if (yard) host.after(panel);
   const stage = yard ? panel.querySelector('.yard-stage') : panel;
@@ -50,6 +51,28 @@ export function syncSpatialView(host, route) {
     }
   }
   start();
+}
+
+function createStory(route){
+  const story=pageFlows[route];
+  const panel=document.createElement('section');
+  panel.className='yard card story';
+  panel.style.setProperty('--flow',story.color);
+  panel.setAttribute('aria-label',story.label+' illustration');
+  panel.innerHTML=`<div class="yard-info">
+    <span class="yard-label">${story.label}</span>
+    <p class="yard-note">${story.note}</p>
+    <ol class="yard-steps" aria-label="Illustrated workflow">${story.steps.map((label,i)=>`<li><b>${i+1}</b>${label}</li>`).join('')}</ol>
+  </div>
+  <div class="yard-stage" aria-hidden="true">
+    <span class="yard-hint" hidden></span>
+    <div class="yard-controls">
+      <button type="button" data-viewpoint aria-label="Change camera angle" title="Change camera angle"><svg viewBox="0 0 24 24"><path d="M3 10V5h5 M21 14v5h-5 M4 6a10 10 0 0 1 16 3 M20 18A10 10 0 0 1 4 15"/></svg></button>
+      <button type="button" data-pause><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    </div>
+  </div>`;
+  panel.querySelector('.yard-stage').removeAttribute('aria-hidden');
+  return panel;
 }
 
 function createHub(route,signal){
@@ -219,7 +242,9 @@ function draw(T,renderer,stage,yard,page,signal){
   }
   const vehicles=[];
   let route,building,token,mini,animateModel,animateDock,animateDispatch;
-  if(yard && workflows[page]){
+  if(yard && pageFlows[page]){
+    animateDock=pageScene(page,{T,world,group,box,sphere,part,wheel,parcel,batch,stage});
+  }else if(yard && workflows[page]){
     animateDock=warehouseScene(page,{world,group,box,part,wheel,parcel,batch,stage});
   }else if(yard){
     // An island with an asphalt loop, an elevated apron and three loading bays.
@@ -461,7 +486,8 @@ function draw(T,renderer,stage,yard,page,signal){
     previousWidth=w;previousHeight=h;
     if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
     renderer.setSize(w,h,false);
-    const half=Math.max(yard?11.27:page==='dashboard'?3.82:2.48,(yard?5.86:2.34)*w/h);
+    const story=yard&&pageFlows[page];
+    const half=Math.max(story?10:yard?11.27:page==='dashboard'?3.82:2.48,(story?5.55:yard?5.86:2.34)*w/h);
     Object.assign(camera,{left:-half,right:half,top:half*h/w,bottom:-half*h/w});
     camera.updateProjectionMatrix();
     paint(0);
@@ -509,7 +535,7 @@ function draw(T,renderer,stage,yard,page,signal){
       select.selectedIndex=i===-2?0:1+i%(select.length-1);
       select.dispatchEvent(new Event('change'));
     });
-    listen(select,'change',()=>{
+    if(select)listen(select,'change',()=>{
       focus=-1;
       if(!stopped)pulse=.46;
       wake();

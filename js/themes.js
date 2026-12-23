@@ -182,7 +182,7 @@ function sculptIcons(scope) {
 // Keep task symbols legible and give group headers and feedback their own characters.
 function addCompanions(host){
   const colors=['#ffb477','#a3d9ff','#c5b1ff','#ffdb74','#ffabc5','#85e2c5'];
-  host.querySelectorAll('.sidebar-group>summary,.kpi-icon,.toast,.selection-bar').forEach((el,i)=>{
+  host.querySelectorAll('.kpi-icon,.toast,.selection-bar').forEach((el,i)=>{
     if(el.querySelector('.chibi-pal'))return;
     const ears=[
       '<path d="M5 16 4 5Q5 2 14 10M27 16 28 5Q27 2 18 10"/>',
@@ -194,7 +194,6 @@ function addCompanions(host){
       <g stroke="none" fill="#ff758a"><ellipse cx="8" cy="23" rx="3" ry="1.7"/><ellipse cx="24" cy="23" rx="3" ry="1.7"/></g>
       <g class="chibi-eyes" fill="#382345" stroke="none"><ellipse cx="10" cy="18.8" rx="2" ry="2.8"/><ellipse cx="22" cy="18.8" rx="2" ry="2.8"/><path stroke="white" d="M10 18h1m11 0h1"/></g>
       <path d="M13 22q3 5 6 0" fill="#f77988" stroke-linecap="round"/></svg>`);
-    if(el.matches("summary"))el.insertBefore(el.lastElementChild,el.querySelector("span"));
   });
 }
 function initializeSurfaceMotion(){

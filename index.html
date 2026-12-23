@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/style.css?v=20261223.20">
-  <link rel="stylesheet" href="css/templates.css?v=20261223.20">
-  <link rel="stylesheet" href="css/interface.css?v=20261223.20">
-  <link rel="stylesheet" href="css/depth.css?v=20261223.20">
-  <link rel="stylesheet" href="css/drawers.css?v=20261223.20">
+  <link rel="stylesheet" href="css/style.css?v=20261223.22">
+  <link rel="stylesheet" href="css/templates.css?v=20261223.22">
+  <link rel="stylesheet" href="css/interface.css?v=20261223.22">
+  <link rel="stylesheet" href="css/depth.css?v=20261223.22">
+  <link rel="stylesheet" href="css/drawers.css?v=20261223.22">
 </head>
 <body>
   <div id="launch-screen" role="status" hidden>
@@ -107,7 +107,7 @@
 </nav>
 <details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="shopping-cart"></i><span>Sales</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/orders" data-route="orders"><i data-lucide="receipt-text"></i><span>Orders</span><span class="nav-count" id="order-count"></span></a>
-<a href="#/order-statuses" data-route="order-statuses"><i data-lucide="package-check"></i><span>Order statuses</span></a>
+<a href="#/order-statuses" data-route="order-statuses"><i data-lucide="list-checks"></i><span>Order statuses</span></a>
 <a href="#/customers" data-route="customers"><i data-lucide="users"></i><span>Customers</span></a>
 <a href="#/shipping-addresses" data-route="shipping-addresses"><i data-lucide="map-pin"></i><span>Shipping addresses</span></a>
 </nav></details>
@@ -130,7 +130,7 @@
 </nav></details>
 <details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="wallet"></i><span>Finance</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/payments" data-route="payments"><i data-lucide="credit-card"></i><span>Payments</span></a>
-<a href="#/transactions" data-route="transactions"><i data-lucide="receipt"></i><span>Transactions</span></a>
+<a href="#/transactions" data-route="transactions"><i data-lucide="arrow-left-right"></i><span>Transactions</span></a>
 <a href="#/refunds" data-route="refunds"><i data-lucide="undo-2"></i><span>Refunds</span></a>
 <a href="#/payment-providers" data-route="payment-providers"><i data-lucide="landmark"></i><span>Payment providers</span></a>
 <a href="#/currencies" data-route="currencies"><i data-lucide="coins"></i><span>Currencies</span></a>
@@ -156,7 +156,7 @@
 <details class="sidebar-group" name="workspace-navigation"><summary><i data-lucide="shield"></i><span>Administration</span><i data-lucide="chevron-down"></i></summary><nav class="primary-nav">
 <a href="#/workspaces" data-route="workspaces"><i data-lucide="building-2"></i><span>Workspaces</span></a>
 <a href="#/workspace-settings" data-route="workspace-settings"><i data-lucide="store"></i><span>Workspace settings</span></a>
-<a href="#/accounts" data-route="accounts"><i data-lucide="users-round"></i><span>Accounts</span></a>
+<a href="#/accounts" data-route="accounts"><i data-lucide="user-cog"></i><span>Accounts</span></a>
 <a href="#/roles" data-route="roles"><i data-lucide="shield-check"></i><span>Roles</span></a>
 <a href="#/permissions" data-route="permissions"><i data-lucide="key-round"></i><span>Permissions</span></a>
 <a href="#/audit-log" data-route="audit-log"><i data-lucide="history"></i><span>Audit log</span></a>
@@ -175,9 +175,9 @@
   <div id="toast-region" class="toast-region"></div>
   <script>
     // Keep all local modules on one release, including transitive imports in cached webviews.
-    const release = '20261223.20';
+    const release = '20261223.22';
     const revision = release + (new URLSearchParams(location.search).has('refreshAssets') ? '-' + Date.now() : '');
-    const modules = 'dashboardV3 orderPanels catalogVisuals orderJourney rewards confirmDelete authScene rowTools permissionGroups audit listUI access admin animations app chartThemes controlGL controlModels demoData dioramas integrations interface lists logistics media mockData publicPages records sampleArt sampleWorkspace spatial themes warehouseScenes workspace'.split(' ');
+    const modules = 'photos pageScenes sceneKit scenesSales scenesCatalog scenesWorkspace dashboardV3 orderPanels catalogVisuals orderJourney rewards confirmDelete authScene rowTools permissionGroups audit listUI access admin animations app chartThemes controlGL controlModels demoData dioramas integrations interface lists logistics media mockData publicPages records sampleArt sampleWorkspace spatial themes warehouseScenes workspace'.split(' ');
     const map = document.createElement('script');
     map.type = 'importmap';
     map.textContent = JSON.stringify({imports:Object.fromEntries(modules.map(name=>{

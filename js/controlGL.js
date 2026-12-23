@@ -85,8 +85,7 @@ function describe(el){
   if(el.matches('.confirm-remove,.danger-action:not(.row-action)'))return ['action','trash'];
   if(el.matches('#public-auth .public-submit'))return ['action',route()==='signup'?'user':route()==='signin'?'send':'mail'];
   if(el.matches('#drawer form .btn-primary'))return ['action','ok'];
-  if(el.matches('.primary-nav a'))return ['nav',pages[el.dataset.route]||'grid'];
-  if(el.matches('summary'))return ['nav',groups[icon]||'grid'];
+  if(el.matches('.primary-nav a,.sidebar-group>summary'))return null;
   if(el.matches('.ops-metric')){
     const metric={wallet:'wallet','shopping-bag':'bag','undo-2':'return',boxes:'stock','package-check':'parcel',truck:'truck','circle-check':'ok'};
     return metric[icon]?['metric',metric[icon]]:null;
@@ -295,7 +294,10 @@ function mount(painter){
     }
     if(!item.light && !['stat','badge','heading','deal','notice','checked','editor','reward'].includes(item.kind)){
       item.light=canvas('gl-light',256,48);
-      if(item.kind.endsWith('row'))item.light.style.setProperty('--row-span',el.parentElement.offsetWidth+'px');
+      if(item.kind.endsWith('row')){
+        item.light.style.setProperty('--row-span',el.parentElement.offsetWidth+'px');
+        item.light.style.left=-el.offsetLeft+'px';
+      }
       el.append(item.light);
     }
     active.set(el,{start:performance.now()+delay,pressed,direction:item.name==='prev'?-1:direction});

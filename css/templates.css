@@ -526,6 +526,9 @@
 .yard-metrics{display:flex;justify-content:space-between;gap:10px;margin:21px 0;font-size:11px;font-weight:600;color:var(--muted)}
 .yard-metrics strong{display:block;color:var(--ink);font:800 clamp(18px,1.6vw,25px) Manrope,sans-serif;margin-bottom:4px}
 .yard-caption{font-size:11px;color:var(--muted)}
+.yard-note{font:600 15px/1.5 Manrope,sans-serif;color:var(--ink);margin:0 0 6px;text-wrap:balance}
+.story .yard-label{color:var(--flow)}
+.story .yard-steps{margin-top:18px}
 .yard-stage{position:relative;height:clamp(250px,22vw,356px);min-width:0}
 .yard-stage canvas{position:absolute;inset:0;filter:drop-shadow(0 14px 12px #363d892b)}
 .yard-controls{position:absolute;right:14px;top:14px;display:flex;gap:9px}
