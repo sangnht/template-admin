@@ -147,7 +147,7 @@ export function drawAuth(T,renderer,stage,signal){
     if(motion.matches){time=0;x=y=0}
     mode+=((host.dataset.auth==='signup'?1:0)-mode)*blend;
     joining+=((host.dataset.auth==='signup'?1:0)-joining)*blend;
-    recovering+=((['forgot-password','magic-link','account'].includes(host.dataset.auth)?1:0)-recovering)*blend;
+    recovering+=((['forgot-password','account'].includes(host.dataset.auth)?1:0)-recovering)*blend;
     cover+=((screen.querySelector('input[type=password]:focus')?1:0)-cover)*blend;
     burst=still?0:Math.max(0,burst-dt*.68);
     const jump=Math.sin(Math.PI*burst),wave=Math.sin(time*2.1);

@@ -24,7 +24,7 @@ export function initializeThemes() {
     current = id;
     const {name} = themes.get(id);
     document.documentElement.dataset.template = id;
-    document.title = name + ' · caitunhoCrm';
+    document.title = name + ' · caitunho CRM';
     trigger.querySelector('.template-swatch').dataset.swatch = id;
     trigger.querySelector('span').textContent = name;
     trigger.setAttribute('aria-label', 'Choose template, current: ' + name);

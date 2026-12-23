@@ -89,11 +89,49 @@
       ${spark(26, 46, .8, -.2)}${spark(164, 56, .6, -.7)}${spark(300, 26, .75, -1)}`
   };
 
+  const badge = (x, y, stamp = '#5b55d6') => `<g transform="translate(${x} ${y})"><rect width="72" height="100" rx="10" fill="#fff" stroke="#8f95d8" stroke-width="1.5"/><path d="M0 24V10Q0 0 10 0h52q10 0 10 10v14z" fill="${stamp}"/>${text(36, 16, 9, '#fff', 'caitunho CRM')}<circle cx="36" cy="46" r="15" fill="#e6e8ff"/><circle cx="36" cy="42" r="6" fill="#8f95d8"/><path d="M26 56c2-10 18-10 20 0z" fill="#8f95d8"/><rect x="14" y="68" width="44" height="6" rx="3" fill="#1d2150"/><rect x="19" y="79" width="34" height="5" rx="2.5" fill="#c9cdea"/>${[0, 6, 9, 15, 21, 24, 30, 36].map(i => `<path d="M${17 + i} 88v7" stroke="#1d2150" stroke-width="2"/>`).join('')}</g>`;
+  const floor = `<ellipse cx="160" cy="194" rx="128" ry="17" fill="#b9bff5"/><ellipse cx="160" cy="189" rx="128" ry="16" fill="#dfe3ff"/>`;
+  const printer = `<rect x="96" y="140" width="128" height="52" rx="12" fill="#4b46c4"/><rect x="112" y="142" width="96" height="6" rx="3" fill="#171b4a"/><rect x="112" y="166" width="62" height="7" rx="3.5" fill="#8d86ff"/><circle class="gl-blinker" cx="204" cy="170" r="5" fill="#56f8bb"/>`;
+  const slot = content => `<svg x="0" y="0" width="320" height="145" viewBox="0 0 320 145" overflow="hidden">${content}</svg>`;
+  const bot = (x, y, scale = 1) => `<g transform="translate(${x} ${y}) scale(${scale})"><ellipse cy="50" rx="30" ry="5" fill="var(--gl-shadow)"/><g class="gl-hover">
+    <ellipse cy="28" rx="23" ry="21" fill="#f8f6ff" stroke="#8f95d8" stroke-width="2"/><rect x="-10" y="22" width="20" height="12" rx="4" fill="#6964ff"/>
+    <rect x="-32" y="-30" width="64" height="47" rx="22" fill="#f8f6ff" stroke="#8f95d8" stroke-width="2"/><rect x="-24" y="-21" width="48" height="29" rx="14" fill="#151a40"/>
+    <path class="gl-blink" d="M-10-10v7M10-10v7" stroke="#76ffea" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-3-31q-16 0-19-14 17-2 19 14zM3-31q0-17 19-18 3 15-19 18z" fill="#56f8bb"/>
+    <circle cx="-30" cy="30" r="8" fill="#6964ff"/><circle class="gl-waving" cx="31" cy="26" r="8" fill="#6964ff"/></g></g>`;
+
+  Object.assign(art, {
+    'story-print': `<circle cx="160" cy="104" r="98" fill="var(--gl-blob)"/>${floor}
+      ${slot(`<g class="gl-printing">${badge(124, 36)}</g>`)}${printer}${bot(266, 136, .85)}
+      ${spark(70, 54, .8, -.2)}${spark(252, 44, .7, -.7)}${spark(84, 120, .55, -1)}`,
+    'story-scan': `<circle cx="160" cy="104" r="98" fill="var(--gl-blob)"/>${floor}
+      ${[[1, 76], [-1, 160]].map(([side, x]) => `<g class="gl-door" style="--to:${side * -66}px"><rect x="${x}" y="108" width="84" height="76" rx="4" fill="#9fd8ff" opacity=".6"/><rect x="${x}" y="108" width="84" height="7" fill="#fff"/></g>`).join('')}
+      <rect x="52" y="92" width="26" height="98" rx="9" fill="#4b46c4"/><rect x="242" y="92" width="26" height="98" rx="9" fill="#4b46c4"/>
+      <rect x="244" y="104" width="22" height="30" rx="5" fill="#171b4a"/><rect x="249" y="110" width="12" height="9" rx="2" fill="#8fd8ff"/><rect class="gl-granted" x="249" y="110" width="12" height="9" rx="2" fill="#36e29a"/>
+      <g class="gl-tap">${badge(124, 36)}</g>${bot(290, 136, .8)}
+      <g class="gl-granted"><circle cx="255" cy="74" r="13" fill="#36e29a"/><path d="M249 74l4 4 8-8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+    'story-magic': `<circle cx="160" cy="104" r="98" fill="var(--gl-blob)"/>${floor}
+      <g transform="translate(58 62) scale(.9)">${badge(0, 0)}</g>
+      <rect x="210" y="56" width="66" height="122" rx="14" fill="#1d2150"/><rect x="216" y="64" width="54" height="106" rx="8" fill="#f4f5ff"/>
+      <g class="gl-arrive"><rect x="221" y="86" width="44" height="50" rx="8" fill="#fff"/><circle cx="243" cy="100" r="8" fill="#5b55d6"/><rect x="227" y="116" width="32" height="12" rx="6" fill="#1fae78"/></g>
+      <path d="M128 100Q170 34 226 100" fill="none" stroke="var(--gl-line)" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 11"/>
+      <g class="gl-linkfly"><rect x="-20" y="-14" width="40" height="28" rx="5" fill="#fff" stroke="#6964ff" stroke-width="3"/><path d="M-18-11L0 4l18-15" fill="none" stroke="#6964ff" stroke-width="3"/></g>
+      ${bot(160, 138, .8)}${spark(176, 38, .8, -.2)}${spark(142, 62, .55, -.8)}${spark(286, 40, .6, -.5)}`,
+    'story-reissue': `<circle cx="160" cy="104" r="98" fill="var(--gl-blob)"/>${floor}
+      ${slot(`<g class="gl-retire">${badge(124, 36, '#8b8fa8')}</g><g class="gl-renew">${badge(124, 36)}</g>`)}${printer}
+      <g class="gl-send"><rect x="-22" y="-15" width="44" height="30" rx="5" fill="#fff" stroke="#6964ff" stroke-width="3"/><path d="M-20-12L0 4l20-16" fill="none" stroke="#6964ff" stroke-width="3"/></g>
+      ${bot(56, 136, .85)}${spark(74, 48, .6, 0)}${spark(254, 116, .5, -.6)}`
+  });
   const variants = [
     {id: 'cart', name: 'Shopping cart', note: 'Products fly into a rolling cart', messages: ['Filling your cart…', 'Stocking the shelves…', 'Almost at checkout…']},
     {id: 'delivery', name: 'Express delivery', note: 'A truck delivering across town', messages: ['Packing your workspace…', 'Out for delivery…', 'Arriving now…']},
     {id: 'funnel', name: 'Sales funnel', note: 'Leads turn into revenue', messages: ['Gathering your leads…', 'Closing the deals…', 'Counting the revenue…']},
-    {id: 'rocket', name: '3D courier', note: 'A robot courier in space', messages: ['Preparing your view…', 'Fuelling the courier…', 'Ready for take-off…']}
+    {id: 'rocket', name: '3D courier', note: 'A robot courier in space', messages: ['Preparing your view…', 'Fuelling the courier…', 'Ready for take-off…']},
+    // The staff badge story: shown between the account pages of the 3D theme, so not offered in the picker.
+    {id: 'story-print', story: true, messages: ['Printing your badge…', 'Adding your name…']},
+    {id: 'story-scan', story: true, messages: ['Scanning your badge…', 'Opening the gate…']},
+    {id: 'story-magic', story: true, messages: ['Sending your magic link…', 'Dropping it in your inbox…']},
+    {id: 'story-reissue', story: true, messages: ['Cancelling the old badge…', 'Sending you a new one…']}
   ];
   const picture = id => id === 'rocket' ? rocket.querySelector('svg').outerHTML : art[id] ? `<svg class="gl-art" viewBox="0 0 320 220" aria-hidden="true">${art[id]}</svg>` : '';
 
@@ -104,7 +142,7 @@
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } };
   const find = id => variants.find(item => item.id === id);
-  const current = () => find(read(storageKey)) ? read(storageKey) : 'cart';
+  const current = () => find(read(storageKey)) && !find(read(storageKey)).story ? read(storageKey) : 'cart';
   let screen, timer, ticker, shownAt = 0;
 
   function hide(immediate) {
@@ -131,7 +169,7 @@
       screen.className = 'gload' + (dark ? ' gl-dark' : '');
       screen.dataset.loader = item.id;
       screen.setAttribute('role', 'status');
-      screen.innerHTML = `${picture(item.id)}<strong>caitunho<span>Crm</span></strong><div class="gl-rail"><i></i></div><span class="gl-message"></span>`;
+      screen.innerHTML = `${picture(item.id)}<strong>caitunho <span>CRM</span></strong><div class="gl-rail"><i></i></div><span class="gl-message"></span>`;
     }
     const label = screen.querySelector('.gl-message, #launch-message');
     label.textContent = message || item.messages[0];
@@ -154,8 +192,15 @@
     setDark: dark => write(darkKey, dark ? '1' : '0')
   };
 
+  // Account pages of the 3D theme open with the matching moment of the badge story.
+  const opening = () => {
+    const theme = new URLSearchParams(location.search).get('theme') || read('sprout-template-theme');
+    if (theme !== 'depth' || (read('sprout-auth-scene') || 'story') !== 'story') return;
+    const route = location.hash.replace(/^#\/?/, '').split('?')[0];
+    return /^(signup|sign-up)$/.test(route) ? 'story-print' : /^(signin|sign-in|login)$/.test(route) ? 'story-scan' : /^forgot-?password$/.test(route) ? 'story-reissue' : route === 'magic-link' ? 'story-magic' : undefined;
+  };
   // Startup: stay long enough to be seen, and offer a retry if the app never arrives.
-  show();
+  show({variant: opening()});
   timer = setTimeout(() => {
     const retry = document.createElement('button');
     retry.textContent = 'Taking longer than expected · Retry';

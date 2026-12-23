@@ -584,7 +584,7 @@ else db.warehouses.push({id:uid('wh'),...update});saveData();closeDrawer();rende
 function loaderPicker(){
   const loader=window.SproutLoader,current=loader.current();
   return `<section class="card panel"><h2 class="panel-title">Loading screen</h2><p class="panel-subtitle">Shown while the workspace opens or switches. Saved in this browser.</p>
-    <div class="loader-options" role="radiogroup" aria-label="Loading screen">${loader.variants.map(({id,name,note})=>
+    <div class="loader-options" role="radiogroup" aria-label="Loading screen">${loader.variants.filter(item=>!item.story).map(({id,name,note})=>
     `<button type="button" class="loader-option" role="radio" aria-checked="${id===current}" data-loader-choice="${id}"><span class="loader-art" data-loader="${id}">${loader.picture(id)}</span><b>${name}</b><small>${note}</small></button>`).join('')}</div>
     <button type="button" class="btn btn-soft" data-loader-preview><i data-lucide="play"></i>Preview full screen</button>
     <p class="panel-subtitle" id="loader-status" role="status"></p></section>`;
@@ -600,7 +600,7 @@ function bindLoaderPicker(){
 }
 function authScenePicker(){
   const current=authStyle();
-  return `<section class="card panel"><h2 class="panel-title">Sign-in scene</h2><p class="panel-subtitle">The 3D animation on the sign-in, sign-up and forgot-password pages. Used by the 3D Advance theme and saved in this browser.</p>
+  return `<section class="card panel"><h2 class="panel-title">Sign-in scene</h2><p class="panel-subtitle">The 3D animation on the sign-in, sign-up and forgot-password pages. Used by the 3D Advance theme and saved in this browser. Staff badge also plays its own loading screens between these pages.</p>
     <div class="loader-options" role="radiogroup" aria-label="Sign-in scene">${authStyles.map(({id,name,note})=>
     `<button type="button" class="loader-option" role="radio" aria-checked="${id===current}" data-scene-choice="${id}"><img class="scene-thumb" src="assets/auth-scenes/${id}.jpg" alt="" loading="lazy" width="360" height="270"><b>${name}</b><small>${note}</small></button>`).join('')}</div>
     <a class="btn btn-soft" href="#/signin"><i data-lucide="eye"></i>Open the sign-in page</a>

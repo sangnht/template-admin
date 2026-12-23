@@ -21,3 +21,37 @@ body.dark .auth-stage[data-style=island] .auth-caption{color:white}
 @media(max-width:760px){.auth-world p.auth-caption{display:none}}
 
 .scene-thumb{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:11px;background:#2b2673}
+
+/* Staff badge: an office lobby that follows the page and the Dark mode setting. */
+.auth-world .auth-stage[data-style=story]{background-color:#e6e9ff;background-image:radial-gradient(ellipse at 50% 46%,#fff,transparent 62%),linear-gradient(#eef0ff,#cfd5ff 70%,#b9c2f7)}
+.auth-world .auth-stage[data-style=story][data-page=forgot]{background-image:radial-gradient(ellipse at 50% 46%,#fff,transparent 62%),linear-gradient(#fff2ea,#ffd9cc 70%,#f3bfc4)}
+body.dark .auth-world .auth-stage[data-style=story]{background-image:radial-gradient(ellipse at 50% 46%,#4a43a8,transparent 64%),linear-gradient(#0d1033,#1d1c57 70%,#2a2470)}
+body.dark .auth-world .auth-stage[data-style=story][data-page=forgot]{background-image:radial-gradient(ellipse at 50% 46%,#8a4a78,transparent 64%),linear-gradient(#170c2a,#32184a 70%,#4a2350)}
+.auth-stage[data-style=story]::after{content:none}
+.auth-stage[data-style=story] .auth-caption{color:#1a2152;text-shadow:none}
+body.dark .auth-stage[data-style=story] .auth-caption{color:white}
+
+.site-footer a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.site-footer a:hover{color:var(--green)}
+.auth-theme{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;z-index:5;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--paper);color:var(--ink);box-shadow:0 6px 16px #0002;cursor:pointer}
+.auth-theme svg{width:19px;height:19px}
+.login-screen>.auth-theme{grid-row:auto}
+@media(max-width:480px){.auth-theme{width:36px;height:36px;right:8px;top:8px}.login-screen:has(.auth-theme){padding-top:52px}}
+
+/* Light versions of the 3D stages; Dark mode keeps their night skies. */
+body:not(.dark) .auth-world .auth-stage.scene-depth:not([data-style]){background:linear-gradient(160deg,#9fd3ff,#d9d4ff 55%,#ffd6e6)}
+body:not(.dark) .auth-world .auth-stage[data-style=network]{background:radial-gradient(ellipse at 50% 48%,#fff,#dbe6ff 55%,#bccbfa)}
+body:not(.dark) .auth-world .auth-stage[data-style=vault]{background:radial-gradient(ellipse at 50% 42%,#fff,#e6e0ff 55%,#c6bbf7)}
+body:not(.dark) :is(.auth-stage[data-style=network],.auth-stage[data-style=vault]) .auth-caption{color:#1a2152;text-shadow:none}
+body:not(.dark) :is(.auth-stage[data-style=network],.auth-stage[data-style=vault])::after{content:none}
+
+/* The fields follow the card colour, not the classic theme's green dark paper. */
+html[data-template=depth] body.dark .login-screen .public-card .field input{background:color-mix(in srgb,var(--paper),#000 20%);border-color:var(--line);color:var(--ink)}
+html[data-template=depth] body.dark .auth-world .auth-form a:not(.btn){color:#b9c6ff}
+html[data-template=motion] body.dark .auth-world .auth-form a:not(.btn){color:#d9b8ff}
+
+/* Staff badge: magic link and verification */
+.auth-world .auth-stage[data-style=story]:is([data-page=magic],[data-page=code]){background-image:radial-gradient(ellipse at 50% 46%,#fff,transparent 62%),linear-gradient(#f5ecff,#e0ccff 70%,#c9b4f7)}
+.auth-world .auth-stage[data-style=story][data-page=verify]{background-image:radial-gradient(ellipse at 50% 46%,#fff,transparent 62%),linear-gradient(#e9fff8,#c3f0e3 70%,#a5e0d2)}
+body.dark .auth-world .auth-stage[data-style=story]:is([data-page=magic],[data-page=code]){background-image:radial-gradient(ellipse at 50% 46%,#6a44b8,transparent 64%),linear-gradient(#120a2e,#2a175c 70%,#3b2170)}
+body.dark .auth-world .auth-stage[data-style=story][data-page=verify]{background-image:radial-gradient(ellipse at 50% 46%,#1f7a6c,transparent 64%),linear-gradient(#06161f,#0c2f38 70%,#124640)}

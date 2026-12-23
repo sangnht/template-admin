@@ -1,5 +1,7 @@
+import {db} from './mockData.js';
 // Selectable stages for the account pages in the 3D theme. authScene.js keeps the original courier.
 export const authStyles=[
+  {id:'story',name:'Staff badge',note:'Print your badge, tap in, get a new one'},
   {id:'courier',name:'Space courier',note:'The original robot courier in orbit'},
   {id:'island',name:'Commerce island',note:'A floating shop with deliveries circling it'},
   {id:'network',name:'Global network',note:'Orders travelling around a living globe'},
@@ -8,7 +10,7 @@ export const authStyles=[
 const storageKey='sprout-auth-scene';
 export function authStyle(){
   let saved;try{saved=localStorage.getItem(storageKey)}catch{}
-  return authStyles.some(item=>item.id===saved)?saved:'courier';
+  return authStyles.some(item=>item.id===saved)?saved:'story';
 }
 export function setAuthStyle(id){
   try{localStorage.setItem(storageKey,id);return true}catch{return false}
@@ -17,9 +19,20 @@ export function setAuthStyle(id){
 const captions={
   signin:['Welcome back','Your business kept moving while you were away.'],
   signup:['Start something great','Fill in the form and watch your space come alive.'],
-  forgot:['We have got you','A few quick steps and you are back in.']
+  forgot:['We have got you','A few quick steps and you are back in.'],
+  magic:['No password needed','A one-time link is all it takes.'],
+  verify:['Check your inbox','Open the link and you are in.'],
+  code:['One more check','Enter the six-digit code to continue.']
 };
-const pageOf=auth=>auth==='signup'?'signup':['forgot-password','magic-link','account'].includes(auth)?'forgot':'signin';
+const chapters={
+  signup:['Get your staff badge','It prints as you fill in the form.'],
+  signin:['Tap in for the day','Your badge opens the office gate.'],
+  forgot:['Get a new badge','Lost your way in? We will reissue it.'],
+  magic:['Sign in with a link','We send a one-time pass to your inbox.'],
+  verify:['Your pass has arrived','Open the link and the door is yours.'],
+  code:['One more check','Type the code shown on the phone.']
+};
+const pageOf=auth=>({signup:'signup','forgot-password':'forgot',account:'forgot','magic-link':'magic','magic-verify':'verify','two-step':'code'})[auth]||'signin';
 const TAU=Math.PI*2;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 // Overshooting ease for parts that pop into place.
@@ -60,7 +73,9 @@ function makeKit(T,scene){
     const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;textures.push(texture);
     const paint=new T.MeshBasicMaterial({map:texture,transparent:true,side:T.DoubleSide});materials.set(texture.uuid,paint);
     const geometry=new T.PlaneGeometry(w,h);geometries.set(geometry.uuid,geometry);
-    return mesh(parent,geometry,paint,x,y,z);
+    const plane=mesh(parent,geometry,paint,x,y,z);
+    plane.userData.redraw=next=>{ctx.clearRect(0,0,canvas.width,canvas.height);next(ctx,canvas.width,canvas.height);texture.needsUpdate=true};
+    return plane;
   }
   const card=(parent,icon,value,accent,x,y,z)=>label(parent,1.7,.66,(c,w,h)=>{
     c.fillStyle='#fffffff2';c.beginPath();c.roundRect(4,4,w-8,h-8,34);c.fill();
@@ -119,7 +134,7 @@ function island(k,scene){
   const hinge=k.group(shop,-.26,.5,.79);k.box(hinge,0x2fbf8f,.26,0,0,.52,1,.06);k.ball(hinge,0xffd45c,.42,0,.06,.045);
   k.label(shop,1.7,.38,(c,w,h)=>{
     c.fillStyle='#ffffff';c.beginPath();c.roundRect(2,2,w-4,h-4,30);c.fill();
-    c.fillStyle='#2b2680';c.font='800 50px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('caitunhoCrm',w/2,h/2+2);
+    c.fillStyle='#2b2680';c.font='800 50px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText('caitunho CRM',w/2,h/2+2);
   },0,2.32,.66);
 
   const trees=[[-1.85,.55],[1.8,.75],[-1.3,-1.6],[1.55,-1.45]].map(([x,z],i)=>{
@@ -325,7 +340,220 @@ function vault(k,scene){
   };
 }
 
-const builders={island,network,vault};
+// Staff badge: sign-up prints it from what is typed, sign-in taps it at the office gate, recovery reissues it.
+function story(k,scene,renderer){
+  const {T}=k,world=k.group(scene),floorY=-2.45;
+  k.cylinder(world,0xb9bff5,0,floorY-.16,0,3.05,3.15,.3,64);
+  k.cylinder(world,0xdfe3ff,0,floorY+.02,0,2.75,2.75,.08,64);
+  const rings=[2.3,1.75].map((r,i)=>{const ring=k.ring(world,i?0x56f8bb:0x8d86ff,r,.02,0,floorY+.08,0,TAU,{glow:.8});ring.rotation.x=Math.PI/2;return ring});
+
+  // The badge. Its own materials carry a clipping plane so it can slide out of the printer.
+  const clip=new T.Plane(new T.Vector3(0,1,0),100),clipped=renderer.localClippingEnabled;
+  renderer.localClippingEnabled=true;
+  const badge=k.group(world),flip=k.group(badge);
+  const plastic=new T.MeshStandardMaterial({color:0xffffff,roughness:.3,metalness:.1,clippingPlanes:[clip]});
+  k.slab(flip,plastic,k.roundRect(2.3,3.1,.22),.08);
+  const face=k.label(flip,2.24,3.04,()=>{},0,0,.13),back=k.label(flip,2.24,3.04,(c,w,h)=>{
+    c.fillStyle='#5b55d6';c.beginPath();c.roundRect(0,0,w,h,44);c.fill();
+    c.fillStyle='white';c.textAlign='center';c.font='800 54px system-ui';c.fillText('caitunho CRM',w/2,h/2);
+    c.font='600 26px system-ui';c.fillText('STAFF ACCESS',w/2,h/2+52);
+  },0,0,-.13);
+  back.rotation.y=Math.PI;
+  for(const paint of [face.material,back.material])paint.clippingPlanes=[clip];
+  const lanyard=k.group(badge,0,1.55,0);
+  k.box(lanyard,0x8d93b8,0,.12,0,.42,.26,.14,{metal:.6});
+  for(const sign of [-1,1])k.box(lanyard,0x6964ff,sign*.2,.53,-.04,.15,.78,.04).rotation.z=-sign*.48;
+
+  function paintBadge(mode,info){
+    face.userData.redraw((c,w,h)=>{
+      const locked=mode==='locked',accent=locked?'#8b8fa8':'#5b55d6';
+      const text=(value,y,font,color)=>{c.font=font;c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+        let out=value;while(out.length>3&&c.measureText(out).width>w-60)out=out.slice(0,-2)+'…';c.fillText(out,w/2,y)};
+      const bar=(y,width)=>{c.fillStyle='#dfe2f3';c.beginPath();c.roundRect((w-width)/2,y-11,width,22,11);c.fill()};
+      c.fillStyle='#ffffff';c.beginPath();c.roundRect(0,0,w,h,44);c.fill();
+      c.fillStyle=accent;c.beginPath();c.roundRect(0,0,w,h*.2,[44,44,0,0]);c.fill();
+      text('caitunho CRM',h*.09,'800 46px system-ui','#fff');text('STAFF BADGE',h*.155,'700 22px system-ui','#ffffffcc');
+      c.fillStyle=locked?'#d9dbe8':'#e6e8ff';c.beginPath();c.arc(w/2,h*.35,h*.11,0,TAU);c.fill();
+      const initials=info.name.trim().split(/\s+/).filter(Boolean).slice(-2).map(part=>part[0].toUpperCase()).join('');
+      if(initials&&!locked)text(initials,h*.355,'800 60px system-ui',accent);
+      else{c.fillStyle='#aab0d8';c.beginPath();c.arc(w/2,h*.325,30,0,TAU);c.fill();c.beginPath();c.ellipse(w/2,h*.415,54,38,0,Math.PI,TAU);c.fill()}
+      if(info.name.trim())text(info.name.trim(),h*.525,'800 40px system-ui','#1d2150');else bar(h*.525,250);
+      if(info.email.trim())text(info.email.trim(),h*.61,'600 26px system-ui','#5a5f86');else bar(h*.61,320);
+      if(info.password)text('•'.repeat(Math.min(info.password,14)),h*.69,'800 40px system-ui','#1d2150');else bar(h*.69,200);
+      // Barcode
+      c.fillStyle='#1d2150';for(let x=70,i=0;x<w-70;i++){const bw=3+(i*7%5)*2;c.fillRect(x,h*.76,bw,h*.09);x+=bw+5}
+      const stamp={locked:['LOCKED','#e0475b'],ready:['✓ APPROVED','#1fae78'],new:['✓ NEW BADGE','#1fae78']}[mode];
+      if(stamp){c.save();c.translate(w/2,h*.92);c.rotate(-.05);c.strokeStyle=stamp[1];c.lineWidth=6;c.beginPath();c.roundRect(-150,-32,300,64,16);c.stroke();text2(stamp[0],stamp[1]);c.restore()}
+      function text2(value,color){c.font='800 34px system-ui';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(value,0,2)}
+    });
+  }
+
+  // Badge printer, used by sign-up and recovery.
+  const printer=k.group(world,0,floorY,0),slotY=floorY+1.04;
+  k.slab(printer,0x4b46c4,k.roundRect(3.1,.94,.2),.9,0,.53,0);
+  k.box(printer,0x171b4a,0,1,0,2.55,.06,.3);
+  const lamp=k.ball(printer,0x56f8bb,1.2,.55,.55,.08,{glow:1});
+  k.box(printer,0x8d86ff,-.35,.5,.53,1.6,.12,.04);
+
+  // Office gate, used by sign-in.
+  const gate=k.group(world,0,floorY,-.35);
+  for(const x of [-1.95,1.95]){k.slab(gate,0x4b46c4,k.roundRect(.5,1.75,.16),.6,x,.92,0);k.ball(gate,0x8d86ff,x,1.92,0,.14,{glow:.5})}
+  const doors=[-1,1].map(sign=>{const door=k.group(gate);k.box(door,0x9fd8ff,0,.85,0,1.6,1.3,.06,{opacity:.45});k.box(door,0xffffff,0,1.52,0,1.6,.07,.09);return {door,sign}});
+  const reader=k.group(gate,1.95,1.25,.42);
+  k.box(reader,0x171b4a,0,0,0,.36,.5,.1);
+  const lights=[0x8fd8ff,0x36e29a,0xff4d5e].map(color=>k.box(reader,color,0,.09,.07,.22,.16,.03,{glow:1}));
+
+  // The courier robot works the front desk.
+  const bot=k.group(world,2.15,floorY+.08,1.15),head=k.group(bot,0,1.12,0);
+  k.slab(head,0xf8f6ff,k.roundRect(1.02,.74,.34),.5);k.slab(head,0x151a40,k.roundRect(.82,.52,.24),.05,0,-.01,.34);
+  const eyes=[-.19,.19].map(x=>k.ball(head,0x76ffea,x,.02,.43,.07,{glow:1}));
+  for(const sign of [-1,1]){
+    k.ball(head,0x6964ff,sign*.56,0,0,.14);
+    const leaf=k.ball(head,sign>0?0x56f8bb:0x98ed49,sign*.15,.55,0,.1);leaf.scale.set(.09,.2,.09);leaf.rotation.z=-sign*.95;
+  }
+  k.ball(bot,0xf8f6ff,0,.48,0,.36).scale.set(.38,.36,.32);k.box(bot,0x6964ff,0,.48,.3,.3,.18,.06);
+  for(const x of [-.17,.17])k.ball(bot,0x6964ff,x,.09,.04,.13).scale.set(.15,.1,.2);
+  const hands=[-1,1].map(sign=>{const hand=k.group(bot,sign*.52,.5,.1);k.ball(hand,0xf8f6ff,0,0,0,.15);return {hand,sign}});
+
+  const mail=k.envelope(world);
+  // The phone receives the magic link and shows the sign-in code.
+  const phone=k.group(world),portal=k.group(world,0,.35,-.9);
+  k.slab(phone,0x1d2150,k.roundRect(1.62,2.94,.24),.14);
+  const screenFace=k.label(phone,1.48,2.74,()=>{},0,0,.16);
+  const portalRings=[1.95,2.3].map((r,i)=>k.ring(portal,i?0x56f8bb:0x8d86ff,r,.035,0,0,0,TAU,{glow:.9,opacity:.8}));
+  const motes=Array.from({length:18},(_,i)=>k.ball(world,[0xffd45c,0x56f8bb,0x8d86ff][i%3],0,0,0,.06,{glow:1}));
+  function paintPhone(mode,info){
+    screenFace.userData.redraw((c,w,h)=>{
+      const text=(value,x,y,font,color)=>{c.font=font;c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(value,x,y)};
+      const round=(x,y,bw,bh,r,color)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,bw,bh,r);c.fill()};
+      round(0,0,w,h,34,'#f4f5ff');round(w/2-60,14,120,24,12,'#1d2150');
+      text(mode==='code'?'Security code':'Inbox',w/2,92,'800 38px system-ui','#1d2150');
+      if(mode==='code'){
+        const digits=info.code.slice(0,6);
+        text('123456',w/2,205,'800 56px ui-monospace,monospace','#5b55d6');text('Your demo code',w/2,262,'600 22px system-ui','#6c7098');
+        for(let i=0;i<6;i++){const x=24+i*(w-48)/6,bw=(w-48)/6-8;round(x,330,bw,62,10,digits[i]?'#1fae78':'#dfe2f3');if(digits[i])text(digits[i],x+bw/2,362,'800 30px system-ui','#fff')}
+      }else if(mode==='empty'){
+        for(let i=0;i<3;i++)round(26,160+i*96,w-52,74,16,'#e4e6f7');
+        text('Waiting for your email…',w/2,480,'600 22px system-ui','#6c7098');
+      }else{
+        round(20,150,w-40,330,26,'#ffffff');c.fillStyle='#5b55d6';c.beginPath();c.arc(w/2,222,44,0,TAU);c.fill();text('✦',w/2,224,'700 46px system-ui','#fff');
+        text('caitunho CRM',w/2,296,'800 28px system-ui','#1d2150');text('Your sign-in link',w/2,336,'600 23px system-ui','#6c7098');
+        round(46,376,w-92,68,34,'#1fae78');text('Open link',w/2,411,'800 27px system-ui','#fff');
+        text('Valid for 10 minutes',w/2,520,'600 20px system-ui','#6c7098');
+      }
+      for(let i=0;i<3;i++)round(26+i*96,h-58,74,22,11,'#dfe2f3');
+    });
+  }
+  let phoneDrawn='';
+  const celebrate=k.burst([0xffd45c,0xff6f91,0x56f8bb,0x6ab8ff]);
+  let printed=.3,drawn='',recoverAt=0,complete=false,party=0;
+
+  return s=>{
+    const {time,w,dt,form}=s;
+    world.rotation.y=.09*Math.sin(time*.4)+s.x*.22;world.rotation.x=.03+s.y*.06;
+    rings.forEach((ring,i)=>ring.scale.setScalar(1+.035*Math.sin(time*2+i*2)+s.burst*.12));
+
+    recoverAt=w.forgot<.05?0:recoverAt+dt;
+    const t=recoverAt%9,valid=s.filled>0;
+    // Recovery: the old badge sinks into the printer, a new one comes out and leaves by mail.
+    const reissuing=w.forgot>.5&&valid;
+    const retire=reissuing?clamp((t-1.8)/1.1):0,renew=reissuing?clamp((t-3.2)/1.8):0,send=reissuing?clamp((t-6.2)/1.6):0;
+    const full=s.filled>=3;
+    if(w.signup>.6&&full&&!complete)party=1;complete=w.signup>.6&&full;party=Math.max(0,party-dt*.55);
+
+    let mode='plain';
+    if(w.forgot>.5)mode=renew>0?'new':'locked';else if(w.signup>.5&&full)mode='ready';
+    const info=w.forgot>.5?{name:form.name,email:form.email,password:0}:form;
+    const signature=[mode,info.name,info.email,info.password].join('|');
+    if(signature!==drawn){drawn=signature;paintBadge(mode,info)}
+
+    const target=[.3,.56,.76,1][Math.min(3,s.filled)];
+    printed+=((w.signup>.5?target:1)-printed)*(1-Math.exp(-dt*4));
+    if(s.dt===0)printed=w.signup>.5?target:1;
+
+    // Where the badge is on each page, blended while the pages change over.
+    const outY=slotY+1.6,sunk=slotY-1.65;
+    let y=0,x=0,z=0,scale=1,cut=false;
+    const link=Math.max(w.magic,w.verify,w.code);
+    // Magic link: the pass leaves the badge, flies across and lands on the phone.
+    const flight=(time%4)/4,travel=clamp((flight-.12)/.58),arrived=flight>.7;
+    if(link>Math.max(w.signin,w.signup,w.forgot)){
+      x=-1.35;y=.35+.12*Math.sin(time*1.6);scale=.68*w.magic;
+    }else if(w.signup>=w.signin&&w.signup>=w.forgot){
+      y=sunk+(outY-sunk)*printed+(full?.28*party+.06*Math.sin(time*2):0);cut=!full||printed<.98;
+    }else if(w.signin>=w.forgot){
+      const c=(time%5.5)/5.5,reach=clamp((c-.3)/.18)*(1-clamp((c-.72)/.16)),ease=reach*reach*(3-2*reach);
+      x=1.55*ease;y=.42+.1*Math.sin(time*1.6)-1.4*ease;z=.8*ease;scale=.95-.55*ease;
+    }else{
+      if(renew>0){y=sunk+(outY-sunk)*renew;cut=renew<.99}
+      else{y=outY+.08*Math.sin(time*2)+(sunk-outY)*retire;cut=retire>0}
+      if(send>0){y=outY+send*1.1;x=send*send*3.2;scale=1-.8*send;cut=false}
+    }
+    const shake=s.error*Math.sin(time*42)*.18;
+    badge.position.set(x+shake,y,z);badge.scale.setScalar(scale);
+    badge.rotation.set(0,.12*Math.sin(time*.9),shake*.3+(w.signin>.5?.03*Math.sin(time*1.3):0));
+    flip.rotation.y=Math.PI*s.peek;
+    clip.constant=cut?-(slotY+world.position.y):100;
+    lanyard.visible=!cut&&w.signin>.5;
+
+    const rise=pop(Math.max(w.signup,w.forgot));
+    printer.visible=Math.max(w.signup,w.forgot)>.02;printer.position.y=floorY-(1-rise)*1.4;
+    printer.position.x=s.dt&&cut?Math.sin(time*55)*.012:0;
+    lamp.visible=!cut||Math.sin(time*12)>0;
+
+    gate.visible=w.signin>.02&&link<.9;gate.position.y=floorY-(1-pop(w.signin))*2.2;
+    const c=(time%5.5)/5.5,granted=w.signin>.6&&s.error<.05&&c>.48&&c<.92;
+    const open=Math.max(s.burst,clamp((c-.5)/.1)*(1-clamp((c-.86)/.08)))*(s.error>.05?0:1);
+    doors.forEach(({door,sign})=>{door.position.x=sign*(.82+1.05*open);door.scale.x=1-.75*open});
+    lights[0].visible=!granted&&s.error<.05;lights[1].visible=granted;lights[2].visible=s.error>=.05;
+
+    const blink=1-.9*Math.pow(Math.max(0,Math.sin(time*1.63)),80);
+    eyes.forEach(eye=>eye.scale.set(.055,.1*blink,.03));
+    bot.position.y=floorY+.08+Math.abs(Math.sin(time*2.2))*.05+party*.25*Math.abs(Math.sin(time*9));
+    bot.rotation.y=-.45+s.x*.25;
+    head.rotation.set(s.y*.12,s.error*Math.sin(time*36)*.4+s.x*.25,.05*Math.sin(time*1.7));
+    hands.forEach(({hand,sign})=>{
+      const wave=sign>0&&granted?.5+.14*Math.sin(time*8):party*.45;
+      hand.position.set(sign*(.52*(1-s.peek)+.2*s.peek),.5+wave*(1-s.peek)+.62*s.peek,.1+.45*s.peek);
+    });
+
+    const linking=w.magic>.5;
+    mail.visible=linking?travel>0&&travel<1:send>.05;
+    if(linking){
+      mail.position.set(-1.35+2.6*travel,.35+Math.sin(Math.PI*travel)*1.7-.5*travel,.7);
+      mail.scale.setScalar(.35+.5*Math.sin(Math.PI*travel));mail.rotation.z=.45*Math.cos(Math.PI*travel);
+    }else{
+      mail.position.set(badge.position.x,badge.position.y,.6);mail.scale.setScalar(clamp(send*2.4)*(1-clamp((send-.85)/.15))*1.3);mail.rotation.z=.2*send;
+    }
+    motes.forEach((mote,i)=>{
+      const lag=travel-i*.025;
+      if(linking){
+        mote.visible=lag>0&&travel<1;
+        mote.position.set(-1.35+2.6*lag,.35+Math.sin(Math.PI*lag)*1.7-.5*lag+.12*Math.sin(i*9+time*8),.6);
+        mote.scale.setScalar(.065*(1-i/20));
+      }else{
+        const a=i*TAU/18+time*.5,r=2.15+.18*Math.sin(time*2+i);
+        mote.visible=w.verify>.5||w.code>.5;
+        mote.position.set(r*Math.cos(a),.35+r*Math.sin(a),-.7);mote.scale.setScalar(.035+.035*Math.abs(Math.sin(time*2+i)));
+      }
+    });
+    const phoneShown=pop(link),focus=Math.max(w.verify,w.code);
+    phone.visible=link>.02;phone.scale.setScalar(Math.max(.001,phoneShown*(.72+.28*focus)));
+    phone.position.set(1.3*w.magic/Math.max(.001,w.magic+focus),-.15+.3*focus+.09*Math.sin(time*1.4),.3);
+    phone.rotation.set(s.y*.12,-.3*w.magic+.16*Math.sin(time*.8)*focus+s.x*.2,shake*.3+(linking&&arrived?Math.sin(time*40)*.035*(1-clamp((flight-.7)/.15)):0));
+    portal.visible=focus>.02;
+    portalRings.forEach((ring,i)=>{ring.scale.setScalar(Math.max(.001,pop(focus)*(1+.04*Math.sin(time*2.4+i*2)+s.burst*.3)));ring.rotation.z=time*(i?-.3:.3)});
+    if(link>.02){
+      const mode=w.code>.5?'code':w.verify>.5||arrived&&form.email.includes('@')?'mail':'empty';
+      const key=mode+'|'+form.code;
+      if(key!==phoneDrawn){phoneDrawn=key;paintPhone(mode,form)}
+    }
+    badge.visible=scale>.02;
+    celebrate(Math.max(s.burst*.8,party));
+  };
+}
+
+const builders={story,island,network,vault};
 
 export function drawAuthStage(style,T,renderer,stage,signal){
   const canvas=renderer.domElement,scene=new T.Scene();
@@ -333,24 +561,29 @@ export function drawAuthStage(style,T,renderer,stage,signal){
   const key=new T.DirectionalLight(0xfff1dc,2.2),rim=new T.DirectionalLight(0x8fe0ff,1.8);
   key.position.set(-4,7,7);rim.position.set(5,3,-4);
   scene.add(key,rim,new T.HemisphereLight(0xf1f4ff,0x6a5fd0,1.7));
-  const kit=makeKit(T,scene),update=builders[style](kit,scene);
+  const kit=makeKit(T,scene),update=builders[style](kit,scene,renderer),clipping=renderer.localClippingEnabled;
   const host=stage.parentElement,screen=stage.closest('#login-screen');
   const compact=matchMedia('(pointer:coarse), (max-width:760px)');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const pause=stage.querySelector('.auth-pause'),boost=stage.querySelector('.auth-boost');
   const caption=document.createElement('p');caption.className='auth-caption';
   stage.dataset.style=style;stage.prepend(canvas);stage.append(caption);canvas.setAttribute('aria-hidden','true');
-  const state={time:0,dt:0,x:0,y:0,peek:0,error:0,burst:0,filled:0,w:{signin:0,signup:0,forgot:0}};
+  const state={time:0,dt:0,x:0,y:0,peek:0,error:0,burst:0,filled:0,form:{name:'',email:'',password:0,code:''},w:{signin:0,signup:0,forgot:0,magic:0,verify:0,code:0}};
   let page,px=0,py=0,peeking=false,shake=0,burst=0,last=0,raf=0,paused=false,visible=true,first=true;
   const listen=(el,type,fn)=>el.addEventListener(type,fn,{signal});
   function readForm(){
     const inputs=[...host.querySelectorAll('.auth-form input')];
     state.filled=inputs.filter(input=>input.value.trim()&&input.checkValidity()).length;
     peeking=!!host.querySelector('input[type=password]:focus');
+    const value=name=>host.querySelector(`.auth-form input[name=${name}]`)?.value||'';
+    const email=value('email'),member=db.userRoles.find(m=>m.email.toLowerCase()===email.trim().toLowerCase());
+    // Recovery pages without a form keep the details already on the badge.
+    if(inputs.length)state.form={code:value('code'),email:email||state.form.email,password:value('password').length,name:value('name')||(pageOf(host.dataset.auth)==='signup'?'':member?.name||'')};
     const next=pageOf(host.dataset.auth);
     if(next!==page){
       page=next;stage.dataset.page=page;
-      caption.innerHTML=`<b>${captions[page][0]}</b><span>${captions[page][1]}</span>`;
+      const [title,note]=(style==='story'?chapters:captions)[page];
+      caption.innerHTML=`<b>${title}</b><span>${note}</span>`;
     }
     wake();
   }
@@ -366,7 +599,9 @@ export function drawAuthStage(style,T,renderer,stage,signal){
     if(motion.matches){state.time=2;px=py=0}
     state.x+=(px-state.x)*blend;state.y+=(py-state.y)*blend;
     state.peek+=((peeking?1:0)-state.peek)*blend;
-    for(const name in state.w)state.w[name]+=((page===name?1:0)-state.w[name])*blend;
+    // Only the badge story has its own link and code pages; the other stages reuse their sign-in look there.
+    const shown=style!=='story'&&['magic','verify','code'].includes(page)?'signin':page;
+    for(const name in state.w)state.w[name]+=((shown===name?1:0)-state.w[name])*blend;
     shake=still?0:Math.max(0,shake-dt*1.3);state.error=shake;
     burst=still?0:Math.max(0,burst-dt*.6);state.burst=burst;
     update(state);
@@ -382,8 +617,8 @@ export function drawAuthStage(style,T,renderer,stage,signal){
     const aspect=w/h,tall=!compact.matches||h>360;
     camera.aspect=aspect;
     // Fit a radius of about four units, leaving room for the caption on tall stages.
-    const distance=(tall?({island:3.85,network:3.85}[style]||3.5):3.35)/Math.tan(Math.PI/12)/Math.min(1,aspect);
-    camera.position.set(0,distance*.2,distance);camera.lookAt(0,tall?.45:0,0);camera.updateProjectionMatrix();wake();
+    const distance=(tall?({story:3.35,island:3.85,network:3.85}[style]||3.5):3.35)/Math.tan(Math.PI/12)/Math.min(1,aspect);
+    camera.position.set(0,distance*.2,distance);camera.lookAt(0,style==='story'?(tall?.05:-.45):tall?.45:0,0);camera.updateProjectionMatrix();wake();
   }
   listen(screen,'pointermove',e=>{
     if(motion.matches||paused||e.pointerType!=='mouse')return;
@@ -412,6 +647,7 @@ export function drawAuthStage(style,T,renderer,stage,signal){
   readForm();resize();sync();
   return ()=>{
     cancelAnimationFrame(raf);size.disconnect();observer.disconnect();changes.disconnect();
+    renderer.localClippingEnabled=clipping;
     canvas.remove();caption.remove();delete stage.dataset.style;delete stage.dataset.page;
     kit.dispose();bodyCleanup(scene);renderer.renderLists.dispose();
   };

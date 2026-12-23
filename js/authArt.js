@@ -37,7 +37,7 @@ const scenes={
     ${chip(250,160,0,126,'#27a567','$','+$1,240')}${chip(92,136,-.8,124,'#6b50da','✓','12 orders')}${chip(300,222,-1.4,96,'#ff8a5c','★','4.9')}
     ${spark(188,210,.8,-.3)}${spark(336,282,.6,-.9)}`},
   // Sign up: every filled field grows the plant and lights a step.
-  signup:{caption:['Grow with caitunhoCrm','Fill in the form and watch your shop take root.'],art:`${sky}${hills}
+  signup:{caption:['Grow with caitunho CRM','Fill in the form and watch your shop take root.'],art:`${sky}${hills}
     <g class="aa-balloons">${[[48,'#ff6f91',0],[86,'#6b8cff',-1.3],[318,'#ffb627',-2.1],[282,'#2fbfa5',-.7]].map(([x,c,d])=>`<g transform="translate(${x} 0)"><g class="aa-rise" style="--d:${d*2}s"><path d="M0 18q-8 18 0 36t0 34" fill="none" stroke="var(--aa-line)" stroke-width="1.6"/><ellipse rx="17" ry="21" fill="${c}"/><ellipse cx="-6" cy="-7" rx="4" ry="7" fill="#fff" opacity=".45"/></g></g>`).join('')}</g>
     <g transform="translate(96 338)">
       <path d="M-34 0h68l-10 52h-48z" fill="#e8794f"/><rect x="-40" y="-9" width="80" height="16" rx="6" fill="#ff9466"/>
@@ -58,9 +58,28 @@ const scenes={
     ${mascot(244,318,1.05)}
     <g transform="translate(290 334)"><g class="aa-search"><circle r="25" fill="#bfe6ff" fill-opacity=".45" stroke="var(--aa-ink)" stroke-width="7"/><path d="M18 18l20 22" stroke="var(--aa-ink)" stroke-width="10" stroke-linecap="round"/><path d="M-13-5a14 14 0 0 1 9-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></g>
     ${[[190,200,0],[316,238,-.7],[168,250,-1.3]].map(([x,y,d])=>`<g transform="translate(${x} ${y})"><g class="aa-float" style="--d:${d}s">${text(0,0,30,'#ff8a5c','?')}</g></g>`).join('')}
-    ${spark(140,176,.7,-.4)}${spark(344,196,.6,-1)}`}
+    ${spark(140,176,.7,-.4)}${spark(344,196,.6,-1)}`},
+  // Magic link: the mascot waves a wand and a one-time link flies off to the phone.
+  magic:{caption:['No password needed','A one-time link is on its way to you.'],art:`${sky}${hills}
+    <path class="aa-trail" d="M106 302C120 150 250 130 292 220" fill="none" stroke="var(--aa-line)" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 12"/>
+    <g transform="translate(292 288)"><rect x="-36" y="-66" width="72" height="132" rx="15" fill="#2b2a5c"/><rect x="-29" y="-57" width="58" height="114" rx="9" fill="var(--aa-card)"/>
+      <g class="aa-ping"><circle cy="-14" r="14" fill="#6b50da"/>${text(0,-8,16,'#fff','✦')}<rect x="-20" y="10" width="40" height="14" rx="7" fill="#2fae72"/></g></g>
+    <g class="aa-link"><rect x="-27" y="-18" width="54" height="36" rx="6" fill="var(--aa-card)" stroke="#8d6cf0" stroke-width="3"/><path d="M-25-15L0 5l25-20" fill="none" stroke="#8d6cf0" stroke-width="3" stroke-linejoin="round"/></g>
+    ${mascot(96,318,1.05)}
+    <g transform="translate(162 332)"><g class="aa-wand"><path d="M0 0l34-46" stroke="var(--aa-ink)" stroke-width="7" stroke-linecap="round"/><g transform="translate(40 -54)">${spark(0,0,1.7,0)}</g></g></g>
+    ${spark(150,196,.9,-.3)}${spark(206,240,.6,-.8)}${spark(182,150,.7,-1.2)}${spark(250,178,.5,-.5)}${spark(60,214,.6,-1)}`},
+  // Verify: the letter is open, the button glows and an hourglass counts the ten minutes.
+  verify:{caption:['Check your inbox','Open the link and you are in.'],art:`${sky}${hills}
+    <g transform="translate(122 234)"><g class="aa-float"><rect x="-72" y="-30" width="144" height="100" rx="12" fill="#8d6cf0"/>
+      <rect x="-56" y="-78" width="112" height="112" rx="10" fill="var(--aa-card)"/><circle cy="-52" r="12" fill="#6b50da"/>${text(0,-47,13,'#fff','✦')}
+      <rect x="-34" y="-30" width="68" height="7" rx="3.5" fill="var(--aa-line)"/><g class="aa-cta"><rect x="-36" y="-10" width="72" height="24" rx="12" fill="#2fae72"/>${text(0,6,12,'#fff','Open link')}</g>
+      <path d="M-72-18L0 32l72-50v76q0 12-12 12H-60q-12 0-12-12z" fill="#a58cff"/></g></g>
+    <g transform="translate(300 196)"><circle r="30" fill="var(--aa-card)"/><circle class="aa-countdown" r="30" pathLength="100" fill="none" stroke="#ffab2e" stroke-width="6" transform="rotate(-90)"/><g class="aa-hourglass"><path d="M-10-14h20L-10 14h20z" fill="#ffab2e" stroke="var(--aa-ink)" stroke-width="3" stroke-linejoin="round"/></g></g>
+    ${mascot(268,318,1.05)}
+    <g transform="translate(46 330)"><g class="aa-float" style="--d:-1s"><circle r="21" fill="#2fae72"/><path d="M-9 0l6 7 12-13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+    ${spark(44,190,.8,-.4)}${spark(214,160,.9,-.9)}${spark(196,300,.6,-.2)}${spark(340,262,.6,-1.3)}`}
 };
-const sceneFor=page=>page==='signup'?'signup':['forgot-password','magic-link','account'].includes(page)?'forgot':'signin';
+const sceneFor=page=>({signup:'signup','forgot-password':'forgot',account:'forgot','magic-link':'magic','magic-verify':'verify','two-step':'verify'})[page]||'signin';
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 
 export function syncAuthArt(host){
@@ -73,6 +92,9 @@ export function syncAuthArt(host){
     stage.insertAdjacentHTML('afterbegin',`<div class="aa-scene"><svg viewBox="0 0 360 400" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${art}</svg>
       <p class="aa-caption"><b>${caption[0]}</b><span>${caption[1]}</span></p></div>`);
   }
+  // The two-step code shares the verify picture but asks for something else.
+  const [title,note]=host.dataset.auth==='two-step'?['One more check','Enter the six-digit code to continue.']:caption;
+  stage.querySelector('.aa-caption b').textContent=title;stage.querySelector('.aa-caption span').textContent=note;
   // The form was just replaced, so clear whatever the last one set.
   delete stage.dataset.peek;delete stage.dataset.error;stage.dataset.filled=0;stage.style.removeProperty('--look-x');stage.style.removeProperty('--look-y');
   if(host.dataset.artBound)return;
