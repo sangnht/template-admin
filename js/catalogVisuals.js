@@ -168,7 +168,8 @@ export function mountGallery(product,esc){
     if(!entries.length)live.click();
     else if(document.activeElement?.id==='drawer-close')host.closest('#drawer').scrollTop=0;
   }
-  load().catch(()=>{if(!disposed)help.textContent='3D preview requires WebGL and Three.js.'})
+  // Building the 3D preview blocks the main thread; let the panel finish sliding first.
+  Promise.allSettled(document.querySelector('#drawer').getAnimations().map(a=>a.finished)).then(load).catch(()=>{if(!disposed)help.textContent='3D preview requires WebGL and Three.js.'})
     .finally(()=>view.removeAttribute('aria-busy'));
 }
 export function productSpecs(product){

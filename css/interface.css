@@ -554,7 +554,6 @@ body input.check-page[type=checkbox]:indeterminate::before{clip-path:none;height
   [data-template=motion] :is(summary:hover,summary:focus-visible,.kpi-card:hover,.toast,.has-selection) .chibi-pal{animation:pal-hop .52s ease-out}
   [data-template=motion] .row-action:hover svg{animation:pal-hop .48s ease-out}
   [data-template=depth] :is(.row-selected .check-row,.has-selection output,.stage-pill:hover svg){animation:depth-pop .46s ease-out}
-  [data-template=depth] .record-details .detail-field{animation:depth-arrive .32s ease-out both}
   [data-template=depth] .record-details .detail-field:nth-child(even){animation-delay:65ms}
 }
 @keyframes pal-blink{0%,90%,96%,100%{scale:1}93%{scale:1 .1}}
@@ -643,9 +642,6 @@ body input.check-page[type=checkbox]:indeterminate::before{clip-path:none;height
 .delete-emblem[data-gl-control] svg,.voucher-art[data-gl-control] svg{display:none}
 @media(prefers-reduced-motion:no-preference){
   .delete-dialog[open]{animation:dialog-enter .4s cubic-bezier(.2,.9,.25,1.24)}
-  [data-template=depth] .drawer.open .drawer-body>.floating{animation:depth-arrive .32s ease-out both}
-  [data-template=depth] .drawer.open .drawer-body>.floating:nth-of-type(2){animation-delay:45ms}
-  [data-template=depth] .drawer.open .drawer-body>.floating:nth-of-type(n+3){animation-delay:85ms}
 }
 @keyframes dialog-enter{from{opacity:0;transform:perspective(650px) rotateX(-18deg) translateY(30px) scale(.91)}}
 

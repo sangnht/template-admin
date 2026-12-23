@@ -440,7 +440,7 @@
     transition:transform .18s ease-out;
   }
   [data-template=depth] :is(button,a,summary,.search-trigger,.activity-item,.task-row):hover svg.lucide:first-of-type{animation:swivel .48s ease-out forwards}
-  [data-template=depth] :is(.search-modal,.drawer-body,.public-card,.sidebar-group[open] nav,.toast){animation:panel-rise .45s var(--spring)}
+  [data-template=depth] :is(.search-modal,.public-card,.sidebar-group[open] nav,.toast){animation:panel-rise .45s var(--spring)}
   [data-template=depth] :is(.status-pill,.avatar,.activity-icon,.funnel-track,.company-logo,.table-mini-btn){transition:transform .32s var(--spring)}
   [data-template=depth] :is(tr,.activity-item,.funnel-row,.company-card):hover :is(.status-pill,.avatar,.activity-icon,.funnel-track,.company-logo,.table-mini-btn){transform:perspective(200px) translateZ(8px) rotateY(-10deg)}
   [data-template=motion] .kpi-icon{animation:bubble 4.2s ease-in-out infinite}
@@ -450,7 +450,7 @@
   [data-template=motion] .funnel-fill::after{animation:character-blink 3.6s infinite}
   [data-template=motion] :is(button,a,summary):hover svg.lucide:first-of-type,[data-template=motion] :is(tr,.activity-item,.company-card):hover :is(.avatar,.activity-icon,.company-logo,.status-pill){animation:doodle .46s ease-in-out}
   [data-template=motion] :is(.btn,.icon-button,.table-mini-btn,.task-check,.kpi-card,.funnel-row,.deal-card,.segment-card):hover:not(.sortable-drag) :is(svg.lucide,.funnel-fill),[data-template=motion] .task-check.checked{animation:rubber .55s ease-out}
-  [data-template=motion] :is(.sidebar-group[open] nav,.search-modal,.drawer-body,.toast,.public-card){animation:unfold .4s var(--spring)}
+  [data-template=motion] :is(.sidebar-group[open] nav,.search-modal,.toast,.public-card){animation:unfold .4s var(--spring)}
   [data-template=motion] :is(.sidebar-group[open] a,.page-heading,.public-card,.kpi-card) svg.lucide>*{animation:ink-draw .65s ease-out}
   [data-template=motion] :is(.company-card,.segment-card,.kpi-card,.deal-card):hover:not(.sortable-drag){transform:translateY(-4px) rotate(-1deg);box-shadow:4px 6px var(--edge)}
   :is([data-template=depth],[data-template=motion]) .warehouse-progress span{animation:grow-track .85s var(--spring)}

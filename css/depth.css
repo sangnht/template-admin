@@ -137,7 +137,6 @@ html[data-template=depth] .page-heading.has-yard .eyebrow{color:#81f3da}
   [data-template=depth] .toast[data-tone]>.gl-symbol{animation:model-land .55s var(--spring)}
   [data-template=depth] .pager [aria-current=page]{animation:confirm-step .28s var(--spring)}
   [data-template=depth] .row-selected .select-col input{animation:confirm-step .3s var(--spring)}
-  [data-template=depth] .drawer.open .drawer-head{animation:notice .34s ease-out}
 }
 @keyframes arrival{from{translate:-100%}to{translate:250%;opacity:0}}
 @keyframes model-land{from{opacity:0;translate:0 -10px;scale:.85}to{opacity:1;translate:0;scale:1}}

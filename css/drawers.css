@@ -1,7 +1,9 @@
 /* Keep footer actions outside the scrollport on standard create/edit forms. */
 body:has(#drawer.open){overflow:hidden}
-#drawer{overscroll-behavior:contain;transition:transform .29s cubic-bezier(.22,.78,.26,1)}
-#drawer:not(.open){box-shadow:none}
+/* One motion for every theme: the panel slides and its content settles with it. */
+#drawer{overscroll-behavior:contain;transition:transform .34s cubic-bezier(.22,.8,.2,1)}
+/* Hidden only after it has left, so the shadow does not vanish halfway out. */
+#drawer:not(.open){visibility:hidden;transition:transform .26s cubic-bezier(.4,0,.6,1),visibility 0s .26s}
 #drawer-content:has(>:is(form,#order-review)>.drawer-body+.drawer-actions){
   display:grid;height:100%;grid-template-rows:auto minmax(0,1fr);min-width:0;
 }
@@ -100,14 +102,13 @@ body:has(#drawer.open){overflow:hidden}
   #drawer-content>:is(form,#order-review):has(>.drawer-body+.drawer-actions)>.drawer-body{overflow:visible}
 }
 @media(prefers-reduced-motion:no-preference){
-  #drawer.open:has(.order-sheet) .drawer-body{animation:none}
-  .order-line,.order-block{animation:sheet-arrive .26s ease-out backwards}
-  .order-column .order-block:nth-child(2){animation-delay:40ms}
-  .order-column .order-block:nth-child(n+3){animation-delay:75ms}
+  #drawer.open #drawer-content{animation:drawer-content .34s cubic-bezier(.22,.8,.2,1) backwards}
+  @keyframes drawer-content{from{opacity:0;transform:translateX(18px)}}
+  #order-lines .order-line:not(:first-child){animation:sheet-arrive .22s ease-out}
   .balance b{animation:sheet-arrive .18s ease-out}
   @keyframes sheet-arrive{from{opacity:.42;transform:translateY(6px)}}
 }
-@media(prefers-reduced-motion:reduce){#drawer{transition:none}}
+@media(prefers-reduced-motion:reduce){#drawer,#drawer:not(.open){transition:none}}
 
 
 #drawer-content .editor-section{
@@ -129,10 +130,6 @@ body:has(#drawer.open){overflow:hidden}
 #drawer-content .order-line{scroll-margin-block:12px}
 #drawer-content form.drawer-body>.btn{margin-top:10px}
 #drawer-content form.drawer-body>.field:last-of-type{margin-bottom:6px}
-@media(prefers-reduced-motion:no-preference){
-  #drawer.open .editor-section{animation:sheet-arrive .23s ease-out backwards}
-  #drawer.open .editor-section:nth-of-type(n+2){animation-delay:.04s}
-}
 #drawer-content .record-context{
   background:color-mix(in srgb,var(--green) 7%,var(--paper));padding:16px;
   border-radius:14px;border:1px solid var(--line);margin-bottom:20px;font-size:15px;
