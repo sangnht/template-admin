@@ -1,3 +1,4 @@
+import {advanceDashboard,bindAdvance} from './dashboardV3.js';
 import {orderDetails,orderHead,section,amountRow,stockFor} from './orderPanels.js';
 import {portrait,imageFields} from './catalogVisuals.js';
 import {createJourney} from './orderJourney.js';
@@ -134,6 +135,10 @@ function dashboard(){
   const pending=orders.filter(o=>['Processing','Paid'].includes(o.status)).length;
   const stock=db.inventory.filter(r=>r.onHand-r.reserved<=r.reorder).length;
   const channels=[...new Set(orders.map(o=>o.channel))].map(name=>[name,orders.filter(o=>o.channel===name).length]).sort((a,b)=>b[1]-a[1]);
+  if(document.documentElement.dataset.template==='depth')return advanceDashboard({
+    orders,months:revenueMonths(),channels,esc,formatMoney,canOpenRoute,contactFor,orderLabel,topProducts,kpi,stock,pending,db,
+    create:can('orders.write')?actionButton('Create order','plus','add-order'):''
+  });
   return greeting+`<div class="grid kpi-grid">
     ${kpi('Store sales',sales/1e6,formatMoney(sales,true),'wallet',orders.length,'orders','','orders')}
     ${kpi('Customers',db.contacts.length,db.contacts.length,'users-round','All','customer profiles','','customers')}
@@ -143,7 +148,9 @@ function dashboard(){
     <section class="card panel enter-item"><h2 class="panel-title">Orders by channel</h2><div class="channel-list">${channels.slice(0,6).map(([name,n])=>`<div><b>${esc(name)}</b><span>${n} orders</span><progress max="${orders.length}" value="${n}"></progress></div>`).join('')}</div></section></div>
     <section class="card panel enter-item"><h2 class="panel-title">Top products by revenue</h2>${topProducts()}</section>`;
 }
-function initDashboard(){const canvas=$('#revenue-chart');if(canvas&&window.Chart){const ctx=canvas.getContext('2d'),g=ctx.createLinearGradient(0,0,0,230);g.addColorStop(0,'rgba(59,161,105,.85)');g.addColorStop(1,'rgba(83,178,121,.38)');chartRefs.push(new Chart(ctx,{type:'bar',data:{labels:revenueMonths().map(d=>d.toLocaleString('en-US',{month:'short',timeZone:'UTC'})),datasets:[{data:monthlyOrderRevenue(),backgroundColor:g,borderColor:'#68ae78',borderWidth:1,borderRadius:6,borderSkipped:false,maxBarThickness:28}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{displayColors:false,backgroundColor:'#23372a',padding:10,cornerRadius:8,callbacks:{label:c=>` ₫${Number(c.raw.toFixed(2))}M revenue`}}},scales:{x:{grid:{display:false},border:{display:false},ticks:{autoSkip:true,maxRotation:0}},y:{beginAtZero:true,grid:{color:'#f0f2ee',drawTicks:false},border:{display:false},ticks:{callback:v=>`₫${v}M`}}}}}))
+function initDashboard(){
+  if($('#v3-line'))bindAdvance({months:revenueMonths(),chartRefs,openOrder,formatMoney});
+  const canvas=$('#revenue-chart');if(canvas&&window.Chart){const ctx=canvas.getContext('2d'),g=ctx.createLinearGradient(0,0,0,230);g.addColorStop(0,'rgba(59,161,105,.85)');g.addColorStop(1,'rgba(83,178,121,.38)');chartRefs.push(new Chart(ctx,{type:'bar',data:{labels:revenueMonths().map(d=>d.toLocaleString('en-US',{month:'short',timeZone:'UTC'})),datasets:[{data:monthlyOrderRevenue(),backgroundColor:g,borderColor:'#68ae78',borderWidth:1,borderRadius:6,borderSkipped:false,maxBarThickness:28}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{displayColors:false,backgroundColor:'#23372a',padding:10,cornerRadius:8,callbacks:{label:c=>` ₫${Number(c.raw.toFixed(2))}M revenue`}}},scales:{x:{grid:{display:false},border:{display:false},ticks:{autoSkip:true,maxRotation:0}},y:{beginAtZero:true,grid:{color:'#f0f2ee',drawTicks:false},border:{display:false},ticks:{callback:v=>`₫${v}M`}}}}}))
     const period=$('#revenue-period'),chart=chartRefs.at(-1),months=chart.data.labels;
     period.onchange=event=>{
       $('.panel-subtitle',canvas.closest('.panel')).textContent=period.value==='six'?'Monthly revenue · Last 6 months':'Monthly revenue · Last 12 months';
@@ -167,7 +174,13 @@ function monthlyOrderRevenue(){
   }
   return revenueMonths().map(month=>(totals.get(month.toISOString().slice(0,7))||0)/1e6);
 }
-function topProducts(){return [...db.products].map(p=>({...p,sold:db.orders.filter(o=>o.status!=="Cancelled").reduce((sum,o)=>sum+o.items.filter(item=>item[0]===p.id).reduce((n,item)=>n+item[1],0),0)})).sort((a,b)=>(b.sold*b.price)-(a.sold*a.price)).slice(0,5).map((p,i)=>`<div class="leaderboard-row"><span class="rank">${String(i+1).padStart(2,'0')}</span><span class="product-thumb" style="background:${p.color}">${recordImage(p)||esc(p.name.slice(0,1))}</span><div class="leader-info"><b>${esc(p.name)}</b><small>${p.sold} units sold</small></div><div class="leader-score">${formatMoney(p.sold*p.price)}</div></div>`).join('')}
+function topProducts(compact=false){
+  const units=new Map();
+  for(const o of db.orders){
+    if(o.status==='Cancelled')continue;
+    for(const [id,qty] of o.items)units.set(id,(units.get(id)||0)+qty);
+  }
+  return db.products.filter(p=>units.has(p.id)).map(p=>({...p,sold:units.get(p.id)})).sort((a,b)=>(b.sold*b.price)-(a.sold*a.price)).slice(0,5).map((p,i)=>`<div class="leaderboard-row"><span class="rank">${String(i+1).padStart(2,'0')}</span><span class="product-thumb" style="background:${p.color}">${recordImage(p)||esc(p.name.slice(0,1))}</span><div class="leader-info"><b>${esc(p.name)}</b><small>${p.sold} units sold</small></div><div class="leader-score">${formatMoney(p.sold*p.price,compact)}</div></div>`).join('')}
 
 
 function orderItems(order){return order.items.map(([id,n])=>`${esc(db.products.find(p=>p.id===id)?.name||'Item')} × ${n}`).join(', ')}
@@ -695,6 +708,9 @@ document.addEventListener('click',e=>{const button=e.target.closest('[data-actio
 function openSearch(){if(!$('#login-screen').classList.contains('hidden'))return;$('#search-modal').classList.remove('hidden');const i=$('#global-search');i.value='';searchResults('');i.focus();i.oninput=()=>searchResults(i.value)}function closeSearch(){$('#search-modal').classList.add('hidden')}function searchResults(q){const host=$('#search-results'),term=q.toLowerCase();const rows=[...(can('customers.read')?db.contacts:[]).filter(c=>can('customers.read')&&`${c.name} ${c.email}`.toLowerCase().includes(term)).slice(0,3).map(c=>({label:c.name,sub:'Customer',icon:'user-round',action:()=>{closeSearch();location.hash='#/customers';setTimeout(()=>openCustomer(c.id),50)}})),...$$('.primary-nav [data-route]:not([hidden])').map(link=>link.dataset.route).map(k=>({label:pageNames[k],sub:'Page',icon:'arrow-up-right',action:()=>{closeSearch();location.hash=`#/${k}`}})).filter(r=>r.label.toLowerCase().includes(term)).slice(0,4)];host.innerHTML=rows.slice(0,7).map((r,i)=>`<button class="search-result" data-search-index="${i}"><i data-lucide="${r.icon}"></i><span style="flex:1">${esc(r.label)}</span><small style="color:#a0aaa2">${esc(r.sub)}</small></button>`).join('')||'<div style="padding:16px;color:#909b92;font-size:11px">No matches yet.</div>';lucide.createIcons({root:host});$$('[data-search-index]').forEach((b,i)=>b.onclick=rows[i].action)}
 const publicUI=publicPages({esc,toast});
 initializeThemes();
+$('#template-picker').addEventListener('change',()=>{
+  if(location.hash.split('?')[0]==='#/dashboard')setRoute();
+});
 lucide.createIcons();
 initializeThemeScenes();
 configureRows({esc,openDrawer,closeDrawer,exportRows,openOrder,openCustomer,removable,

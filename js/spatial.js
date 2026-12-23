@@ -460,7 +460,7 @@ function draw(T,renderer,stage,yard,page,signal){
     previousWidth=w;previousHeight=h;
     if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
     renderer.setSize(w,h,false);
-    const half=Math.max(yard?11.27:2.48,(yard?5.86:2.34)*w/h);
+    const half=Math.max(yard?11.27:page==='dashboard'?3.82:2.48,(yard?5.86:2.34)*w/h);
     Object.assign(camera,{left:-half,right:half,top:half*h/w,bottom:-half*h/w});
     camera.updateProjectionMatrix();
     paint(0);

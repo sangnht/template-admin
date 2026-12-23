@@ -169,3 +169,71 @@ html[data-template=depth] body.dark .trend{color:#71e5bf}
 html[data-template=depth] body.dark .trend.down{color:#ffab98}
 html[data-template=depth] body.dark .primary-nav a.active{color:white;background:linear-gradient(110deg,#675de2,#4843b1)}
 html[data-template=depth] body.dark .page-heading .btn-soft .gl-symbol{filter:brightness(1.75)}
+
+/* Advance dashboard */
+html[data-template=depth] .app-content .page-heading.v3-hero:has(>.scene-depth):not(.has-yard){
+  grid-template-columns:minmax(0,1fr) 47%;padding:24px clamp(24px,3vw,54px);
+  background:radial-gradient(ellipse 42% 115% at 76% 90%,#958dff,transparent),linear-gradient(118deg,#111831,#27245e 49%,#4e35c1);
+}
+html[data-template=depth] .page-heading.v3-hero:not(.has-yard)>.scene-depth{height:clamp(228px,18vw,285px);margin:-20px 0}
+html[data-template=depth] .page-heading.v3-hero:not(.has-yard) h1{font-size:clamp(36px,3.6vw,62px);margin:4px 0 8px;line-height:1.12;letter-spacing:-.045em}
+html[data-template=depth] .page-heading.v3-hero:not(.has-yard) p{margin:14px 0 0;font-size:15px;overflow-wrap:anywhere}
+.v3-change{display:flex;align-items:center;gap:8px;color:#e2e6ff;font-size:13px}
+.v3-change strong{color:#94ffe2;background:#28eab424;border-radius:8px;padding:3px 8px}
+.v3-change .decline{color:#ffcfda;background:#ff809933}
+.v3-hero .heading-actions a{color:white;font-weight:600;padding:10px;font-size:14px}
+.v3-hero .heading-actions a:hover,.v3-head a:hover{text-decoration:underline}
+.v3-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(335px,1fr);gap:24px}
+.v3-grid .panel{min-width:0;margin:0}
+.v3-head,.v3-source,.v3-order{display:flex;align-items:center;gap:10px}
+.v3-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+.v3-head .panel-title{margin:0}
+.v3-head a,.v3-grid small{font-size:13px;color:var(--field-label);font-weight:600}
+.v3-grid small{display:block}
+.v3-switch{display:flex;background:#8176d91c;border-radius:12px;padding:4px}
+.v3-switch button,#v3-range{font:600 13px 'DM Sans',sans-serif;color:var(--ink);padding:7px 11px;border-radius:9px;cursor:pointer}
+.v3-switch button[aria-pressed=true]{background:#5846da;color:white;box-shadow:0 3px 7px #37348e30}
+#v3-range{background:var(--card);border:1px solid #9091c24d}
+#v3-summary{font-size:16px;font-weight:700}
+.v3-plot{height:240px}
+.v3-ring{height:170px;position:relative;display:grid;place-items:center;margin-bottom:12px}
+.v3-ring>b{position:absolute;pointer-events:none;text-align:center;font:800 24px Manrope,sans-serif}
+.v3-source{font-size:14px;min-height:31px}
+.v3-source i{width:10px;height:10px;border-radius:4px}
+.v3-source span,.v3-order>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.v3-source small{width:50px;text-align:right}
+.v3-order{width:100%;text-align:left;font-size:14px;color:inherit;padding:12px 4px;border-top:1px solid #8085be29;cursor:pointer}
+.v3-order:hover{background:#8073f315}
+.v3-state{font-size:12px;font-weight:600;padding:4px 8px;border-radius:10px;background:#8274ec25;max-width:35%;overflow-wrap:anywhere}
+.v3-state[data-state=Delivered]{background:#1ac99f24}
+.v3-state[data-state=Cancelled]{background:#ed507825}
+.v3-top .rank{display:none}
+.v3-top .leader-info{min-width:0}
+.v3-top .leader-info b{overflow-wrap:anywhere}
+@media(max-width:1120px){
+  .v3-grid{gap:16px}
+}
+@media(max-width:1023px){
+  .v3-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr))}
+  .v3-plot{height:210px}
+}
+@media(max-width:640px){
+  html[data-template=depth] .app-content .page-heading.v3-hero:has(>.scene-depth):not(.has-yard){grid-template-columns:54% 46%;padding:18px 14px;gap:0}
+  html[data-template=depth] .page-heading.v3-hero:not(.has-yard)>.scene-depth{grid-row:1;height:144px;margin:0 -9px}
+  html[data-template=depth] .page-heading.v3-hero:not(.has-yard) h1{font-size:clamp(24px,7.5vw,36px)}
+  html[data-template=depth] .page-heading.v3-hero:not(.has-yard) p{font-size:13px;margin-top:9px}
+  html[data-template=depth] .page-heading.v3-hero:not(.has-yard) .eyebrow{font-size:10px;letter-spacing:.075em}
+  .v3-change{font-size:11px;gap:4px;flex-wrap:wrap}
+  .v3-hero .heading-actions a{font-size:13px;padding:6px}
+  .v3-order{gap:6px;font-size:13px}
+  .v3-order small{font-size:11px}
+  .v3-state{font-size:11px;padding:4px}
+}
+.v3-head .toolbar-field{min-width:110px}
+.v3-hero .heading-actions a{border-radius:10px;background:#12143566;padding:10px 12px}
+@media(max-width:375px){
+  .v3-hero .heading-actions a{padding:9px 6px;font-size:12px}
+}
+.v3-plot.v3-empty{display:grid;place-items:center;background:#8274ec0b;border-radius:14px}
+.v3-plot.v3-empty canvas{display:none}
+.v3-plot.v3-empty::after{content:'No orders in this period';color:var(--field-label);font-size:14px}

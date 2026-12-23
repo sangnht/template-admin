@@ -301,9 +301,69 @@ export function buildDiorama(route, kit) {
       const badge=float(node(.91,1.3,.82));wheel(badge,red,0,0,0,1.37,.18,1.37);
       box(badge,white,0,0,.12,.93,.2,.07);break;
     }
-    case 'dashboard':case 'reports':case 'analytics-team':{
-      if(route==='dashboard'){bars(root,-1.38,.1,0,1.17);coin(-.92,2.58,.3,1.15)}
-      else{
+    case 'dashboard':{
+      // A floating shop with a moving courier on the front street.
+      const land=node(0,.16,0);
+      const disk=(color,y,w,h,d)=>cyl(land,color,0,y,0,w,h,d);
+      disk(blue,.02,6.9,.34,4.9);
+      disk(sky,.18,6.88,.08,4.88);
+      disk(white,.27,6.96,.14,4.96);
+      disk(0x9699ec,.36,6.78,.06,4.78);
+      box(land,ink,0,.4,1.19,5.4,.04,.87);
+      for(let x=-2.4;x<2.6;x+=.55)box(land,white,x,.43,1.19,.28,.02,.055);
+      const shop=group(land,-.24,.4,-.56);
+      box(shop,cream,0,.95,0,3,1.9,1.66);
+      box(shop,blue,0,1.96,0,3.22,.21,1.83);
+      box(shop,lilac,0,2.1,0,3.05,.1,1.68);
+      box(shop,ink,0,.68,.84,2.67,1.34,.08);
+      for(const x of [-.88,0,.88]){
+        box(shop,sky,x,.72,.91,.76,1.16,.05);
+        box(shop,white,x-.12,.82,.95,.08,.5,.03).rotation.z=-.45;
+      }
+      box(shop,white,0,.05,1,1.06,.1,.39);
+      for(let i=-4;i<=4;i++){
+        const x=i*.35,c=i%2?cream:red;
+        box(shop,c,x,1.76,1,.35,.16,.78).rotation.x=.39;
+        sphere(shop,c,x,1.58,1.34,.35,.39,.24);
+      }
+      const sign=group(shop,0,2.43,0);
+      box(sign,blue,0,0,0,1.22,.94,.26);
+      box(sign,white,0,-.05,.15,.61,.46,.08);
+      hoop(sign,white,0,.18,.15,.33);
+      batch(shop);
+      for(const [x,z,h] of [[-2.35,-.19,1.48],[1.79,-1.07,1.88],[2.57,-.36,1.27]]){
+        cyl(land,ink,x,.78,z,.13,.84,.13);
+        sphere(land,teal,x,h*.45+.78,z,.82,h,.82);
+        sphere(land,0x66efbe,x-.14,h*.47+.98,z+.13,.54,h*.72,.54);
+      }
+      parcel(land,1.68,.4,.21,.63);parcel(land,2.28,.4,.34,.42);
+      const van=group(land,0,.44,1.46);
+      box(van,blue,-.19,.47,0,1.06,.72,.66);
+      box(van,gold,.55,.37,0,.46,.53,.62);
+      box(van,ink,.59,.51,0,.41,.22,.64);
+      box(van,cream,.8,.23,0,.08,.12,.56);
+      box(van,white,-.19,.48,.34,.48,.11,.025);
+      for(const x of [-.43,.49])for(const z of [-.32,.32]){
+        wheel(van,ink,x,.16,z,.33,.11,.33);
+        wheel(van,white,x,.16,z,.16,.13,.16);
+      }
+      batch(van);batch(land);
+      const token=float(node(2.4,2.94,.25),.16);
+      wheel(token,gold,0,0,0,.95,.19,.95);
+      hoop(token,cream,0,0,.1,.76);
+      check(token,0,0,.13,.53);
+      const shipment=float(parcel(root,-2.72,2.33,.18,.72),.21,2);
+      shipment.rotation.z=-.18;
+      add((t,k)=>{
+        van.position.x=1.67*Math.sin(t*.73);
+        van.rotation.y=Math.PI/2*(1-Math.tanh(8*Math.cos(t*.73)));
+        token.rotation.y=.44*Math.sin(t*1.6)+k*3;
+        shipment.rotation.y=t*.68;
+        sign.position.y=2.43+.18*k;
+      });
+      break;
+    }
+    case 'reports':case 'analytics-team':{
         const display=screen(root,0,1.75,-.32);
         bars(display,-1.26,-.78,.35,.61);
         if(route==='reports')coin(1.43,1.03,.82,.91);
@@ -312,7 +372,6 @@ export function buildDiorama(route, kit) {
           hoop(lens,blue,0,0,0,1.19);
           link(lens,ink,[.42,-.42,0],[1,-1,0],.19);
         }
-      }
       break;
     }
     case 'products':case 'product-categories':case 'product-types':case 'companies':{

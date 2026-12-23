@@ -3,7 +3,7 @@ import {syncSpatialView} from './spatial.js';
 import {initializeChartThemes} from "./chartThemes.js";
 const themeNames = new Map([
   ['classic', 'Sprout Classic'],
-  ['depth', 'Depth 3D'],
+  ['depth', '3D Advance V3'],
   ['motion', 'Motion Studio']
 ]);
 const storageKey = 'sprout-template-theme';
