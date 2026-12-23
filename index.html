@@ -9,11 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="css/style.css?v=20261223.22">
-  <link rel="stylesheet" href="css/templates.css?v=20261223.22">
-  <link rel="stylesheet" href="css/interface.css?v=20261223.22">
-  <link rel="stylesheet" href="css/depth.css?v=20261223.22">
-  <link rel="stylesheet" href="css/drawers.css?v=20261223.22">
+  <link rel="stylesheet" href="css/style.css?v=20261223.23">
+  <link rel="stylesheet" href="css/templates.css?v=20261223.23">
+  <link rel="stylesheet" href="css/interface.css?v=20261223.23">
+  <link rel="stylesheet" href="css/depth.css?v=20261223.23">
+  <link rel="stylesheet" href="css/drawers.css?v=20261223.23">
+  <link rel="stylesheet" href="css/loaders.css?v=20261223.23">
 </head>
 <body>
   <div id="launch-screen" role="status" hidden>
@@ -60,30 +61,7 @@
     <div class="launch-rail"></div>
     <span id="launch-message">Loading workspace tools…</span>
   </div>
-  <script>
-    (() => {
-      let theme = new URLSearchParams(location.search).get('theme');
-      if(!['depth','classic','motion'].includes(theme)){
-        try { theme = localStorage.getItem('sprout-template-theme'); } catch {}
-      }
-      if(theme!=='depth')return;
-      const screen=document.getElementById('launch-screen');
-      screen.hidden=false;
-      const slow=setTimeout(()=>{
-        if(!screen.isConnected)return;
-        const retry=document.createElement('button');
-        retry.textContent='Taking longer than expected · Retry';
-        retry.onclick=()=>location.reload();
-        screen.append(retry);
-      },10000);
-      window.finishLaunch=()=>{
-        clearTimeout(slow);
-        screen.inert=true;
-        screen.classList.add('departing');
-        setTimeout(()=>screen.remove(),550);
-      };
-    })();
-  </script>
+  <script src="js/loader.js?v=20261223.23"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config={theme:{extend:{fontFamily:{sans:['DM Sans','sans-serif'],display:['Manrope','sans-serif']},colors:{ink:'#18251f',mint:'#dff6e9',leaf:'#28784e',cream:'#f7f7f2'}}}};</script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -93,7 +71,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <script>document.getElementById('launch-message').textContent='Preparing your view…';</script>
   <div id="login-screen" class="login-screen hidden"></div>
   <div id="shell" class="shell">
     <button id="sidebar-shade" class="mobile-menu-shade" aria-label="Close navigation" hidden></button><aside id="sidebar" class="sidebar">
@@ -175,7 +152,7 @@
   <div id="toast-region" class="toast-region"></div>
   <script>
     // Keep all local modules on one release, including transitive imports in cached webviews.
-    const release = '20261223.22';
+    const release = '20261223.23';
     const revision = release + (new URLSearchParams(location.search).has('refreshAssets') ? '-' + Date.now() : '');
     const modules = 'photos pageScenes sceneKit scenesSales scenesCatalog scenesWorkspace dashboardV3 orderPanels catalogVisuals orderJourney rewards confirmDelete authScene rowTools permissionGroups audit listUI access admin animations app chartThemes controlGL controlModels demoData dioramas integrations interface lists logistics media mockData publicPages records sampleArt sampleWorkspace spatial themes warehouseScenes workspace'.split(' ');
     const map = document.createElement('script');
@@ -195,7 +172,7 @@
         history.replaceState(history.state,'',url);
       }
     }).catch(error=>{
-      document.getElementById('launch-screen')?.remove();
+      window.SproutLoader?.hide(true);
       console.error('Workspace startup failed',error);
       const url = new URL(location.href);
       if(!url.searchParams.has('refreshAssets') && /module|import|export/i.test(error.message)){

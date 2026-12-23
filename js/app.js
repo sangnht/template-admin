@@ -580,9 +580,27 @@ $('#warehouse-form').addEventListener('submit',e=>{e.preventDefault();const f=ne
 if(!update.code||!update.name||db.warehouses.some(w=>w!==row&&w.code.toLowerCase()===update.code.toLowerCase()))return toast('Use a unique warehouse code','triangle-alert');
 if(row)Object.assign(row,update);
 else db.warehouses.push({id:uid('wh'),...update});saveData();closeDrawer();renderCurrent();toast('Warehouse saved','warehouse')})}
+function loaderPicker(){
+  const loader=window.SproutLoader,current=loader.current();
+  return `<section class="card panel"><h2 class="panel-title">Loading screen</h2><p class="panel-subtitle">Shown while the workspace opens or switches. Saved in this browser.</p>
+    <div class="loader-options" role="radiogroup" aria-label="Loading screen">${loader.variants.map(({id,name,note})=>
+    `<button type="button" class="loader-option" role="radio" aria-checked="${id===current}" data-loader-choice="${id}"><span class="loader-art" data-loader="${id}">${loader.picture(id)||'<i data-lucide="rocket"></i>'}</span><b>${name}</b><small>${note}</small></button>`).join('')}</div>
+    <button type="button" class="btn btn-soft" data-loader-preview><i data-lucide="play"></i>Preview full screen</button>
+    <p class="panel-subtitle" id="loader-status" role="status"></p></section>`;
+}
+function bindLoaderPicker(){
+  const loader=window.SproutLoader,choices=$$('[data-loader-choice]');
+  for(const button of choices)button.addEventListener('click',()=>{
+    if(!loader.set(button.dataset.loaderChoice)){$('#loader-status').textContent='Unable to save. Check browser storage.';return;}
+    for(const item of choices)item.setAttribute('aria-checked',String(item===button));
+    $('#loader-status').textContent=button.querySelector('b').textContent+' selected.';
+  });
+  $('[data-loader-preview]').addEventListener('click',()=>loader.show({duration:3600}));
+}
 function settings(){
   return heading('PERSONAL','Settings','Select your preferred workspace appearance.')+
     `<div class="settings-content">${appearance(db.settings.dark)}
+    ${loaderPicker()}
     <section class="card panel"><h2 class="panel-title">Account & workspace</h2><div class="ops-links">
     <a class="btn btn-soft" href="#/profile">Profile & security</a>
     ${can('settings.read')?'<a class="btn btn-soft" href="#/workspace-settings">Workspace settings</a>':''}
@@ -590,6 +608,7 @@ function settings(){
 }
 let themeTimer;
 function bindSettings(){
+  bindLoaderPicker();
   const toggle=$('#dark-toggle');
   const status=$('#appearance-status');
   toggle.addEventListener('change',()=>{
@@ -603,6 +622,7 @@ function bindSettings(){
     }
     document.body.classList.add('changing-theme');
     document.body.classList.toggle('dark',toggle.checked);
+    window.SproutLoader.setDark(toggle.checked);
     clearTimeout(themeTimer);
     themeTimer=setTimeout(()=>document.body.classList.remove('changing-theme'),520);
     status.textContent=toggle.checked?'Dark mode enabled.':'Light mode enabled.';
@@ -708,6 +728,7 @@ document.addEventListener('click',e=>{const button=e.target.closest('[data-actio
 function openSearch(){if(!$('#login-screen').classList.contains('hidden'))return;$('#search-modal').classList.remove('hidden');const i=$('#global-search');i.value='';searchResults('');i.focus();i.oninput=()=>searchResults(i.value)}function closeSearch(){$('#search-modal').classList.add('hidden')}function searchResults(q){const host=$('#search-results'),term=q.toLowerCase();const rows=[...(can('customers.read')?db.contacts:[]).filter(c=>can('customers.read')&&`${c.name} ${c.email}`.toLowerCase().includes(term)).slice(0,3).map(c=>({label:c.name,sub:'Customer',icon:'user-round',action:()=>{closeSearch();location.hash='#/customers';setTimeout(()=>openCustomer(c.id),50)}})),...$$('.primary-nav [data-route]:not([hidden])').map(link=>link.dataset.route).map(k=>({label:pageNames[k],sub:'Page',icon:'arrow-up-right',action:()=>{closeSearch();location.hash=`#/${k}`}})).filter(r=>r.label.toLowerCase().includes(term)).slice(0,4)];host.innerHTML=rows.slice(0,7).map((r,i)=>`<button class="search-result" data-search-index="${i}"><i data-lucide="${r.icon}"></i><span style="flex:1">${esc(r.label)}</span><small style="color:#a0aaa2">${esc(r.sub)}</small></button>`).join('')||'<div style="padding:16px;color:#909b92;font-size:11px">No matches yet.</div>';lucide.createIcons({root:host});$$('[data-search-index]').forEach((b,i)=>b.onclick=rows[i].action)}
 const publicUI=publicPages({esc,toast});
 initializeThemes();
+window.SproutLoader.setDark(db.settings.dark);
 $('#template-picker').addEventListener('change',()=>{
   if(location.hash.split('?')[0]==='#/dashboard')setRoute();
 });
